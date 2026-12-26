@@ -1,8 +1,13 @@
-# Blustone Fixture World
+# Blustone Game Server
 
-A Go game server for testing the Blustone 2.8.0.1 client, build 28010.
-Each test player has a consistent SQLite save. A reward earned in one
-request can be equipped, spent or inspected in the next.
+A Go game server for Blustone 2.8.0.1, build 28010. Development starts
+from [Fixture World](https://github.com/The-Blustone-Revival-Project/Fixture-World/tree/a411c632de08edc1f26d882b7593e72790e515d6).
+The goal is to make player actions and persistent world data determine
+outcomes. The inherited economy and reward values are provisional.
+
+See the [development plan](docs/development.md) for how to replace simulations
+incrementally and tune the game later. The existing executable and Docker
+service still use the name `fixture-world` for compatibility with lab tooling.
 
 [Setup](docs/setup.md) · [Diagnostics](docs/diagnostics.md) · [Platform-V integration](docs/production/integrated.md) · [License](LICENSE)
 

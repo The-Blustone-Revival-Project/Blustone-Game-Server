@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-name: bluestone-fixture-world
+name: blustone-game-server
 x-runtime: &runtime
   restart: unless-stopped
   read_only: true
@@ -18,7 +18,7 @@ services:
       fixture-world: {condition: service_healthy}
   fixture-world:
     <<: *runtime
-    image: bluestone-fixture-world:local
+    image: blustone-game-server:local
     environment:
       WORLD_BLITZ_MODE: "${WORLD_BLITZ_MODE:-weekly}"
     build: .
@@ -39,10 +39,10 @@ services:
     <<: *runtime
     depends_on:
       fixture-world: {condition: service_healthy}
-    image: bluestone-fixture-pv:local
+    image: blustone-game-server-pv:local
     build:
       context: ../platformv
-      dockerfile: ../bluestone-fixture-world/integration/pv/Dockerfile
+      dockerfile: ../blustone-game-server/integration/pv/Dockerfile
       additional_contexts:
         fixture: ./integration/pv
     environment:
@@ -79,7 +79,7 @@ services:
       - ./.secrets/ca.crt:/certs/ca.crt:ro
   session-service:
     <<: *runtime
-    image: bluestone-fixture-session:local
+    image: blustone-game-server-session:local
     build: {context: ../blustone-transport, args: {COMMAND: session-service}}
     environment:
       LISTEN_ADDR: :8443
@@ -111,7 +111,7 @@ services:
       retries: 3
   transport:
     <<: *runtime
-    image: bluestone-fixture-transport:local
+    image: blustone-game-server-transport:local
     build: {context: ../blustone-transport, args: {COMMAND: adapter}}
     environment:
       LISTEN_ADDR: :8080

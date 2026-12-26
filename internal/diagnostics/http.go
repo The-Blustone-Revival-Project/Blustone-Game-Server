@@ -4,7 +4,7 @@
 package diagnostics
 
 import (
-	"bluestone-fixture-world/internal/content"
+	"blustone-game-server/internal/content"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"

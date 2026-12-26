@@ -2,8 +2,8 @@
 package world
 
 import (
-	"bluestone-fixture-world/internal/diagnostics"
-	"bluestone-fixture-world/internal/npc"
+	"blustone-game-server/internal/diagnostics"
+	"blustone-game-server/internal/npc"
 	"context"
 	"encoding/json"
 	"errors"

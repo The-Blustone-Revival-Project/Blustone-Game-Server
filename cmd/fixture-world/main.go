@@ -3,9 +3,9 @@
 package main
 
 import (
-	"bluestone-fixture-world/internal/content"
-	"bluestone-fixture-world/internal/diagnostics"
-	"bluestone-fixture-world/internal/world"
+	"blustone-game-server/internal/content"
+	"blustone-game-server/internal/diagnostics"
+	"blustone-game-server/internal/world"
 	"context"
 	"encoding/json"
 	"log/slog"

@@ -2,7 +2,7 @@
 package diagnostics
 
 import (
-	"bluestone-fixture-world/internal/content"
+	"blustone-game-server/internal/content"
 	"bytes"
 	"encoding/json"
 	"log/slog"

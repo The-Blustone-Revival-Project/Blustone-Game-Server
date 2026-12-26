@@ -2,7 +2,7 @@
 package world
 
 import (
-	"bluestone-fixture-world/internal/npc"
+	"blustone-game-server/internal/npc"
 	"encoding/json"
 	"reflect"
 	"strconv"

@@ -2,7 +2,7 @@
 package content
 
 import (
-	"bluestone-fixture-world/internal/npc"
+	"blustone-game-server/internal/npc"
 	_ "embed"
 	"html/template"
 	"log/slog"

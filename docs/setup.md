@@ -1,4 +1,4 @@
-# Running Fixture World
+# Running Blustone Game Server
 
 The server supports two profiles. The isolated lab uses synthetic guests
 on world 4. The [integrated pilot](production/integrated.md) uses the existing
@@ -17,7 +17,7 @@ images under `.local/reference`. Keep that directory private.
 2. Check out [Blustone-Server](https://github.com/The-Blustone-Revival-Project/Blustone-Server)
    at the community_server commit in [sources.lock.json](../references/sources.lock.json).
    The exporter checks the revision before loading its reference modules.
-3. From the Fixture World root, substitute your own paths below.
+3. From the Blustone Game Server root, substitute your own paths below.
 
 ```powershell
 $env:FIXTURE_APK = 'C:\Games\Blustone\base.apk'
@@ -37,14 +37,18 @@ strict test flag makes a missing directory an error, including in automation.
 
 ## Run the isolated lab
 
+This lab has its own Compose project, images and volumes. It uses the same
+loopback ports as Fixture World. Run only one lab at a time. Generate fresh
+lab credentials here and keep each server's database separate.
+
 Use Docker Desktop with Linux containers, Compose v2 with additional build
 contexts, Go 1.27.4 and Python's cryptography package (42 or later). The
 Compose build expects these sibling directory names. Clone this project as
-`bluestone-fixture-world` even if its GitHub repository name differs.
+`blustone-game-server` even if its GitHub repository name differs.
 
 | Checkout | Directory |
 | --- | --- |
-| Fixture World | `bluestone-fixture-world` |
+| Blustone Game Server | `blustone-game-server` |
 | [Platform-V](https://github.com/The-Blustone-Revival-Project/Platform-V) | `platformv` |
 | [Transport](https://github.com/The-Blustone-Revival-Project/Transport-Services) | `blustone-transport` |
 

@@ -1,4 +1,4 @@
-module bluestone-fixture-world
+module blustone-game-server
 
 go 1.27.4
 

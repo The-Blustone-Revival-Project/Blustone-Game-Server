@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Standalone pilot. Never layer this on the synthetic lab Compose file.
-name: fixture-world-integrated
+name: blustone-game-server-integrated
 services:
   fixture-world:
     build: .

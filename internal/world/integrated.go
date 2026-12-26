@@ -2,7 +2,7 @@
 package world
 
 import (
-	"bluestone-fixture-world/internal/mailgrant"
+	"blustone-game-server/internal/mailgrant"
 	"bytes"
 	"context"
 	"crypto/tls"

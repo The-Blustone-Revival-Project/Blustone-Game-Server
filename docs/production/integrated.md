@@ -1,4 +1,8 @@
-# Fixture World with Platform-V
+# Blustone Game Server with Platform-V
+
+This example documents the inherited Fixture World pilot. Reserve a separate
+world ID, network identity, credentials and storage before connecting another
+world to the same platform. Do not reuse the live Test registration.
 
 Use [compose.integrated.yaml](../../compose.integrated.yaml) on its own.
 It uses a separate database and bypasses the synthetic lab extensions.
