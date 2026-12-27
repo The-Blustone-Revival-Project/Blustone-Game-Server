@@ -33,7 +33,7 @@ func (p *Player) nextOutfit() string {
 	return ""
 }
 
-func (s *Server) campaign(p *Player, path string, f url.Values, now int64) Reply {
+func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws *recruitmentBatch) Reply {
 	list := path == "/shop/GetGachaEventRef2" || path == "/gacha_period/GetInst"
 	rows := []Object{}
 	periods := []Object{}
@@ -117,7 +117,11 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64) Reply
 			if p.Book[ref] > 0 {
 				duplicate = 1
 			}
-			key := p.issue(ref, 2, 0, now)
+			draws.source, draws.cost = "event", c.cost
+			if period {
+				draws.source = "daily"
+			}
+			key := draws.issue(p, ref, 2, now)
 			card := p.card(key).wire()
 			card["index_id"], card["is_duplicate"], card["is_skin"] = 0, duplicate, 0
 			card["reward"] = Object{"ref_id": ref, "qty": 1}

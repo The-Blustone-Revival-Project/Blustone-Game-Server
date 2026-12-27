@@ -42,14 +42,15 @@ func (s *Server) ordinaryDispatch(p *Player, f url.Values, now int64, instant bo
 		id = max(id, p.Dispatch.ID+1)
 	}
 	p.AP -= n * terms.Cost
-	p.Dispatch = &Dispatch{ID: id, Stage: stage, Deck: p.Preset, Started: now, Ends: now + int64(n*runSeconds), Count: n, Terms: terms}
+	seconds := s.balance.guild(p).Dispatch.cost(runSeconds)
+	p.Dispatch = &Dispatch{ID: id, Stage: stage, Deck: p.Preset, Started: now, Ends: now + int64(n*seconds), Count: n, Terms: terms}
 	if !instant {
 		return ok(reply())
 	}
 	p.Dispatch.Finished = now
 	start := reply()
 	skip := p.finishView(now)
-	end := p.settleDispatch()
+	end := p.settleDispatch(n)
 	if end.Code != 1 {
 		return end
 	}
@@ -64,11 +65,20 @@ func (j *Dispatch) quote(now int64) int {
 	}
 	return int((j.Ends-now)/runSeconds) + 1
 }
+
+// Derive the per-run duration from saved terms, including pre-discount jobs.
+func (j *Dispatch) seconds() int {
+	if j.Count > 0 && j.Ends > j.Started {
+		return max(1, int((j.Ends-j.Started)/int64(j.Count)))
+	}
+	return runSeconds
+}
 func (j *Dispatch) timedView(now int64) Object {
+	seconds := j.seconds()
 	list := make([]Object, 0, j.Count)
 	for i := 0; i < j.Count; i++ {
-		start := j.Started + int64(i*runSeconds)
-		end := start + runSeconds
+		start := j.Started + int64(i*seconds)
+		end := start + int64(seconds)
 		if j.Finished != 0 {
 			start, end = min(start, j.Finished), min(end, j.Finished)
 		} else if start > now {
@@ -76,7 +86,7 @@ func (j *Dispatch) timedView(now int64) Object {
 		}
 		list = append(list, Object{"serial": i, "gold": j.Terms.Gold, "user_exp": j.Terms.Team, "card_exp": j.Terms.Hunter, "item": "[]", "begin_utc": start, "end_utc": end})
 	}
-	return Object{"entrust_id": j.ID, "stage_id": j.Stage, "cnt": j.Count, "complete_second": runSeconds, "skip_price": j.quote(now), "entrust_second_per_cost": runSeconds, "list": list}
+	return Object{"entrust_id": j.ID, "stage_id": j.Stage, "cnt": j.Count, "complete_second": seconds, "skip_price": j.quote(now), "entrust_second_per_cost": runSeconds, "list": list}
 }
 func (p *Player) finishView(now int64) Object {
 	out := p.Dispatch.view(now)
@@ -118,19 +128,25 @@ func (p *Player) timedAction(path string, f url.Values, now int64) Reply {
 		j.Finished, j.Fee = now, fee
 		return ok(p.finishView(now))
 	case "/mission/EndEntrust":
+		// EndEntrust carries only a job ID. Before the deadline it cancels
+		// the remainder. Use the saved schedule, never client-reported progress.
+		completed := j.Count
 		if j.Finished == 0 && now < j.Ends {
-			return reject("still running")
+			completed = min(j.Count, int((now-j.Started)/int64(j.seconds())))
 		}
-		return p.settleDispatch()
+		return p.settleDispatch(completed)
 	}
 	return reject("unknown dispatch action")
 }
-func (p *Player) settleDispatch() Reply {
+func (p *Player) settleDispatch(completed int) Reply {
 	j := p.Dispatch
-	if p.Gold > 2147483647-j.Terms.Gold*j.Count {
+	// Fuel was reserved up front. Refund every unfinished run, including
+	// the one in progress. Only complete runs earn gold and experience.
+	refund := (j.Count - completed) * j.Terms.Cost
+	if p.Gold > 2147483647-j.Terms.Gold*completed {
 		return reject("wallet capacity")
 	}
-	user := p.rewardUser(j.Terms.Gold*j.Count, j.Terms.Team*j.Count, 0)
+	user := p.rewardUser(j.Terms.Gold*completed, j.Terms.Team*completed, refund)
 	xp := user["exp"].(Object)
 	xp["ap"] = Object{"cur": p.AP, "ap_charge_time": p.chargeTime("ap")}
 	cards := []Object{}
@@ -143,7 +159,7 @@ func (p *Player) settleDispatch() Reply {
 			return reject("dispatch member unavailable")
 		}
 		before := c.XP
-		c.XP = max(before, min(2900, before+j.Count*j.Terms.Hunter))
+		c.XP = max(before, min(2900, before+completed*j.Terms.Hunter))
 		cards = append(cards, Object{"inst_id": id, "prev": before, "cur": c.XP})
 	}
 	receipt, err := json.Marshal(Object{"user": nil, "result": Object{"gold": user["gold"], "user_exp": xp, "card_exp": cards, "item": []Object{}}})

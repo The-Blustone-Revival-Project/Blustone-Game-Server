@@ -1,0 +1,119 @@
+# Game balance
+
+See [balance evidence](balance-evidence.md) for sources, confidence levels and open questions.
+
+The server embeds all five [balance files](../config/balance/) at build time.
+To tune without rebuilding, mount that directory read-only and set
+`WORLD_BALANCE_DIR` to its path inside the container. Restart after editing.
+Supply all five files together. Startup checks the hunter route, calendar, level order,
+thresholds and minimum costs and logs a SHA-256 digest of the settings. [JSON schemas](../config/schemas/)
+support editor validation. The server builds the corresponding reference responses from
+these settings and ignores older extracted copies.
+
+## Searching Hunter
+
+[Hunter search](../config/balance/hunter-search.json) lists 30 map positions
+from village to summit. Keep Lapis (`017`) first for the tutorial. Each
+`card_id` must have a distinct playable ordinary search offer. Pair it with
+one visible cruise `area_id` in ascending order from `Z001` through `Z050`.
+To reorder hunters, swap the card IDs and keep the area IDs in order.
+
+The server builds both the map and the Hunter List links from these rows.
+Changing positions preserves search IDs, costs, limits and rewards. Restart
+the client to reload both references. Check the list on a new save and
+again after clearing an area. The client filters the list by cruise progress.
+
+## Daily Sign In Supply
+
+[Daily sign-in](../config/balance/daily-sign-in.json) defines the 28 days
+in order. Edit `ref_id` and `qty` for each day. Use existing GetItem IDs.
+RP1, FMD1, AP1 and BP1 credit rupees, free Manda, fuel and invitations.
+Other rewards enter inventory. Claims follow the same schedule as previews.
+The separate attendance, welcome and timed Activity Supply rewards are unchanged.
+
+See [calendar evidence](balance-evidence.md#daily-sign-in-supply).
+
+## Shared item icons
+
+[Item icons](../config/balance/item-icons.json) maps existing sprite names
+to replacements from the installed client. The defaults enlarge Manda and
+recruitment tickets across screens using GetItem thumbnails and GetGacha
+mileage icons. Each field is mapped once. Remove a mapping to keep the
+original icon or use an empty object to disable all overrides. Reward IDs,
+prices and inventory quantities stay unchanged. Refresh client reference
+data when testing. Artwork hardcoded in the client is outside this setting.
+
+## Gem polishing
+
+Each row in [gem-polishing.json](../config/balance/gem-polishing.json) names
+the destination level. Probabilities and bonuses use percentage points in
+tenths. The base rates and failure increments follow the client tables.
+Rupee prices remain provisional.
+
+For each attempt, add the event bonus (default zero) and the failure bonus
+times previous failures on that jewel to the base rate. Cap at 100%.
+For example, the first two attempts to reach level 15 have chances of 5.5%
+and 6.1%. The stock display can truncate fractional compensation and does
+not reflect the event bonus.
+
+Check the budget for the full batch. Stop on the first success and charge
+only attempts made. Success clears the failure count. An unsuccessful batch
+still saves the count and spends rupees. The server logs completed batches
+as `gem_polishing` with attempts, success, failures, cost and starting and
+ending odds per thousand.
+
+## Guild benefits
+
+[Guild benefits](../config/balance/guild-benefits.json) are totals at each
+level. Use the highest threshold reached. Discounts do not stack across
+levels. The following values are provisional except where noted.
+
+| Level | Minimum contribution | Gem and equipment | Training | Dispatch | Extra fuel |
+|---|---:|---:|---:|---:|---:|
+| 0 | 0 | 0% | 0% | 0% | 0 |
+| 1 | 20,000 | 0% | 0% | 0% | 0 |
+| 2 | 120,000 | 1% | 1% | 1% | 1 |
+| 3 | 620,000 | 2% | 2% | 2% | 2 |
+| 4 | 3,120,000 | 2.5% | 3% | 3% | 4 |
+| 5 | 15,620,000 | 3% | 4% | 3% | 4 |
+| 6 | 35,620,000 | 3% | 4% | 3% | 4 |
+
+Screenshots establish the entry thresholds for levels 1, 3, 5 and 6 and
+show the benefits at levels 4 and 5. We interpret these benefits as totals.
+Level 6 holds the last observed benefits. Contribution earning and reward
+milestones are separate from this table.
+
+Apply the discount before truncating each polishing attempt, ordinary
+equipment upgrade, training partner or dispatch run. Existing dispatches
+keep their scheduled end time. Guild membership affects polishing cost only.
+
+## Guild chat fuel requests
+
+The integrated game server credits **12 fuel immediately per helper**.
+Five distinct guildmates can help once each for **60 fuel total** at the
+default rate. Helpers spend no fuel. One request is available per UTC day.
+
+The daily request, five-helper limit, 60 fuel total and free help are
+**confirmed** by the original client help. The uniform 12 fuel credit is
+a **strong inference**. Immediate payment and UTC midnight are **operator
+choices**. See [fuel evidence](balance-evidence.md#guild-chat-fuel-requests).
+
+Set `WORLD_GUILD_FUEL_PER_HELP` (1–1000, default 12) in the integrated
+deployment to change the credit for subsequent assists. The five-slot
+limit follows the stock client. Activity Supply bonuses are separate.
+
+## Hunter recruitment
+
+Ordinary Manda and unrestricted ticket draws select a star rank first,
+then choose uniformly among hunters of that rank. The 97 eligible hunters
+exclude the Captain, awakened display variants and training materials.
+
+| Stars | Hunters | Ordinary draw | 10+1 bonus slot |
+|---|---:|---:|---:|
+| 1 | 10 | 50% | 0% |
+| 2 | 10 | 30% | 0% |
+| 3 | 40 | 15% | 75% |
+| 4 | 37 | 5% | 25% |
+
+The odds are provisional operator choices in `internal/world/recruit.go`.
+Rank-specific tickets retain their guarantees. The tutorial has its own reward.

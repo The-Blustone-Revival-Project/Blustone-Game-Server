@@ -2,7 +2,7 @@
 # Standalone pilot. Never layer this on the synthetic lab Compose file.
 name: blustone-game-server-integrated
 services:
-  fixture-world:
+  game-server:
     build: .
     restart: unless-stopped
     logging: {driver: local, options: {max-size: 10m, max-file: "4"}}
@@ -10,7 +10,14 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     environment:
-      WORLD_ID: "1"
+      WORLD_ID: "${WORLD_ID:?Set the new world ID allocated by PV}"
+      WORLD_GUILD_FUEL_PER_HELP: "${WORLD_GUILD_FUEL_PER_HELP:-12}"
+      WORLD_GAME_CHAT_IDENTITY: "${WORLD_GAME_CHAT_IDENTITY:-}"
+      WORLD_QUEUE_ORIGIN: "${WORLD_QUEUE_ORIGIN:-}"
+      WORLD_QUEUE_ID: "${WORLD_QUEUE_ID:-}"
+      WORLD_QUEUE_CERT_DIR: /certs/queue
+      WORLD_RESET_ENABLED: "${WORLD_RESET_ENABLED:-0}"
+      WORLD_STATISTICS_ENABLED: "${WORLD_STATISTICS_ENABLED:-0}"
       WORLD_BLITZ_MODE: "${WORLD_BLITZ_MODE:-weekly}"
       # Enable only after provisioning the frozen PV roster (docs/production).
       WORLD_NPC_PROFILES: "${WORLD_NPC_PROFILES:-false}"

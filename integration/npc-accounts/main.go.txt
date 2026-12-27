@@ -117,7 +117,7 @@ func missing(db reader) ([]uint32, error) {
 		var exact, used bool
 		err := db.QueryRow(`SELECT
           EXISTS(SELECT 1 FROM accounts a JOIN nickname_claims n USING(pvid) JOIN reserved_pvids USING(pvid)
-             WHERE pvid=? AND a.app_code=? AND a.nickname=? AND a.nickname_confirmed=1
+             WHERE pvid=? AND a.app_code=? AND a.account_kind='synthetic' AND a.nickname=? AND a.nickname_confirmed=1
              AND n.name_key=? AND n.source=? AND a.frozen=1 AND a.resume_at IS NULL
              AND a.otp_expires_at=0 AND a.otp_server_id=0 AND length(a.otp_cipher)=0
              AND NOT EXISTS(SELECT 1 FROM game_sessions s WHERE s.pvid=a.pvid)),
@@ -157,8 +157,8 @@ func seed(ctx context.Context, s *storage.SQLite) (int, error) {
 			if _, err = tx.Exec("INSERT INTO reserved_pvids(pvid) VALUES(?)", id); err != nil {
 				return err
 			}
-			if _, err = tx.Exec(`INSERT INTO accounts(pvid,app_code,nickname,created_at,vs_hash,otp_cipher,otp_expires_at,frozen,resume_at)
-                VALUES(?,?,?,?,?,?,0,1,NULL)`, id, app, npc.Name(id), now.Unix(), verifier[:], []byte{}); err != nil {
+			if _, err = tx.Exec(`INSERT INTO accounts(pvid,app_code,nickname,created_at,vs_hash,otp_cipher,otp_expires_at,frozen,resume_at,account_kind,operator_note)
+                VALUES(?,?,?,?,?,?,0,1,NULL,'synthetic','This NPC was made for the fixture server.')`, id, app, npc.Name(id), now.Unix(), verifier[:], []byte{}); err != nil {
 				return err
 			}
 			if _, err = tx.Exec("INSERT INTO account_coverage(pvid,since) VALUES(?,?)", id, now.Unix()); err != nil {

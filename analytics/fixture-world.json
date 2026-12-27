@@ -517,6 +517,474 @@
         "dedupStrategy": "none",
         "sortOrder": "Descending"
       }
+    },
+    {
+      "id": 15,
+      "title": "Hunters recruited",
+      "description": "All committed recruitment grants, including tutorial and selection tickets.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"blustone-fixture-world\",service_name=\"fixture-world\"} |= `\"msg\":\"hunter_recruited\"` [$__range])) or vector(0)",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 16,
+      "title": "Recruitment transactions",
+      "description": "One per successful single or bundle, including tutorial grants.",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 50,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"blustone-fixture-world\",service_name=\"fixture-world\"} |= `\"msg\":\"hunter_recruited\"` | json slot=\"slot\" | __error__=\"\" | slot=\"1\" [$__range])) or vector(0)",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 17,
+      "title": "Duplicate share",
+      "description": "Previously in the hunter book, including earlier draws in the same bundle. No percentage without grants.",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 50,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(count_over_time({job=\"blustone-fixture-world\",service_name=\"fixture-world\"} |= `\"msg\":\"hunter_recruited\"` |= `\"duplicate\":true` [$__range])) or vector(0)) / sum(count_over_time({job=\"blustone-fixture-world\",service_name=\"fixture-world\"} |= `\"msg\":\"hunter_recruited\"` [$__range]))",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 1,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 18,
+      "title": "Free Manda spent on recruits",
+      "description": "Gross charge including tutorial. Bundle charges count once.",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 50,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(sum_over_time({job=\"blustone-fixture-world\",service_name=\"fixture-world\"} |= `\"msg\":\"hunter_recruited\"` | json manda_spent=\"manda_spent\" | unwrap manda_spent | __error__=\"\" [$__range])) or vector(0)",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 19,
+      "title": "Hunters by recruitment source",
+      "description": "",
+      "type": "bargauge",
+      "gridPos": {
+        "x": 0,
+        "y": 54,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (source)(count_over_time({job=\"blustone-fixture-world\",service_name=\"fixture-world\"} |= `\"msg\":\"hunter_recruited\"` | json source=\"source\" | __error__=\"\" [$__range]))",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "queryType": "instant",
+          "legendFormat": "{{source}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": false
+      }
+    },
+    {
+      "id": 20,
+      "title": "Most recruited hunters",
+      "description": "Hunter reference IDs across all recruitment sources.",
+      "type": "bargauge",
+      "gridPos": {
+        "x": 12,
+        "y": 54,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(10, sum by (hunter_ref)(count_over_time({job=\"blustone-fixture-world\",service_name=\"fixture-world\"} |= `\"msg\":\"hunter_recruited\"` | json hunter_ref=\"hunter_ref\" | __error__=\"\" [$__range])))",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "queryType": "instant",
+          "legendFormat": "Hunter {{hunter_ref}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": false
+      }
+    },
+    {
+      "id": 21,
+      "title": "Standard draws by star rank",
+      "description": "Manda and unrestricted ticket draws. Excludes bonus slots, fixed-rank tickets and scripted outcomes.",
+      "type": "bargauge",
+      "gridPos": {
+        "x": 0,
+        "y": 62,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (stars)(count_over_time({job=\"blustone-fixture-world\",service_name=\"fixture-world\"} |= `\"msg\":\"hunter_recruited\"` | json source=\"source\", ticket=\"ticket\", stars=\"stars\", bonus=\"bonus\" | __error__=\"\" | (source=\"manda\" or ticket=\"GC2\" or ticket=\"GC10\") | bonus=\"false\" [$__range]))",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "queryType": "instant",
+          "legendFormat": "{{stars}} stars"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": false
+      }
+    },
+    {
+      "id": 22,
+      "title": "10+1 bonus hunters by star rank",
+      "description": "Only the final slot of each bundle.",
+      "type": "bargauge",
+      "gridPos": {
+        "x": 12,
+        "y": 62,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (stars)(count_over_time({job=\"blustone-fixture-world\",service_name=\"fixture-world\"} |= `\"msg\":\"hunter_recruited\"` |= `\"bonus\":true` | json stars=\"stars\" | __error__=\"\" [$__range]))",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "queryType": "instant",
+          "legendFormat": "{{stars}} stars"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": false
+      }
+    },
+    {
+      "id": 23,
+      "title": "Hunters by ticket type",
+      "description": "Includes selection tickets. A GC10 voucher grants eleven hunters.",
+      "type": "bargauge",
+      "gridPos": {
+        "x": 0,
+        "y": 70,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (ticket)(count_over_time({job=\"blustone-fixture-world\",service_name=\"fixture-world\"} |= `\"msg\":\"hunter_recruited\"` | json ticket=\"ticket\" | __error__=\"\" | ticket!=\"\" [$__range]))",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "queryType": "instant",
+          "legendFormat": "{{ticket}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": false
+      }
+    },
+    {
+      "id": 24,
+      "title": "All recruits by star rank",
+      "description": "Includes tutorial, selection and fixed-rank grants. Observed counts do not predict future odds.",
+      "type": "bargauge",
+      "gridPos": {
+        "x": 12,
+        "y": 70,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (stars)(count_over_time({job=\"blustone-fixture-world\",service_name=\"fixture-world\"} |= `\"msg\":\"hunter_recruited\"` | json stars=\"stars\" | __error__=\"\" [$__range]))",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          },
+          "queryType": "instant",
+          "legendFormat": "{{stars}} stars"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": false
+      }
     }
   ]
 }

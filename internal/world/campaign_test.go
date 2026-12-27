@@ -48,6 +48,7 @@ func TestTimedRecruit(t *testing.T) {
 	if offers[0].(Object)["target_char_id"] != `[{"id":"015"}]` || offers[0].(Object)["price_list"].([]any)[0].(Object)["cnt"] != float64(1) {
 		t.Fatal("recruit display")
 	}
+	logs := captureRecruitments(s)
 	const regular = "/shop/GachaEvent"
 	const free = "/gacha_period/DrawGacha"
 	const dress = "/skin/Gacha"
@@ -66,6 +67,9 @@ func TestTimedRecruit(t *testing.T) {
 		t.Fatal(next)
 	}
 	gear := draw(dress, outfit, outfit, "1", "1", 1)
+	if events := logs(t); len(events) != 2 || events[0]["source"] != "event" || events[1]["source"] != "daily" {
+		t.Fatal(events)
+	}
 	if len(gear["card_list"].([]any)) != 0 || len(gear["skin_list"].([]any)) != 1 || gear["user"].(Object)["free_iap_qty"] != float64(3) || gear["skin_list"].([]any)[0].(Object)["ref_id"] != "S1_local_outfit_c004a" {
 		t.Fatal(gear)
 	}

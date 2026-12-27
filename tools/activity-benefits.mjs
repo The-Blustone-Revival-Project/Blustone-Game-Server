@@ -27,12 +27,6 @@ export function activityBenefits(levels) {
   }
   return {
     GetLevel: {...levels, vip},
-    // The final threshold is provisional. AP is an additive supply benefit.
-    // Level-up costs use per-thousand multipliers.
-    GetGuildLevelBenefits: [0, 1000, 5000, 10000, 15000].map((contribution, level) => ({
-      level, contribution, ap: level, equipment_level_up: 1000,
-      gem_level_up: 1000, traning: 1000, intrust: 1000,
-    })),
     GetGuildLevelBenefitsStr: {
       ap: 'Activity Supply fuel', equipment_level_up: 'Equipment training',
       gem_level_up: 'Jewel polishing', traning: 'Training', intrust: 'Dispatch',

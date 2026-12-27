@@ -38,7 +38,8 @@ type Tutorial struct {
 	Done int `json:"is_cleared"`
 }
 type Player struct {
-	ProfileCountry     string `json:"-"`
+	fuel               *fuelAction // Only set for a live guild request during this transaction.
+	ProfileCountry     string      `json:"-"`
 	APAnchor, BPAnchor int64
 	clock              int64
 	Mine               jewelMine
@@ -84,6 +85,7 @@ type Player struct {
 	Skins                         []Skin
 	Chests                        [3]int
 	LaterChests                   [areaCount - 1][3]int
+	PreviousCruise                *cruiseClaims `json:"previous_cruise,omitempty"`
 	Mileage                       int
 	MileageHalf                   bool
 	MileageFull                   bool `json:",omitempty"`
@@ -248,9 +250,12 @@ func (p *Player) valid(id uint32) bool {
 }
 
 type Store struct {
-	sessions sync.RWMutex
-	db       *sql.DB
-	now      func() time.Time
+	fuelPerHelp int
+	guildChat   bool
+	track       bool
+	sessions    sync.RWMutex
+	db          *sql.DB
+	now         func() time.Time
 }
 
 func Open(path string, now func() time.Time) (*Store, error) {
@@ -274,6 +279,10 @@ func Open(path string, now func() time.Time) (*Store, error) {
 		WHERE coalesce(json_extract(CAST(state AS TEXT),'$.instance_namespace'),'')=''`); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate player instance namespaces: %w", err)
+	}
+	if _, err = db.Exec("CREATE TABLE IF NOT EXISTS journeys(pvid INTEGER PRIMARY KEY,revision INTEGER NOT NULL,body BLOB NOT NULL,due INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS journeys_due ON journeys(due)"); err != nil {
+		db.Close()
+		return nil, err
 	}
 	if err = mailgrant.Install(context.Background(), db); err != nil {
 		db.Close()
@@ -312,8 +321,21 @@ func (s *Store) apply(ctx context.Context, id uint32, run func(*Player, int64) R
 	case json.Unmarshal(before, &p) != nil || !p.valid(id):
 		return Reply{}, fmt.Errorf("unsupported or inconsistent player")
 	}
+	// Include players who finished before the temporary loop was added.
+	if p.Battle == nil {
+		p.loopCruise()
+	}
+	previous := p.chatMembership()
+	a, _ := ctx.Value(actionKey{}).(action)
+	if s.guildChat && (a.path == "/guild/GetFuelRequests" || a.path == "/guild/SupportFuel") {
+		p.fuel = &fuelAction{ctx: ctx, tx: tx, store: s}
+	}
 	p.advanceEnergy(now)
+	beforeAction := observe(ctx, s, &p, len(before) == 0)
 	reply := run(&p, now)
+	if p.fuel != nil && p.fuel.err != nil {
+		return Reply{}, p.fuel.err
+	}
 	if reply.Code != 1 {
 		return reply, nil
 	}
@@ -321,7 +343,22 @@ func (s *Store) apply(ctx context.Context, id uint32, run func(*Player, int64) R
 	if !p.valid(id) {
 		return Reply{}, errors.New("invalid mutation")
 	}
+	if beforeAction != nil {
+		if err = beforeAction.record(ctx, tx, &p, now); err != nil {
+			return Reply{}, err
+		}
+	}
+	// Record the full clear before rewinding. The winning receipt and
+	// reset are committed in the same transaction.
+	if p.Battle == nil {
+		p.loopCruise()
+	}
 	p.ensureNamespace()
+	if s.guildChat && previous != p.chatMembership() {
+		if err = syncMember(tx, id, p.chatMembership(), now); err != nil {
+			return Reply{}, err
+		}
+	}
 	state, err := json.Marshal(&p)
 	if err != nil {
 		return Reply{}, err

@@ -29,6 +29,20 @@ func TestIntegratedSession(t *testing.T) {
 		}
 		switch r.URL.Path {
 		case "/internal/accounts/v1/resolve-player-context":
+			var request struct {
+				IDs  []uint32 `json:"profile_ids"`
+				Omit bool     `json:"omit_friends"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+				t.Error(err)
+			}
+			if len(request.IDs) > 0 {
+				if !request.Omit || len(request.IDs) != 2 || request.IDs[0] != 43 {
+					t.Error("profile scope", request)
+				}
+				json.NewEncoder(w).Encode(Object{"valid": true, "pvid": 42, "world_context": Object{"world_id": 1, "pvid": 42, "vip_exp": 27, "profile_vip": Object{"43": 16}, "synthetic_profiles": []uint32{}}})
+				return
+			}
 			json.NewEncoder(w).Encode(Object{"valid": true, "pvid": 42, "display_name": "Player", "welcome_fuel_claimed": true, "world_context": Object{"world_id": 1, "pvid": 42, "friend_vip": Object{"43": 16, "44": 19}, "vip_exp": 27, "country_code": "JP",
 				"activity_clock": Object{"offset_seconds": 32400, "boundaries_utc": []int64{100, 200, 300, 400, 500}}}})
 		case "/internal/accounts/v1/world-ready":
@@ -65,6 +79,17 @@ func TestIntegratedSession(t *testing.T) {
 	if e = s.loadPeers(t.Context(), &who, "/world/GetUserDetail", "[43,44]"); e != nil || len(who.Peers) != 1 || who.Peers[43].Supply.veteranXP() != 16 {
 		t.Fatal(e, who.Peers)
 	}
+	public, err := i.Validate(context.WithValue(t.Context(), requestedProfiles{}, []uint32{43, 44}), 42, "sample")
+	if err != nil || len(public.Friends) != 0 {
+		t.Fatal("profile became a friend", public, err)
+	}
+	if err := s.loadPeers(t.Context(), &public, "/world/GetUserDetail", "[43,44]"); err != nil {
+		t.Fatal(err)
+	}
+	rows := fresh(42, 1).route("/world/GetUserDetail", url.Values{"list": {"[43,44]"}}, public, 0).Data.([]Object)
+	if len(rows) != 1 || rows[0]["ref_id_leader"] != "009" {
+		t.Fatal(rows)
+	}
 }
 
 func TestFrozenNPCDetails(t *testing.T) {
@@ -79,6 +104,7 @@ func TestFrozenNPCDetails(t *testing.T) {
 		t.Fatal("unconfigured world supplied fixture profiles")
 	}
 	who.NPCProfiles = true
+	who.AllowedNPC = []uint32{2, 3, 5, 6, 810001}
 	rows := get()
 	if len(rows) != 5 || rows[0]["pvid"] != uint32(2) || rows[3]["pvid"] != uint32(6) || rows[4]["pvid"] != uint32(810001) {
 		t.Fatal("unexpected guild projection", rows)
@@ -128,6 +154,13 @@ func TestPrivateWorldCallbacks(t *testing.T) {
 	_, e = s.apply(t.Context(), 42, func(p *Player, _ int64) Reply { p.Free = 47; return ok(nil) })
 	if e != nil {
 		t.Fatal(e)
+	}
+	const batch = `{"world_id":1,"candidate_ids":[42,43,42]}`
+	post(i.transport, summary, batch, 403)
+	post(i.identity, summary, `{"world_id":2,"candidate_ids":[42]}`, 400)
+	post(i.identity, summary, `{"world_id":1,"candidate_ids":[42],"pvid":42}`, 400)
+	if got := post(i.identity, summary, batch, 200); !strings.Contains(got, `"eligible_ids":[42]`) {
+		t.Fatal(got)
 	}
 	const grant = "/internal/mail/v1/grants"
 	body := `{"world_id":1,"pvid":42,"grant_id":"` + strings.Repeat("a", 48) + `","item_list":[{"code":"local_ap_coupon","quantity":5}]}`

@@ -30,9 +30,9 @@ balance change can adjust quantities later without touching the claim logic.
 ## Before admitting persistent players
 
 Review the inherited reset worker, test grants, synthetic guild members,
-simulated opponents and administrative permissions. Assign a distinct world
-identity and storage. Exercise backup and restore before promising continuity.
-The inherited pilot configuration is an example for testing.
+simulated opponents and administrative permissions. The game server will
+[upgrade Test in place](production/integrated.md). Test remains on world 1.
+Keep the lab isolated and test backup and restore before cutover.
 
 ## Keeping compatibility
 

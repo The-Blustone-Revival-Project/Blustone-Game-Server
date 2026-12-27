@@ -2,6 +2,7 @@
 package world
 
 import (
+	"fmt"
 	"path/filepath"
 	"strconv"
 	"testing"
@@ -14,7 +15,7 @@ func TestRecruitMenu(t *testing.T) {
 		t.Fatal("unexpected timed event")
 	}
 	rows := call(t, s, "/shop/GachaSpecificList", 12, 1).([]any)
-	if len(rows) != 30 {
+	if len(rows) != 40 {
 		t.Fatal(len(rows))
 	}
 	last := ""
@@ -202,6 +203,7 @@ func TestMandaTenPlusOne(t *testing.T) {
 	}
 	inventory := func() []any { return call(t, s, "/lobby/GetCardInven", id, 1).([]any) }
 	before := len(inventory())
+	logs := captureRecruitments(s)
 	fund(299)
 	draw("1", "11", "0", 2001)
 	fund(300)
@@ -211,15 +213,33 @@ func TestMandaTenPlusOne(t *testing.T) {
 	if len(inventory()) != before {
 		t.Fatal("rejected draw granted cards")
 	}
+	if _, err := s.Store.db.Exec("CREATE TRIGGER stop_draw BEFORE UPDATE ON players BEGIN SELECT RAISE(ABORT,'test rollback'); END"); err != nil {
+		t.Fatal(err)
+	}
+	call(t, s, "/shop/GachaPremium", id, 14, "gacha_type", "1", "cnt", "11", "item_inst_id", "0", "bonus_level", "0")
+	if _, err := s.Store.db.Exec("DROP TRIGGER stop_draw"); err != nil {
+		t.Fatal(err)
+	}
+	if len(logs(t)) != 0 {
+		t.Fatal("reported rejected or rolled-back draw")
+	}
 	result := draw("1", "11", "0", 1)
 	cards := result["card"].([]any)
 	if len(cards) != 11 || result["cnt"] != float64(11) || result["granted"] != float64(11) || result["cost"] != float64(300) ||
 		result["user"].(Object)["free_iap_qty"] != float64(0) || result["point"].(Object)["cur"] != float64(100) {
 		t.Fatal("unexpected charge, mileage or bundle size")
 	}
+	events := logs(t)
+	if len(events) != 11 {
+		t.Fatal("wrong grant count", len(events))
+	}
 	seen := map[float64]bool{}
 	for i, v := range cards {
 		row := v.(Object)
+		event := events[i]
+		if event["source"] != "manda" || event["hunter_ref"] != row["ref_id"] || event["stars"] != row["rank"] || event["duplicate"] != (row["is_duplicate"] == 1.0) || event["bonus"] != (i == 10) || event["slot"] != float64(i+1) || event["batch_size"] != 11.0 || event["manda_spent"] != float64(map[int]int{0: 300}[i]) {
+			t.Fatalf("draw mismatch %v", event)
+		}
 		instance := row["inst_id"].(float64)
 		reward := row["reward"].(Object)
 		if instance <= 0 || seen[instance] || row["index_id"] != float64(i) || row["is_duplicate"] == nil ||
@@ -247,8 +267,41 @@ func TestFullDormRejectsBundle(t *testing.T) {
 	p := fresh(12, 100)
 	p.Cards = make([]Card, 90)
 	p.Free = 300
-	r := new(Server).recruit(p, map[string][]string{"cnt": {"11"}, "gacha_type": {"1"}, "item_inst_id": {"0"}}, 100)
+	r := new(Server).recruit(p, map[string][]string{"cnt": {"11"}, "gacha_type": {"1"}, "item_inst_id": {"0"}}, 100, &recruitmentBatch{})
 	if r.Code != 2001 || p.Free != 300 || len(p.Cards) != 90 || p.Mileage != 0 {
 		t.Fatal("accepted partial bundle")
+	}
+}
+
+func TestRecruitCatalogAndOdds(t *testing.T) {
+	s := server(t, ":memory:")
+	seen := map[string]bool{}
+	for rank, want := range []int{0, 10, 10, 40, 37} {
+		if rank == 0 {
+			continue
+		}
+		pool := s.recruitPool(rank)
+		if len(pool) != want {
+			t.Fatalf("rank %d got %d want %d", rank, len(pool), want)
+		}
+		for _, ref := range pool {
+			if seen[ref] || s.birth[ref] != rank || ref == "009" {
+				t.Fatalf("bad recruit %s", ref)
+			}
+			seen[ref] = true
+		}
+	}
+	for i := 1; i <= 98; i++ {
+		if i != 9 && !seen[fmt.Sprintf("%03d", i)] {
+			t.Fatalf("missing hunter %03d", i)
+		}
+	}
+	var ordinary, bonus [5]int
+	for roll := range 100 {
+		ordinary[recruitRank(roll, false)]++
+		bonus[recruitRank(roll, true)]++
+	}
+	if ordinary != [5]int{0, 50, 30, 15, 5} || bonus != [5]int{0, 0, 0, 75, 25} {
+		t.Fatalf("ordinary %v bonus %v", ordinary, bonus)
 	}
 }

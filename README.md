@@ -5,6 +5,7 @@ from [Fixture World](https://github.com/The-Blustone-Revival-Project/Fixture-Wor
 The goal is to make player actions and persistent world data determine
 outcomes. The inherited economy and reward values are provisional.
 
+See [game balance](docs/balance.md) for gem polishing and guild benefits.
 See the [development plan](docs/development.md) for how to replace simulations
 incrementally and tune the game later. The existing executable and Docker
 service still use the name `fixture-world` for compatibility with lab tooling.

@@ -79,6 +79,17 @@ func TestEquipment(t *testing.T) {
 	winStage(t, s, id, 30)
 	upgrade("1", 1)
 	upgrade("1", 2001)
+	// A four-star ticket can now draw any element. Supply the matching
+	// promotion materials before exercising session validation.
+	if _, e := s.Store.apply(t.Context(), id, func(p *Player, _ int64) Reply {
+		attr := s.strength[hunterRank{hunter["ref_id"].(string), 4}].attr
+		for ref, qty := range s.gear.ranks[[2]int{2, attr}].materials {
+			p.grantStack(ref, qty)
+		}
+		return ok(nil)
+	}); e != nil {
+		t.Fatal(e)
+	}
 	promote("[2]", 2001)
 	// Simulate a new replica. PV already bound this account at login.
 	uri, _ := url.Parse("spiffe://example/transport")
@@ -210,7 +221,7 @@ func TestEquipmentDuringDispatch(t *testing.T) {
 	}
 	// A failed upgrade must leave both the job and the last purchase intact.
 	level(2001)
-	call(t, s, "/mission/EndEntrust", uid, 2001, "entrust_id", id)
+	call(t, s, "/mission/EndEntrust", uid, 2001, "entrust_id", "0")
 	call(t, s, "/world/SetDeck", uid, 2001, "deck_info", `[{"type":2,"list":[1]}]`)
 	if !reflect.DeepEqual(load(), running) {
 		t.Fatal("failed requests mutated the save")

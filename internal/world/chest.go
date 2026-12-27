@@ -61,6 +61,9 @@ func (p *Player) claimChest(f url.Values, rewards []Chest) Reply {
 		total, chests = a.stars(), &a.Chests
 	} else if n < areaCount {
 		total, chests = p.areaStars(n), p.chestsFor(n)
+		if last := p.PreviousCruise; last != nil && n >= restartArea && total < target {
+			total, chests = last.Stars[n-restartArea], &last.Claimed[n-restartArea]
+		}
 	}
 	if terms.Count == 0 || total < target {
 		return reject("not enough stars")

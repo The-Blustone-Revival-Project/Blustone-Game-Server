@@ -22,6 +22,7 @@ type jewelMine struct {
 var mineSteps = [3]int{10, 30, 50}
 
 type jewel struct {
+	Failed                        uint32 `json:"level_up_failed,omitempty"`
 	ID, Part, Family, Rank, Level int
 	Hunter, Position              int
 }
@@ -37,7 +38,7 @@ func (j jewel) view() Object {
 		main[key] = "0"
 	}
 	main[jewelStats[j.Family]] = strconv.FormatFloat(jewelScale[j.Family]*float64(j.Level+j.Rank-1), 'f', 2, 64)
-	abilities := Object{"level_up_failed": 0, "main": main, "sub": []Object{}}
+	abilities := Object{"level_up_failed": j.Failed, "main": main, "sub": []Object{}}
 	encoded, _ := json.Marshal(abilities)
 	return Object{"inst_id": j.ID, "ref_id": j.ref(), "rank": j.Rank, "level": j.Level, "target_inst_id": j.Hunter, "position": j.Position, "abilities": abilities, "ability": string(encoded)}
 }
@@ -123,8 +124,6 @@ func (p *Player) jewels(path string, f url.Values, now int64) Reply {
 	switch path {
 	case "/gem/Sell":
 		return p.sellJewels(f)
-	case "/gem/LevelUp":
-		return p.polish(f)
 	case "/card_handler/EquipGem":
 		return p.mountJewels(f)
 	}
@@ -227,30 +226,6 @@ func (p *Player) sellJewels(f url.Values) Reply {
 	p.Mine.Owned = slices.DeleteFunc(p.Mine.Owned, func(j jewel) bool { return sale[j.ID] })
 	p.Gold += total
 	return ok(Object{"user": Object{"gold": Object{"cur": p.Gold}, "item": []Object{}}})
-}
-
-// Published polish prices are all 100% success. Reserve the maximum budget
-// requested and charge only the first successful try.
-func (p *Player) polish(f url.Values) Reply {
-	id, valid := number(f, "inst_id")
-	tries, okTries := number(f, "max_tries")
-	if !valid || !okTries || tries < 1 || tries > 100 {
-		return reject("invalid polish request")
-	}
-	for i := range p.Mine.Owned {
-		j := &p.Mine.Owned[i]
-		if id != j.ID {
-			continue
-		}
-		fee := 250 * (j.Level + 1)
-		if j.Level == 15 || fee*tries > p.Gold || j.Hunter != 0 && p.loadoutLocked() {
-			return reject("polish unavailable")
-		}
-		j.Level++
-		p.Gold -= fee
-		return ok(Object{"user": Object{"gold": Object{"cur": p.Gold}, "item": []Object{}}, "achievement": nil, "tries": 1, "gem": j.view()})
-	}
-	return reject("unknown jewel")
 }
 
 func (p *Player) mountJewels(f url.Values) Reply {

@@ -34,6 +34,7 @@ func TestDailySignInTickets(t *testing.T) {
 		!reflect.DeepEqual(three, call(t, s, "/shop/GachaSpecificList", uid, 1)) {
 		t.Fatal("selection roster missing or inconsistent")
 	}
+	logs := captureRecruitments(s)
 	premium := func(ref, kind, count string, code int) Object {
 		t.Helper()
 		return call(t, s, "/shop/GachaPremium", uid, code, "gacha_type", kind, "cnt", count,
@@ -66,6 +67,9 @@ func TestDailySignInTickets(t *testing.T) {
 	}
 	premium("GC10", "7", "11", 2001)
 
+	if events := logs(t); len(events) != 13 || events[0]["ticket"] != "GC7" || events[12]["ticket"] != "GC10" || events[12]["source"] != "ticket" {
+		t.Fatal(events)
+	}
 	const use = "/world/UseItem"
 	for _, choice := range []struct {
 		ref           string
@@ -75,6 +79,7 @@ func TestDailySignInTickets(t *testing.T) {
 		{"GC9", 3, three[0].(string), four[0].(string)},
 		{"GC12", 4, four[0].(string), three[0].(string)},
 	} {
+		logs = captureRecruitments(s)
 		id := tickets[choice.ref]
 		call(t, s, use, uid, 2001, "inst_id", id, "target_ref_id", choice.wrong)
 		call(t, s, use, uid, 2001, "inst_id", id, "target_ref_id", choice.hunter, "target_id", "1", "qty", "1")
@@ -85,6 +90,9 @@ func TestDailySignInTickets(t *testing.T) {
 		if card["ref_id"] != choice.hunter || card["rank"] != float64(choice.rank) ||
 			strconv.Itoa(int(used["inst_id"].(float64))) != id || used["qty"] != float64(1) {
 			t.Fatal("wrong selection or ticket", result)
+		}
+		if events := logs(t); len(events) != 1 || events[0]["source"] != "selection" || events[0]["ticket"] != choice.ref {
+			t.Fatal(events)
 		}
 		call(t, s, use, uid, 2001, "inst_id", id, "target_ref_id", choice.hunter)
 	}

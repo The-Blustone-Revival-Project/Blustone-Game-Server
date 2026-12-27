@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"reflect"
 	"testing"
+	"time"
 )
 
 func TestAdvancedTraining(t *testing.T) {
@@ -156,4 +158,68 @@ func TestAwakenWithoutPartner(t *testing.T) {
 	send(2, "[]", 1)
 	send(3, "null", 1)
 	send(4, "[]", 2001)
+}
+
+func TestTranscendDuringDispatch(t *testing.T) {
+	const uid = 115
+	s := server(t, ":memory:")
+	trainedParty(t, s, uid)
+	for n := 6; n <= 8; n++ {
+		winStage(t, s, uid, n)
+	}
+	var target, spare, awakened int
+	_, err := s.Store.apply(t.Context(), uid, func(p *Player, now int64) Reply {
+		target = p.issue("017", 5, 2900, now)
+		spare = p.issue("017", 3, 0, now)
+		awakened = p.issue("026", 5, 2900, now)
+		p.card(awakened).Awake = 1
+		p.card(awakened).Overcome = 3
+		p.Preset = [5]int{target, awakened}
+		p.Gold = 375000
+		p.grantStack("local_metron_crystal", 275)
+		p.grantStack("local_metron_fragment", 650)
+		p.grantStack("local_frozen_heart", 8)
+		return ok(nil)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	load := func() *Player {
+		p, e := saved(t.Context(), s.Store.db, uid)
+		if e != nil || p == nil {
+			t.Fatal("load", e)
+		}
+		return p
+	}
+	job := call(t, s, "/mission/Entrust", uid, 1, "stage_id", stageID(4), "cnt", "2", "is_tuto", "0", "deck_type", "2").(Object)
+	before := load()
+	overcome := func(dst, src, code int) {
+		call(t, s, "/gym/Overcome", uid, code, "target_inst_id", fmt.Sprint(dst), "src_inst_id_list", fmt.Sprintf("[%d]", src))
+	}
+	overcome(spare, target, 2001)
+	call(t, s, "/gym/Awaken", uid, 2001, "target_inst_id", fmt.Sprint(target), "target_step", "1")
+	if !reflect.DeepEqual(before, load()) {
+		t.Fatal("rejected training changed save")
+	}
+	overcome(target, spare, 1)
+	running := load()
+	if running.card(target).Overcome != 1 || running.card(spare) != nil || !reflect.DeepEqual(before.Dispatch, running.Dispatch) {
+		t.Fatal("incorrect active dispatch upgrade")
+	}
+	s.Store.now = func() time.Time { return time.Unix(before.Dispatch.Ends, 0) }
+	call(t, s, "/gym/AwakenOvercome", uid, 1, "target_inst_id", fmt.Sprint(awakened), "target_cnt", "1", "src_inst_id_list", "[]")
+	pending := load()
+	if !reflect.DeepEqual(before.Dispatch, pending.Dispatch) {
+		t.Fatal("pending job changed")
+	}
+	collect := func() any {
+		return call(t, s, "/mission/EndEntrust", uid, 1, "entrust_id", fmt.Sprint(job["entrust_id"]))
+	}
+	if !reflect.DeepEqual(collect(), collect()) {
+		t.Fatal("duplicate settlement")
+	}
+	after := load()
+	if after.card(target).Overcome != 1 || after.card(awakened).AwakeOvercome != 1 || after.Gold != pending.Gold+2*before.Dispatch.Terms.Gold {
+		t.Fatal("settlement changed training or rewards")
+	}
 }

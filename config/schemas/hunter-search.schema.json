@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Searching Hunter route from village to summit",
+  "type": "array",
+  "minItems": 30,
+  "maxItems": 30,
+  "prefixItems": [{"$ref": "#/$defs/node", "properties": {"card_id": {"const": "017"}}}],
+  "items": {"$ref": "#/$defs/node"},
+  "$defs": {
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["card_id", "area_id"],
+      "properties": {
+        "card_id": {"type": "string", "pattern": "^[0-9]{3}$"},
+        "area_id": {"type": "string", "pattern": "^Z0(0[1-9]|[1-4][0-9]|50)$"}
+      }
+    }
+  }
+}

@@ -22,6 +22,7 @@ import (
 // Server shares immutable reference tables across requests. Player state
 // lives exclusively in Store. Load must finish before serving the first call.
 type Server struct {
+	balance       economy
 	abysses       [abyssCount]abyssMap
 	fuel          fuelBenefits
 	blitz         blitzRules
@@ -109,14 +110,12 @@ func (s *Server) Load(catalog, root string) error {
 		}
 		name := filepath.Base(path)
 		switch name {
+		case "GetGemLevelUpPrice", "GetGuildLevelBenefits":
+			continue // Published from the same settings as gameplay.
 		case "GetScenario", "GetDialog":
 			continue // Linked rows are generated from the same in-process catalog.
 		case "V2_GetSupply":
-			s.refs[path], err = json.Marshal(supplyReference())
-			if err != nil {
-				return err
-			}
-			continue
+			continue // Build after loading the calendar and item catalog.
 		case "GetExtra", "GetCardChain":
 			continue
 		}
@@ -186,6 +185,9 @@ func (s *Server) Load(catalog, root string) error {
 	if err := s.linkStories(root); err != nil {
 		return err
 	}
+	if err = s.loadBalance(); err != nil {
+		return err
+	}
 	if s.fuel, err = loadFuelBenefits(s.refs); err != nil {
 		return err
 	}
@@ -207,10 +209,8 @@ func (s *Server) Load(catalog, root string) error {
 	if !s.ruins.valid(s) {
 		return errors.New("invalid Mirage references")
 	}
-	for i, reward := range dailySignIn {
-		if _, exists := s.itemPrices[reward.Ref]; !exists || reward.Qty <= 0 {
-			return fmt.Errorf("invalid daily sign-in reward for day %d", i+1)
-		}
+	if err = s.publishLoginCalendar(); err != nil {
+		return err
 	}
 	for _, chapter := range s.episodes.Chapters {
 		for _, item := range chapter.Items {
@@ -288,7 +288,11 @@ func (s *Server) handle(r *http.Request) Reply {
 	}
 	ctx := r.Context()
 	if r.URL.Path == "/world/GetUserDetail" {
-		ctx = context.WithValue(ctx, integratedContacts{}, true)
+		var ids []uint32
+		raw := f.Get("list")
+		if len(raw) <= 32768 && json.Unmarshal([]byte(raw), &ids) == nil && len(ids) > 0 && len(ids) <= 50 && !slices.Contains(ids, 0) {
+			ctx = context.WithValue(ctx, requestedProfiles{}, ids)
+		}
 	}
 	switch r.URL.Path {
 	case "/world/GetIapMainIcon", "/shop/IAPAchieveReward":
@@ -362,7 +366,9 @@ func (s *Server) handle(r *http.Request) Reply {
 		return ok(Object{stage: wave, "M001": wave})
 	}
 	started = time.Now()
-	result, err := s.Store.apply(r.Context(), who.PVID, func(p *Player, now int64) Reply {
+	var draws recruitmentBatch
+	var polishing polishBatch
+	result, err := s.Store.apply(withAction(r.Context(), path, f), who.PVID, func(p *Player, now int64) Reply {
 		p.Supply.PlatformVIP = who.VIP
 		p.ProfileCountry = who.Country
 		p.Supply.Clock = who.Clock
@@ -434,6 +440,11 @@ func (s *Server) handle(r *http.Request) Reply {
 			}
 		}
 		switch path {
+		case "/gem/LevelUp":
+			if now/daySeconds < p.Mine.Day || !p.done(49, 0) {
+				return reject("Jewel Mine unavailable")
+			}
+			return s.balance.polish(p, f, &polishing, rollPolish)
 		case "/lobby/GetAbyss", "/abyss/Start", "/abyss/Complete", "/abyss/Reset":
 			return s.excavate(p, path, f, now, who)
 		case "/gym/SkillUp", "/gym/MultiSkillUp":
@@ -446,18 +457,18 @@ func (s *Server) handle(r *http.Request) Reply {
 			if f.Get("is_tuto") == "1" {
 				return p.lesson(path, f)
 			}
-			return s.training.train(p, path, f, s.strength)
+			return s.training.train(p, path, f, s.strength, s.balance.guild(p).Training)
 		case "/gacha_period/GetInst", "/shop/GetGachaEventRef2", "/shop/GachaEvent", "/gacha_period/DrawGacha", "/skin/Gacha":
-			return s.campaign(p, path, f, now)
+			return s.campaign(p, path, f, now, &draws)
 		case "/lobby/V2_GetSupplyInst", "/supply/Refresh", "/supply/ActivityReward", "/supply/LoginBonusNewbieReward", "/supply/AttendReward", "/supply/AttendProgressReward", "/supply/LoginBonusReward", "/supply/RefreshSpecialList", "/supply/SpecialListReward":
 			return s.supply(p, path, f, now)
 		case "/shop/GachaSpecificList":
 			return ok(s.recruitPool(3))
 		case "/shop/GachaPremium":
 			if !p.done(2, 1) {
-				return p.guidedRecruit(f, now)
+				return p.guidedRecruit(f, now, &draws)
 			}
-			return s.recruit(p, f, now)
+			return s.recruit(p, f, now, &draws)
 		case "/shop/RewardGachaMileage":
 			return p.claimMileage(f)
 		case "/shop/PieceExchange":
@@ -479,7 +490,7 @@ func (s *Server) handle(r *http.Request) Reply {
 			return p.refreshInventory(f, s.itemPrices)
 		case "/world/UseItem":
 			if f.Has("target_ref_id") {
-				return s.selectRecruit(p, f, now)
+				return s.selectRecruit(p, f, now, &draws)
 			}
 			return s.advanceWithTicket(p, f)
 		case "/world/UseVIPTicket":
@@ -549,6 +560,10 @@ func (s *Server) handle(r *http.Request) Reply {
 		diagnostics.Annotate(r, "transaction", "failure", "save_transaction")
 		return Reply{14, nil}
 	}
+	if result.Code == 1 {
+		draws.publish(s.Log)
+		polishing.publish(s.Log)
+	}
 	return result
 }
 func number(f url.Values, key string) (int, bool) {
@@ -581,7 +596,7 @@ func (p *Player) route(path string, f url.Values, who Identity, now int64) Reply
 				if _, real := who.PeerVIP[id]; real {
 					continue
 				}
-				if who.VIP != nil && (!who.NPCProfiles || npc.Name(id) == "") {
+				if who.VIP != nil && (!who.NPCProfiles || npc.Name(id) == "" || !slices.Contains(who.AllowedNPC, id)) {
 					continue
 				}
 				if id > 3 && !(id == 4 && (p.PVID == 2 || p.PVID == 3)) && id != p.guildPeer(0) && id != p.guildPeer(1) && p.rangerGuild(id) == 0 {
@@ -641,7 +656,7 @@ func (p *Player) route(path string, f url.Values, who Identity, now int64) Reply
 		return p.buyRefill(f)
 	case "/lobby/GetSkinInst", "/skin/Buy", "/skin/Seen", "/skin/PutOn":
 		return p.boutique(path, f)
-	case "/lobby/GetGemInven", "/lobby/GetGemGachaInfo", "/gem/DailyFreeGacha", "/gem/PaidGacha", "/gem/MileageGacha", "/gem/Sell", "/gem/LevelUp", "/card_handler/EquipGem":
+	case "/lobby/GetGemInven", "/lobby/GetGemGachaInfo", "/gem/DailyFreeGacha", "/gem/PaidGacha", "/gem/MileageGacha", "/gem/Sell", "/card_handler/EquipGem":
 		return p.jewels(path, f, now)
 	case "/lobby/GetGachaMileage":
 		return ok(p.gachaMileage())

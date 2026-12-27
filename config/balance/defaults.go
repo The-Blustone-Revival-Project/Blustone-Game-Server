@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Package balance supplies the versioned defaults for standalone binaries.
+package balance
+
+import "embed"
+
+//go:embed gem-polishing.json guild-benefits.json daily-sign-in.json item-icons.json hunter-search.json
+var Defaults embed.FS

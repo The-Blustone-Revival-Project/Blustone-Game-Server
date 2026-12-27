@@ -17,6 +17,21 @@ func TestDailySignInCalendar(t *testing.T) {
 	now := time.Unix(1800000000, 0)
 	s.Store.now = func() time.Time { return now }
 	menu := call(t, s, "/reference/V2_GetSupply", uid, 1).(Object)["login_bonus"].([]any)
+	icons := map[string]string{"GC1": "IT_HQ", "GC2": "IT_HQ", "GC6": "IT_HQ", "GC8": "IT_3HQ", "GC11": "IT_4HQ", "RP1": "IT_CO", "LCOIN": "IT_RC_S", "GC7": "IT_2HQ", "GC10": "IT_10FREE", "GC9": "IT_3SE", "GC12": "IT_4SE", "FMD1": "IT_FMD"}
+	itemsByID := map[string]string{}
+	for _, item := range call(t, s, "/reference/GetItem", uid, 1).(Object)["item"].([]any) {
+		row := item.(Object)
+		itemsByID[row["id"].(string)], _ = row["thumbnail_id"].(string)
+	}
+	for id, icon := range icons {
+		if itemsByID[id] != icon || itemsByID["signin_"+id] != "" {
+			t.Fatal("wrong shared artwork", id, itemsByID[id])
+		}
+	}
+	mileage := call(t, s, "/reference/GetGacha", uid, 1).(Object)["mileage"].(Object)["list"].([]any)
+	if len(mileage) != 2 || mileage[0].(Object)["res_id"] != "IT_HQ" || mileage[1].(Object)["res_id"] != "IT_3HQ" {
+		t.Fatal("wrong mileage icons", mileage)
+	}
 	// Independent transcription of the four rows on the Daily Sign In screen.
 	want := []loginReward{
 		{"RP1", 10000}, {"FMD1", 50}, {"AP1", 150}, {"local_toolbox_basic", 50}, {"AIRSHIP_TICKET", 8}, {"BP1", 6}, {"GC7", 2},
@@ -34,7 +49,7 @@ func TestDailySignInCalendar(t *testing.T) {
 	for i, expected := range want {
 		day := i + 1
 		row := menu[i].(Object)
-		// The native login preview synthesizes RP1/FMD1. Other cells
+		// The native login preview can synthesize RP1/FMD1. Other cells
 		// read ref_id (not id) from a JSON-encoded item_list.
 		var list []loginReward
 		if err := json.Unmarshal([]byte(row["item_list"].(string)), &list); err != nil {
@@ -106,5 +121,39 @@ func TestDailySignInCalendar(t *testing.T) {
 	next := call(t, s, claim, uid, 1, "target_cnt", "1").(Object)
 	if next["inst"].(Object)["cycle"] != float64(2) || next["reward"].(Object)["user"].(Object)["gold"].(Object)["cur"] != float64(60000) {
 		t.Fatal("day 29 did not restart with rupees")
+	}
+}
+
+func TestCalendarOverrides(t *testing.T) {
+	s := server(t, ":memory:")
+	c := s.balance.calendar
+	c.Days[0].Qty = 123
+
+	if c.Days[0].reference(1)["gold"] != 123 || c.Days[1].reference(2)["free_iap"] != 50 {
+		t.Fatal("calendar override ignored")
+	}
+	s.balance.calendar = c
+	const uid = 801
+	receipt := call(t, s, "/supply/LoginBonusReward", uid, 1, "target_cnt", "1").(Object)["reward"].(Object)
+	if receipt["user"].(Object)["gold"].(Object)["cur"] != float64(10123) {
+		t.Fatal("claim ignored configured quantity")
+	}
+	c.Days[0].Qty = 0
+	if c.validate() == nil {
+		t.Fatal("accepted zero reward")
+	}
+	c.Days[0].Qty = 1
+	c.Days[0].Day = 2
+	if c.validate() == nil {
+		t.Fatal("accepted duplicate day")
+	}
+	c.Days[0].Day = 1
+	c.Days[0].Ref = "unknown"
+	if s.publishLoginCalendar() == nil {
+		t.Fatal("accepted unknown item")
+	}
+	c.Days = c.Days[:27]
+	if c.validate() == nil {
+		t.Fatal("accepted short calendar")
 	}
 }

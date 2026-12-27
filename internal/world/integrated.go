@@ -25,6 +25,7 @@ import (
 // Integration keeps the private PV callback listener separate from the
 // Transport backend. Only the readiness response is available without mTLS.
 type Integration struct {
+	chatIdentity     string
 	transport        string
 	store            *Store
 	world            int32
@@ -42,6 +43,10 @@ func absolute(raw, scheme string) bool {
 
 func NewIntegration(s *Store, dir string) (*Integration, error) {
 	transport := os.Getenv("WORLD_TRANSPORT_IDENTITY")
+	chat := os.Getenv("WORLD_GAME_CHAT_IDENTITY")
+	if chat != "" && (!absolute(chat, "spiffe") || chat == transport || chat == os.Getenv("WORLD_PV_IDENTITY")) {
+		return nil, unavailable
+	}
 	if !absolute(transport, "spiffe") || transport == os.Getenv("WORLD_PV_IDENTITY") {
 		return nil, unavailable
 	}
@@ -74,7 +79,7 @@ func NewIntegration(s *Store, dir string) (*Integration, error) {
 	defaultPhoto = photo
 	return &Integration{
 		store: s, world: int32(id), origin: origin, client: client,
-		transport: transport, identity: identity,
+		transport: transport, identity: identity, chatIdentity: chat,
 		admit:       os.Getenv("WORLD_ADMIT_PLAYERS") == "true",
 		npcProfiles: os.Getenv("WORLD_NPC_PROFILES") == "true",
 		TLS:         callbackTLS(pair, ca),
@@ -114,12 +119,16 @@ func (i *Integration) post(ctx context.Context, path string, in, out any) error 
 	return nil
 }
 
-type integratedContacts struct{}
+type requestedProfiles struct{}
 
 func (i *Integration) Validate(ctx context.Context, id uint32, otp string) (Identity, error) {
 	// The local guest lab has its own contract. This is PV's integrated path.
-	contacts := ctx.Value(privateContacts{}) == true || ctx.Value(integratedContacts{}) == true
+	contacts := ctx.Value(privateContacts{}) == true
 	in := Object{"pvid": id, "omit_friends": !contacts}
+	profiles, _ := ctx.Value(requestedProfiles{}).([]uint32)
+	if len(profiles) > 0 {
+		in["profile_ids"] = profiles
+	}
 	if otp != "" {
 		in["otp"] = otp
 	} else {
@@ -135,12 +144,14 @@ func (i *Integration) Validate(ctx context.Context, id uint32, otp string) (Iden
 		Name    string `json:"display_name"`
 		Profile string `json:"profile_url"`
 		Context struct {
-			Clock   *activityClock    `json:"activity_clock"`
-			Country string            `json:"country_code"`
-			World   int32             `json:"world_id"`
-			PVID    uint32            `json:"pvid"`
-			VIP     *uint32           `json:"vip_exp"`
-			Friends map[uint32]uint32 `json:"friend_vip"`
+			Clock     *activityClock    `json:"activity_clock"`
+			Country   string            `json:"country_code"`
+			World     int32             `json:"world_id"`
+			PVID      uint32            `json:"pvid"`
+			VIP       *uint32           `json:"vip_exp"`
+			Profiles  map[uint32]uint32 `json:"profile_vip"`
+			Synthetic []uint32          `json:"synthetic_profiles"`
+			Friends   map[uint32]uint32 `json:"friend_vip"`
 		} `json:"world_context"`
 	}
 	if e := i.post(ctx, "resolve-player-context", in, &who); e == invalidLogin {
@@ -157,6 +168,14 @@ func (i *Integration) Validate(ctx context.Context, id uint32, otp string) (Iden
 		out.Friends = append(out.Friends, peer)
 	}
 	slices.Sort(out.Friends)
+	// A public profile must never qualify as a friend for assistance or battle.
+	if len(profiles) > 0 {
+		if data.Profiles == nil || data.Synthetic == nil {
+			return Identity{}, unavailable
+		}
+		out.PeerVIP = data.Profiles
+		out.AllowedNPC = data.Synthetic
+	}
 	return out, nil
 }
 
@@ -195,6 +214,9 @@ func (s *Store) loadPeers(ctx context.Context, who *Identity, path, list string)
 		if e != nil {
 			return e
 		}
+		if path == "/world/GetUserDetail" && !p.hasRepresentative() {
+			continue
+		}
 		p.Supply.PlatformVIP = &vip
 		who.Peers[id] = p
 	}
@@ -220,6 +242,7 @@ func (i *Integration) Ready(w http.ResponseWriter, r *http.Request) {
 func (i *Integration) Handler(game http.Handler) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /readyz", i.Ready)
+	mux.HandleFunc("POST /internal/world/v1/guild-membership", i.guildMembership)
 	mux.Handle("POST /internal/mail/v1/grants", mailgrant.Receiver{DB: i.store.db, World: i.world, PVIdentity: i.identity, Credit: credit})
 	mux.HandleFunc("POST /internal/world/v1/summary", i.summary)
 	if game != nil {
@@ -238,18 +261,63 @@ func trusted(r *http.Request, uri string) bool {
 	return uri != "" && r.TLS != nil && len(r.TLS.VerifiedChains) > 0 && len(r.TLS.PeerCertificates) > 0 && len(r.TLS.PeerCertificates[0].URIs) == 1 && r.TLS.PeerCertificates[0].URIs[0].String() == uri
 }
 
+func (p *Player) hasRepresentative() bool {
+	c := p.card(p.Leader)
+	return c != nil && c.Ref != ""
+}
+
+// A reset removes the save, but PV intentionally retains world visit history.
+// Check a single bounded batch without creating saves or returning save data.
+func (i *Integration) visitors(w http.ResponseWriter, r *http.Request, ids []uint32) {
+	if len(ids) == 0 || len(ids) > 100 || slices.Contains(ids, 0) {
+		w.WriteHeader(400)
+		return
+	}
+	raw, _ := json.Marshal(ids)
+	rows, err := i.store.db.QueryContext(r.Context(), "SELECT pvid,state FROM players WHERE pvid IN (SELECT value FROM json_each(?))", string(raw))
+	if err != nil {
+		w.WriteHeader(503)
+		return
+	}
+	defer rows.Close()
+	eligible := []uint32{}
+	for rows.Next() {
+		var id uint32
+		var state []byte
+		var p Player
+		if rows.Scan(&id, &state) != nil {
+			w.WriteHeader(503)
+			return
+		}
+		if json.Unmarshal(state, &p) == nil && p.valid(id) && p.hasRepresentative() {
+			eligible = append(eligible, id)
+		}
+	}
+	if rows.Err() != nil {
+		w.WriteHeader(503)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(Object{"world_id": i.world, "eligible_ids": eligible})
+}
+
 func (i *Integration) summary(w http.ResponseWriter, r *http.Request) {
 	if !trusted(r, i.identity) {
 		w.WriteHeader(403)
 		return
 	}
 	var in struct {
-		World int32  `json:"world_id"`
-		PVID  uint32 `json:"pvid"`
+		World      int32    `json:"world_id"`
+		PVID       uint32   `json:"pvid"`
+		Candidates []uint32 `json:"candidate_ids"`
 	}
 	raw, e := io.ReadAll(http.MaxBytesReader(w, r.Body, 4096))
-	if e != nil || json.Unmarshal(raw, &in) != nil || in.World != i.world || in.PVID == 0 {
+	if e != nil || json.Unmarshal(raw, &in) != nil || in.World != i.world || (in.PVID == 0) == (in.Candidates == nil) {
 		w.WriteHeader(400)
+		return
+	}
+	if in.Candidates != nil {
+		i.visitors(w, r, in.Candidates)
 		return
 	}
 	p, e := saved(r.Context(), i.store.db, in.PVID)

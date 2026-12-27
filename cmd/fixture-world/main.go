@@ -56,6 +56,16 @@ func main() {
 			os.Exit(1)
 		}
 	}
+	chat := os.Getenv("WORLD_GAME_CHAT_IDENTITY") != ""
+	if chat && (pv == nil || os.Getenv("WORLD_QUEUE_ORIGIN") == "" || os.Getenv("WORLD_QUEUE_ID") != os.Getenv("WORLD_ID")) {
+		log.Error("invalid_guild_chat_configuration")
+		os.Exit(1)
+	}
+	tracking := os.Getenv("WORLD_STATISTICS_ENABLED")
+	if tracking != "" && tracking != "0" && (tracking != "1" || os.Getenv("WORLD_QUEUE_ORIGIN") == "" || os.Getenv("WORLD_QUEUE_ID") != os.Getenv("WORLD_ID") || pv == nil) {
+		log.Error("invalid_statistics_configuration")
+		os.Exit(1)
+	}
 	reset := os.Getenv("WORLD_RESET_ENABLED")
 	if reset != "" && reset != "0" && (reset != "1" || pv == nil || os.Getenv("WORLD_QUEUE_ORIGIN") == "") {
 		log.Error("invalid_world_reset_configuration")
@@ -73,6 +83,15 @@ func main() {
 		}
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
+		if tracking == "1" {
+			worker.StartStatistics(ctx, log, os.Getenv("WORLD_ID"))
+		}
+		if chat {
+			if err := worker.StartGuildChat(ctx, log, os.Getenv("WORLD_ID"), os.Getenv("WORLD_GUILD_FUEL_PER_HELP")); err != nil {
+				log.Error("guild_chat_start_failed")
+				os.Exit(1)
+			}
+		}
 		go worker.Run(ctx, log)
 		if reset == "1" {
 			resets, err := worker.Resetter(os.Getenv("WORLD_ID"))

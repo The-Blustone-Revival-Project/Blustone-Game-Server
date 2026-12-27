@@ -140,6 +140,15 @@ func (w *ErasureWorker) erase(ctx context.Context, p map[string]string) error {
 		return e
 	}
 	defer tx.Rollback()
+	if _, e = tx.ExecContext(ctx, "DELETE FROM journeys WHERE pvid=?", id); e != nil {
+		return e
+	}
+	if w.store.guildChat {
+		// The independent chat erasure job closes sockets. Drop even pending expulsions.
+		if _, e = tx.ExecContext(ctx, "DELETE FROM guild_outbox WHERE target=?", id); e != nil {
+			return e
+		}
+	}
 	if e = deletePlayer(ctx, tx, id); e != nil {
 		return e
 	}

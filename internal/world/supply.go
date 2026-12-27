@@ -151,7 +151,7 @@ func (g gift) reference(day int) Object {
 	return Object{"target_cnt": day, "ap": g.ap, "bp": 0, "gold": g.gold, "group_exp": 0, "vip_exp": 0, "free_iap": g.free, "iap": 0, "item_list": "[]", "card_list": cards}
 }
 
-func supplyReference() Object {
+func supplyReference(calendar loginCalendar) Object {
 	var newbie, attend, progress, login []Object
 	for i, g := range welcome {
 		newbie = append(newbie, g.reference(i+1))
@@ -160,7 +160,7 @@ func supplyReference() Object {
 		r := regular.reference(i)
 		r["type"] = 1
 		attend = append(attend, r)
-		login = append(login, dailySignIn[i-1].reference(i))
+		login = append(login, calendar.Days[i-1].reference(i))
 		if i%7 == 0 {
 			progress = append(progress, weekly.reference(i))
 		}
@@ -299,7 +299,7 @@ func (s *Server) supply(p *Player, path string, f url.Values, now int64) Reply {
 		if c.LoginClaimed || day != c.Login+1 || day > cycleDay {
 			return reject("bonus unavailable")
 		}
-		return p.collectLoginReward(dailySignIn[day-1], now)
+		return p.collectLoginReward(s.balance.calendar.Days[day-1].loginReward, now)
 	}
 	return reject("unknown supply")
 }

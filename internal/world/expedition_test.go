@@ -51,29 +51,49 @@ func TestExpeditionCatalog(t *testing.T) {
 	s.Store.Close()
 	s = server(t, db)
 	m := call(t, s, "/lobby/GetMissionInst", 15, 1).(Object)
-	if len(m["stage"].([]any)) != 500 || len(m["area_achieve"].([]any)) != 150 || len(m["area_progress"].(Object)) != 50 {
-		t.Fatal("catalog progress")
+	if len(m["stage"].([]any)) != 399 || len(m["area_achieve"].([]any)) != 119 || len(m["area_progress"].(Object)) != 40 {
+		t.Fatal("wrong progress after stage 500")
 	}
-	for _, area := range m["area_progress"].(Object) {
-		if area.(Object)["achieve_cnt"] != float64(30) {
-			t.Fatal("area total")
-		}
+	if m["area_progress"].(Object)["Z040"].(Object)["achieve_cnt"] != float64(27) || call(t, s, "/lobby/Enter", 15, 1).(Object)["stage_id"] != stageID(400) {
+		t.Fatal("expected stage 400 next")
 	}
-	if call(t, s, "/lobby/Enter", 15, 1).(Object)["stage_id"] != "n_50_10" {
-		t.Fatal("end stage")
-	}
-	// Reopen early maps from the end of the campaign without resetting progress.
-	for _, stage := range []int{1, 4, 10, 11, 20, 21, 30, 190, 191, 500} {
+	// Retrying the final receipt after restart must not reopen any chests.
+	call(t, s, endPath, 15, 1, "stage_id", stageID(500), "deck_type", "1", "play_info", `{"clear":1}`)
+	call(t, s, startPath, 15, 2001, "stage_id", stageID(401))
+	for _, stage := range []int{1, 10, 191, 399} {
 		winStage(t, s, 15, stage)
 	}
-	after := call(t, s, "/lobby/GetMissionInst", 15, 1).(Object)
-	if !reflect.DeepEqual(m, after) {
-		t.Fatal("replay changed stars or chests")
+	if !reflect.DeepEqual(m, call(t, s, "/lobby/GetMissionInst", 15, 1)) {
+		t.Fatal("early replay changed progress")
 	}
-	for _, key := range []string{"Z001", "Z050"} {
-		if call(t, s, "/mission/ReqAchieveReward", 15, 1, "area_id", key, "target_achieve_cnt", "30").(Object)["claimed"] != false {
-			t.Fatal("chest reopened", key)
+	claimAgain := func(area, tier string, want bool) {
+		t.Helper()
+		got := call(t, s, "/mission/ReqAchieveReward", 15, 1, "area_id", area, "target_achieve_cnt", tier).(Object)
+		if got["claimed"] != want {
+			t.Fatalf("%s/%s expected new claim %v", area, tier, want)
 		}
+	}
+	claimAgain("Z001", "30", false)
+	claimAgain("Z040", "30", false)
+	claimAgain("Z050", "30", false)
+	winStage(t, s, 15, 400)
+	claimAgain("Z040", "20", false)
+	claimAgain("Z040", "30", true)
+	claimAgain("Z040", "30", false)
+	// The loop grants no free fuel. Supply enough for the second run.
+	if _, err := s.Store.apply(t.Context(), 15, func(p *Player, _ int64) Reply { p.AP += 5000; return ok(nil) }); err != nil {
+		t.Fatal(err)
+	}
+	for stage := 401; stage <= 500; stage++ {
+		winStage(t, s, 15, stage)
+		if stage == 404 {
+			claimAgain("Z041", "10", true)
+		}
+	}
+	claimAgain("Z050", "30", true)
+	claimAgain("Z050", "30", false)
+	if call(t, s, "/lobby/Enter", 15, 1).(Object)["stage_id"] != stageID(400) {
+		t.Fatal("second loop")
 	}
 	call(t, s, "/mission/ReqAchieveReward", 15, 2001, "area_id", "Z000", "target_achieve_cnt", "10")
 }

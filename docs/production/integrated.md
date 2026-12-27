@@ -1,19 +1,18 @@
 # Blustone Game Server with Platform-V
 
-This example documents the inherited Fixture World pilot. Reserve a separate
-world ID, network identity, credentials and storage before connecting another
-world to the same platform. Do not reuse the live Test registration.
+Test (world 1) upgrades from Fixture World in place. Preserve the storage, DNS,
+Transport routing, credentials and reset capability. Snapshot before switching
+and never run both writers together. Allocate new identities for additional worlds.
 
 Use [compose.integrated.yaml](../../compose.integrated.yaml) on its own.
 It uses a separate database and bypasses the synthetic lab extensions.
 The example publishes no ports and starts with admission off. Generate
 the [local tables](../setup.md#generate-reference-data) first.
 
-The pilot assumes a registry entry named Test with ID 1. For another world,
-change WORLD_ID and use the same ID for registration, private validation,
-mail and any queue workers. The companion revisions in the source record support the guest lab and integrated mode. Only the isolated guest lab applies the PV overlay.
+Set WORLD_ID to the newly registered ID. Use that same ID for private
+validation, mail and queue workers.
 
-## Connect the Test record
+## Connect the new world
 
 1. Set the client-facing public URL to the HTTP Transport
    address and the resource download URL to the HTTP resource origin. Set
@@ -31,14 +30,14 @@ mail and any queue workers. The companion revisions in the source record support
    ca.crt for PV server trust, server.crt and server.key for the World TLS
    listener, and client-ca.crt for the trusted incoming issuers. Each client
    certificate must carry exactly one URI SAN. Keep the two callers distinct.
-4. Set Transport's game backend to `https://fixture-world:9443`. Use
+4. Set Transport's game backend to `https://game-server:9443`. Use
    backend_tls.game with a client certificate matching WORLD_TRANSPORT_IDENTITY.
    Route relation, message and purchase to PV. Keep the transport session
    service shared. The integrated HTTP listener cannot forward game forms.
-5. Bind the World validator to server 1 and its current owner. Confirm
+5. Bind the World validator to the new ID and its current owner. Confirm
    agreement acceptance. Set the PV mail destination for that owner to
-   `https://fixture-world:9443/internal/mail/v1/grants` and summary_url to
-   `https://fixture-world:9443/internal/world/v1/summary`. Its client
+   `https://game-server:9443/internal/mail/v1/grants` and summary_url to
+   `https://game-server:9443/internal/world/v1/summary`. Its client
    certificate must match WORLD_PV_IDENTITY. Keep both paths private.
 6. Allow the health probe hostname and address in PV. Use HTTPS /readyz
    on port 9443 with a trusted certificate. This path allows a probe without
@@ -51,14 +50,19 @@ mail and any queue workers. The companion revisions in the source record support
    Keep a single World writer. Back up the entire database including
    pv_mail_grants. Never switch a lab database into the integrated service.
 
-## Optional test-world reset
+## Optional records and voluntary resets
 
-Install Queue's `fixture-reset-world-ID` contract only for the test world.
-Replace ID with its stable PV number in the queue name, grants and
-`server_id` rule. Permit Chat to publish and only this world to consume.
-Set `WORLD_RESET_ENABLED=1` alongside the existing integrated PV and queue
-settings. `WORLD_ID` and `WORLD_QUEUE_ID` must match. Configure Chat with
-`NATARA_FIXTURE_WORLD_ID` last. It cannot choose a different target per request.
+Use the stable PV ID in WORLD_ID and WORLD_QUEUE_ID, the broker HTTPS origin
+in WORLD_QUEUE_ORIGIN and a private mTLS directory in WORLD_QUEUE_CERT_DIR.
+Bind a distinct broker identity for this world. Both options default off.
+
+- WORLD_STATISTICS_ENABLED=1 publishes cumulative snapshots to
+  player-statistics-world-ID. PV consumes them with PLAYER_STATISTICS_WORLDS
+  set to the participating IDs. Keep the journeys table in backups.
+- WORLD_RESET_ENABLED=1 consumes fixture-reset-world-ID from PV. Give only
+  PV publish access. Turn on supports_reset in the PV registry last.
+  A reset clears current-run records and preserves lifetime totals. A full
+  account erasure removes both.
 
 The requesting player closes the app and confirms in a private Natara DM.
 Each immediate `fixture.reset.v1` job has a five-minute lifetime. The
@@ -74,10 +78,14 @@ usual retention rules. Keep this option off on ordinary game servers.
 
 ## Frozen NPC accounts
 
-Provision the integrated roster **once per Platform-V database**, before
-opening the world to players. The isolated lab supplies its own contacts.
-Use a dedicated test platform if fictional accounts should stay out of
-other worlds' player searches. PV's social directory is platform-wide.
+Upgrade PV before running the roster tool. Use the matching PV revision
+throughout the build. Existing roster accounts migrate automatically and
+do not need reprovisioning. For a new installation, provision the roster
+once per PV database. The isolated lab supplies its own contacts.
+
+PV excludes synthetic accounts from nickname searches, suggestions and
+new referrals across all worlds. Direct profile lookups still work. The
+tool sets the internal operator note on creation and preserves edits.
 
 | PVID | PV nickname | Role |
 | --- | --- | --- |
@@ -101,14 +109,14 @@ The **PV operator** runs this step. Keep the platform database and storage
 key on the trusted host. Never give either to a world owner or mount them
 in the game container. Use a disposable source copy of the exact PV revision
 running on that host. The command reuses PV's own storage and nickname code.
-Tested with Platform-V `1532fe3` and Go 1.27.4. Recheck the schema when upgrading.
+Use Go 1.27.4 and a PV revision with account kinds and operator notes.
 
-From the Fixture World root, with a sibling Platform-V clone and a POSIX shell:
+From the game server root, with a sibling Platform-V clone and a POSIX shell:
 
 ```sh
 set -eu
 work=$(mktemp -d)
-git -C ../platformv archive 1532fe3 > "$work/pv.tar"
+git -C ../platformv archive "${PV_REVISION:?Set PV_REVISION to the matching PV commit}" > "$work/pv.tar"
 tar -xf "$work/pv.tar" -C "$work"
 mkdir "$work/cmd/fixture-npcs" "$work/internal/fixturenpc"
 cp internal/npc/roster.go "$work/internal/fixturenpc/"
@@ -163,8 +171,27 @@ extensions or local display socket are used. The lobby uses PV VIP and
 the local free balance. The lab purchase probe and local VIP tickets are
 disabled. Platform Manda stays off. Supply rewards do not award platform VIP.
 
-Player detail and progress show only eligible friends with existing saves.
-The frozen NPC roster has its own read-only hunter details.
+Player detail accepts PV-approved public players with a current save and
+leader in this world. Progress and friend-only actions still require an
+accepted friendship. The frozen NPC roster needs both PV approval and the
+explicit local opt-in.
+
+### Village acceptance check
+
+Use the integrated PV listener and its configured summary URL. The isolated
+guest lab uses a different social contract. Confirm a new non-friend with a
+representative hunter appears in suggestions, then check their leader and
+outfit. Repeat after a block in either direction and after a world reset.
+A cached character may persist until the client rebuilds the pool. Check
+again after a fresh login. Keep the same player in another world to confirm
+that a save there cannot qualify them here.
+
+The private summary handler also accepts a batch of up to 100 candidate IDs.
+It returns only IDs with valid local saves and representative hunters.
+This call shares the existing PV mTLS identity and never creates a save.
+Game Chat presence is pending. PV currently ranks candidates by world visit
+time. The client controls which cached profiles walk through the village.
+
 The mission list uses the fallback photo. NPCs, guilds, arena and multiplayer
 simulations remain fixtures. World mail supports `local_ap_coupon` for fuel
 coupons and `FMD1` for free Manda. On claim, the quantity of `FMD1` increases
@@ -238,8 +265,10 @@ first two delivery receipts until midnight.
 
 ## Searching Hunter
 
-The [ordinary search map](../../internal/world/search_map.go) follows the
-30 portraits from the village to the summit. Fixture World orders the
+The [ordinary search map](../../config/balance/hunter-search.json) follows the
+30 portraits from the village to the summit. The server pairs each cruise area's `explore_id` in
+`/reference/GetArea` with its configured hunter's search ID for the
+progress-filtered Hunter List. It orders the
 `/explore/GetRef` rows and numbers their display serials from 1 to 30.
 Lapis keeps tutorial reference `017`. Joy precedes Locke at the turn.
 The complete catalog still supplies recruitment and trace exchanges.
@@ -392,3 +421,72 @@ Rangers. The captains stay out. Only participants contribute Blitz power,
 defend camps and appear in the results. After the event closes the guild
 members remain available for profile lookups. Player-created guilds do
 not gain artificial members.
+
+## Cruise dispatch cancellation
+
+For an ordinary timed dispatch, an early `/mission/EndEntrust` ends the job.
+The server uses elapsed time and the terms saved at dispatch start. Each
+finished 150-second run earns its normal gold and experience. We treat a
+partially finished run as unused and refund its fuel along with the queued
+runs. For example, cancelling three runs after 151 seconds earns one run
+and refunds two. No Manda is charged for cancelling.
+
+The saved receipt releases the party and prevents another payout on retry.
+A job finished by a skip or pass pays in full. The guided tutorial has its
+own free skip and remains unchanged.
+
+Client acceptance still needs a button test before and after the first
+completed run. Check the displayed clear count, fuel, rewards and party
+availability after returning to the lobby. In particular, the recovered
+client count helper can display the full batch when zero rows have ended.
+
+## Guild chat and fuel support
+
+On the integrated Game Server set WORLD_GAME_CHAT_IDENTITY to the dedicated
+Game Chat certificate URI (for example spiffe://local/game-chat). Trust its
+issuer in client-ca.crt. This identity must differ from PV and Transport.
+Set WORLD_QUEUE_ORIGIN and WORLD_QUEUE_ID to the configured broker and PV
+world number. Grant the world worker consume on guild-fuel-N and publish
+on guild-chat-N. Give Game Chat the reverse grants. Replace N in the names
+and payload constraints. Use a separate world from Fixture World.
+
+Set the matching Game Chat world's GuildURL to
+https://game-server:9443/internal/world/v1/guild-membership with the actual
+private DNS name covered by the server certificate. Keep the endpoint off
+public ingress. The game must be admitting players. Without a chat identity,
+the private lookup is closed and the original synthetic support mode remains.
+
+Only joined saves qualify. Existing saves are indexed on startup. The two
+built-in guilds share rooms among their real members even while the roster
+screen is simulated. Private charter 13 gets one room per founder. NPCs
+have no sockets. Only NPCs can currently be banished through the charter UI.
+The membership removal path sends the old join token on departure and reset.
+Account erasure relies on the separate Game Chat deletion job.
+
+Fuel requests expire at UTC midnight. Each player may request once per UTC
+day. Up to five distinct guildmates can help once each. Help costs zero
+fuel and grants 10 contribution. The requester receives
+`WORLD_GUILD_FUEL_PER_HELP` (default 12, range 1–1000) immediately in
+the saved balance, for 60 fuel at the default rate with all five slots filled.
+See [balance evidence](../balance-evidence.md#guild-chat-fuel-requests).
+Check the visible balance after refreshing the client.
+Queue records carry display updates only. HTTP SupportFuel commits the
+transfer and the event together. GetFuelRequests returns the current list.
+
+Before public use test two joined players, a different guild, retries,
+logout and rejoin, and expiration. Run go test ./internal/world -run
+TestLiveGuild for the local save and queue contract checks.
+
+## Temporary cruise loop
+
+Winning stage 500 saves the normal settlement and returns the player to
+stage 400 on the next progress refresh. Existing completed saves also
+rewind on their next successful game action once no battle is active.
+Clears through 399, previous winnings and the first two area 40 chests
+remain intact. Stage 400 earns the third chest again. All tiers in areas
+41–50 can be earned again. Normal fuel costs apply.
+
+The previous run's earned chests remain claimable through the reward API
+until their respective thresholds are reached again. This lets the stock
+client request the last chest after the victory response. Verify map refresh
+and the final chest on a live client before relying on that display behavior.

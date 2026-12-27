@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "level",
+      "minimum_contribution",
+      "activity_supply_bonus",
+      "equipment_upgrade_discount_percent",
+      "gem_polishing_discount_percent",
+      "training_discount_percent",
+      "dispatch_time_reduction_percent"
+    ],
+    "properties": {
+      "level": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2147483647
+      },
+      "minimum_contribution": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2147483647
+      },
+      "activity_supply_bonus": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2147483500
+      },
+      "equipment_upgrade_discount_percent": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 99.9,
+        "multipleOf": 0.1
+      },
+      "gem_polishing_discount_percent": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 99.9,
+        "multipleOf": 0.1
+      },
+      "training_discount_percent": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 99.9,
+        "multipleOf": 0.1
+      },
+      "dispatch_time_reduction_percent": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 99.9,
+        "multipleOf": 0.1
+      }
+    }
+  }
+}

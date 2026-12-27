@@ -3,6 +3,7 @@ package world
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
 )
 
@@ -13,20 +14,40 @@ type loginReward struct {
 	Qty int    `json:"qty"`
 }
 
-// Each pair of lines is one row of the calendar. A reference ID identifies
-// the artwork even for balances that are credited directly to the player.
-var dailySignIn = [28]loginReward{
-	{"RP1", 10000}, {"FMD1", 50}, {"AP1", 150}, {"local_toolbox_basic", 50},
-	{"AIRSHIP_TICKET", 8}, {"BP1", 6}, {"GC7", 2},
+type loginCalendar struct {
+	Days []struct {
+		Day int `json:"day"`
+		loginReward
+	} `json:"days"`
+}
 
-	{"RP1", 10000}, {"FMD1", 60}, {"AP1", 150}, {"local_toolbox_advanced", 20},
-	{"local_metron_crystal", 3}, {"local_burning_heart", 3}, {"GC10", 1},
+func (c loginCalendar) validate() error {
+	if len(c.Days) != 28 {
+		return fmt.Errorf("daily sign-in requires 28 days")
+	}
 
-	{"RP1", 10000}, {"FMD1", 50}, {"AP1", 150}, {"local_toolbox_basic", 50},
-	{"AIRSHIP_TICKET", 8}, {"local_frozen_heart", 3}, {"GC9", 1},
+	for i, row := range c.Days {
+		if row.Day != i+1 || row.Ref == "" || row.Qty < 1 || row.Qty > 1<<31-1 {
+			return fmt.Errorf("invalid daily sign-in reward for day %d", i+1)
+		}
 
-	{"RP1", 10000}, {"FMD1", 60}, {"AP1", 150}, {"local_toolbox_advanced", 20},
-	{"local_metron_crystal", 3}, {"local_sparkling_heart", 3}, {"GC12", 1},
+	}
+	return nil
+}
+
+func (s *Server) publishLoginCalendar() error {
+	c := s.balance.calendar
+	for _, day := range c.Days {
+		if _, ok := s.itemPrices[day.Ref]; !ok {
+			return fmt.Errorf("unknown daily sign-in reward %s on day %d", day.Ref, day.Day)
+		}
+	}
+	supply, err := json.Marshal(supplyReference(c))
+	if err != nil {
+		return err
+	}
+	s.refs["/reference/V2_GetSupply"] = supply
+	return nil
 }
 
 func (r loginReward) reference(day int) Object {

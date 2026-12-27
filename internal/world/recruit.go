@@ -2,25 +2,45 @@
 package world
 
 import (
+	"math/rand/v2"
 	"net/url"
 	"slices"
 )
 
-// Use wire IDs with a matching base rank and a complete hunter reference.
+// The search map covers only part of the catalog. Birth ranks come from
+// the card references. Exclude the Captain and alternate awakened portraits.
 func (s *Server) recruitPool(rank int) []string {
-	refs := []string{}
-	for _, offer := range s.searches {
-		if offer.Rank == rank && s.strength[hunterRank{offer.CardID, rank}] != nil {
-			refs = append(refs, offer.CardID)
+	var refs []string
+	for ref, base := range s.birth {
+		if base == rank && len(ref) == 3 && ref != "009" && s.strength[hunterRank{ref, rank}] != nil {
+			refs = append(refs, ref)
 		}
 	}
 	slices.Sort(refs)
-	return slices.Compact(refs)
+	return refs
+}
+
+// Ordinary draws use 50/30/15/5 percent. The bonus slot keeps the
+// relative odds of the eligible three- and four-star ranks.
+func recruitRank(roll int, bonus bool) int {
+	if bonus {
+		roll = 80 + roll/5
+	}
+	switch {
+	case roll < 50:
+		return 1
+	case roll < 80:
+		return 2
+	case roll < 95:
+		return 3
+	default:
+		return 4
+	}
 }
 
 // No billing. A ticket request is always bound to its exact inventory row.
 // A missing, locked or incompatible ticket cannot fall back to Manda.
-func (s *Server) recruit(p *Player, f url.Values, now int64) Reply {
+func (s *Server) recruit(p *Player, f url.Values, now int64, draws *recruitmentBatch) Reply {
 	count, okCount := number(f, "cnt")
 	kind, okKind := number(f, "gacha_type")
 	ticket, okTicket := number(f, "item_inst_id")
@@ -62,31 +82,27 @@ func (s *Server) recruit(p *Player, f url.Values, now int64) Reply {
 			return reject("insufficient free Manda")
 		}
 	}
-	// Deterministic fixture sequence. The final bundle slot is always rank 3+.
+	draws.source, draws.cost = "manda", cost
+	if slot >= 0 {
+		draws.source, draws.ticket = "ticket", p.Items[slot].Ref
+	}
+	// Draw independently within each rank so every hunter is reachable.
 	cards := []Object{}
 	for i := 0; i < count; i++ {
-		n := p.RecruitCount + 1
 		base := rank
 		if base == 0 {
-			switch {
-			case n%10 == 0:
-				base = 4
-			case n%3 == 0 || i == 10:
-				base = 3
-			default:
-				base = 2
-			}
+			base = recruitRank(rand.IntN(100), i == 10)
 		}
 		pool := s.recruitPool(base)
 		if len(pool) == 0 {
 			return reject("no eligible recruit")
 		}
-		ref := pool[(n-1)%len(pool)]
+		ref := pool[rand.IntN(len(pool))]
 		duplicate := 0
 		if p.Book[ref] > 0 {
 			duplicate = 1
 		}
-		id := p.issue(ref, base, 0, now)
+		id := draws.issue(p, ref, base, now)
 		row := p.card(id).wire()
 		row["index_id"], row["is_duplicate"] = i, duplicate
 		row["reward"] = Object{"ref_id": ref, "qty": 1}
@@ -120,7 +136,7 @@ func (p *Player) spendRecruitmentTicket(slot int) Object {
 
 // Selection tickets name a hunter reference. Advancement tickets use the
 // same endpoint but name an owned hunter instance and include a quantity.
-func (s *Server) selectRecruit(p *Player, f url.Values, now int64) Reply {
+func (s *Server) selectRecruit(p *Player, f url.Values, now int64, draws *recruitmentBatch) Reply {
 	ticket, valid := number(f, "inst_id")
 	if !valid || ticket == 0 || f.Has("target_id") || f.Has("qty") || p.loadoutLocked() || len(p.Cards) >= 100 {
 		return reject("selection unavailable")
@@ -134,8 +150,9 @@ func (s *Server) selectRecruit(p *Player, f url.Values, now int64) Reply {
 	if rank == 0 || !slices.Contains(s.recruitPool(rank), ref) {
 		return reject("hunter outside selection list")
 	}
+	draws.source, draws.ticket = "selection", p.Items[slot].Ref
 	used := p.spendRecruitmentTicket(slot)
-	id := p.issue(ref, rank, 0, now)
+	id := draws.issue(p, ref, rank, now)
 	return ok(Object{
 		"gacha":              Object{"card": []Object{p.card(id).wire()}},
 		"consumed_item_list": []Object{used},

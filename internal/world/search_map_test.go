@@ -20,11 +20,29 @@ func TestSearchMap(t *testing.T) {
 	if len(rows) != len(want) || len(s.searchTargets) != len(want) {
 		t.Fatalf("advertised %d targets, accepted %d", len(rows), len(s.searchTargets))
 	}
+	areas := call(t, s, "/reference/GetArea", 8, 1).(Object)["area"].([]any)
+	for i, area := range areas {
+		a := area.(Object)
+		switch {
+		case i > areaCount:
+			if a["explore_id"] != a["id"] {
+				t.Fatalf("lost abyss link for %v", a["id"])
+			}
+		case i == 0 || i > len(want):
+			if a["explore_id"] != "" {
+				t.Fatalf("unexpected search on %v", a["id"])
+			}
+		}
+	}
 	for i, card := range want {
 		row := rows[i].(Object)
 		id := "local_search_card_" + card
 		if i == 0 {
 			id = "017"
+		}
+		a := areas[i+1].(Object)
+		if a["id"] != areaID(i) || a["explore_id"] != id {
+			t.Fatalf("area %v links to %v, want %s", a["id"], a["explore_id"], id)
 		}
 		offer := s.searches[id]
 		if row["serial"] != float64(i+1) || row["target_card_id"] != card || row["id"] != id || !s.searchTargets[id] ||
@@ -76,6 +94,39 @@ func TestSearchMap(t *testing.T) {
 	delete(s.searches, "local_search_card_035")
 	if s.loadSearchMap() == nil {
 		t.Fatal("accepted a map with no playable Joy offer")
+	}
+}
+
+func TestSearchRouteConfiguration(t *testing.T) {
+	s := server(t, ":memory:")
+	route := s.balance.searchRoute
+	route[1].Card, route[2].Card = route[2].Card, route[1].Card
+	route[29].Area = "Z050"
+	if err := s.loadSearchMap(); err != nil {
+		t.Fatal(err)
+	}
+	areas := call(t, s, "/reference/GetArea", 8, 1).(Object)["area"].([]any)
+	rows := call(t, s, "/explore/GetRef", 8, 1).(Object)["ref"].([]any)
+	if rows[1].(Object)["target_card_id"] != "003" || areas[2].(Object)["explore_id"] != "local_search_card_003" || areas[30].(Object)["explore_id"] != "" || areas[50].(Object)["explore_id"] != rows[29].(Object)["id"] {
+		t.Fatal("configured map and list disagree")
+	}
+	for name, change := range map[string]func([]searchNode){
+		"guide":          func(r []searchNode) { r[0].Card, r[1].Card = r[1].Card, r[0].Card },
+		"duplicate card": func(r []searchNode) { r[2].Card = r[1].Card },
+		"duplicate area": func(r []searchNode) { r[2].Area = r[1].Area },
+		"tutorial":       func(r []searchNode) { r[0].Area = "Z000" },
+		"abyss":          func(r []searchNode) { r[29].Area = "Z900" },
+		"unknown":        func(r []searchNode) { r[29].Area = "Z04x" },
+	} {
+		s.balance.searchRoute = slices.Clone(route)
+		change(s.balance.searchRoute)
+		if s.loadSearchMap() == nil {
+			t.Errorf("accepted %s", name)
+		}
+	}
+	s.balance.searchRoute = route[:29]
+	if s.loadSearchMap() == nil {
+		t.Error("accepted incomplete route")
 	}
 }
 

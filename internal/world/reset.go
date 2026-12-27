@@ -85,6 +85,14 @@ func (w *ResetWorker) reset(ctx context.Context, job delivery) error {
 		return err
 	}
 	if inserted == 1 {
+		if err = resetJourney(ctx, tx, id, s.track); err != nil {
+			return err
+		}
+		if s.guildChat {
+			if err = syncMember(tx, uint32(id), chatMember{}, s.now().Unix()); err != nil {
+				return err
+			}
+		}
 		if err = deletePlayer(ctx, tx, id); err != nil {
 			return err
 		}

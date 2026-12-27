@@ -1,0 +1,65 @@
+[
+  {
+    "level": 0,
+    "minimum_contribution": 0,
+    "activity_supply_bonus": 0,
+    "equipment_upgrade_discount_percent": 0,
+    "gem_polishing_discount_percent": 0,
+    "training_discount_percent": 0,
+    "dispatch_time_reduction_percent": 0
+  },
+  {
+    "level": 1,
+    "minimum_contribution": 20000,
+    "activity_supply_bonus": 0,
+    "equipment_upgrade_discount_percent": 0,
+    "gem_polishing_discount_percent": 0,
+    "training_discount_percent": 0,
+    "dispatch_time_reduction_percent": 0
+  },
+  {
+    "level": 2,
+    "minimum_contribution": 120000,
+    "activity_supply_bonus": 1,
+    "equipment_upgrade_discount_percent": 1,
+    "gem_polishing_discount_percent": 1,
+    "training_discount_percent": 1,
+    "dispatch_time_reduction_percent": 1
+  },
+  {
+    "level": 3,
+    "minimum_contribution": 620000,
+    "activity_supply_bonus": 2,
+    "equipment_upgrade_discount_percent": 2,
+    "gem_polishing_discount_percent": 2,
+    "training_discount_percent": 2,
+    "dispatch_time_reduction_percent": 2
+  },
+  {
+    "level": 4,
+    "minimum_contribution": 3120000,
+    "activity_supply_bonus": 4,
+    "equipment_upgrade_discount_percent": 2.5,
+    "gem_polishing_discount_percent": 2.5,
+    "training_discount_percent": 3,
+    "dispatch_time_reduction_percent": 3
+  },
+  {
+    "level": 5,
+    "minimum_contribution": 15620000,
+    "activity_supply_bonus": 4,
+    "equipment_upgrade_discount_percent": 3,
+    "gem_polishing_discount_percent": 3,
+    "training_discount_percent": 4,
+    "dispatch_time_reduction_percent": 3
+  },
+  {
+    "level": 6,
+    "minimum_contribution": 35620000,
+    "activity_supply_bonus": 4,
+    "equipment_upgrade_discount_percent": 3,
+    "gem_polishing_discount_percent": 3,
+    "training_discount_percent": 4,
+    "dispatch_time_reduction_percent": 3
+  }
+]

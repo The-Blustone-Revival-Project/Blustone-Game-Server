@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "description": "Shared item thumbnail and recruitment mileage sprite replacements.",
+  "propertyNames": {
+    "pattern": "^[A-Z0-9_]+$"
+  },
+  "additionalProperties": {
+    "type": "string",
+    "pattern": "^[A-Z0-9_]+$"
+  }
+}

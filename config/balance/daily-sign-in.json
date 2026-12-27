@@ -1,0 +1,35 @@
+{
+  "days": [
+    {"day": 1, "ref_id": "RP1", "qty": 10000},
+    {"day": 2, "ref_id": "FMD1", "qty": 50},
+    {"day": 3, "ref_id": "AP1", "qty": 150},
+    {"day": 4, "ref_id": "local_toolbox_basic", "qty": 50},
+    {"day": 5, "ref_id": "AIRSHIP_TICKET", "qty": 8},
+    {"day": 6, "ref_id": "BP1", "qty": 6},
+    {"day": 7, "ref_id": "GC7", "qty": 2},
+
+    {"day": 8, "ref_id": "RP1", "qty": 10000},
+    {"day": 9, "ref_id": "FMD1", "qty": 60},
+    {"day": 10, "ref_id": "AP1", "qty": 150},
+    {"day": 11, "ref_id": "local_toolbox_advanced", "qty": 20},
+    {"day": 12, "ref_id": "local_metron_crystal", "qty": 3},
+    {"day": 13, "ref_id": "local_burning_heart", "qty": 3},
+    {"day": 14, "ref_id": "GC10", "qty": 1},
+
+    {"day": 15, "ref_id": "RP1", "qty": 10000},
+    {"day": 16, "ref_id": "FMD1", "qty": 50},
+    {"day": 17, "ref_id": "AP1", "qty": 150},
+    {"day": 18, "ref_id": "local_toolbox_basic", "qty": 50},
+    {"day": 19, "ref_id": "AIRSHIP_TICKET", "qty": 8},
+    {"day": 20, "ref_id": "local_frozen_heart", "qty": 3},
+    {"day": 21, "ref_id": "GC9", "qty": 1},
+
+    {"day": 22, "ref_id": "RP1", "qty": 10000},
+    {"day": 23, "ref_id": "FMD1", "qty": 60},
+    {"day": 24, "ref_id": "AP1", "qty": 150},
+    {"day": 25, "ref_id": "local_toolbox_advanced", "qty": 20},
+    {"day": 26, "ref_id": "local_metron_crystal", "qty": 3},
+    {"day": 27, "ref_id": "local_sparkling_heart", "qty": 3},
+    {"day": 28, "ref_id": "GC12", "qty": 1}
+  ]
+}

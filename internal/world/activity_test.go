@@ -81,6 +81,32 @@ func TestActivitySchedule(t *testing.T) {
 	}
 }
 
+func TestActivityOmitsZeroBonusAwards(t *testing.T) {
+	s := server(t, ":memory:")
+	const uid = 729
+	rows := call(t, s, "/reference/GetGuildLevelBenefits", uid, 1).([]any)
+	if len(rows) != len(s.balance.tiers) {
+		t.Fatal("missing guild tiers")
+	}
+	for i, raw := range rows {
+		amount, present := raw.(Object)["ap"]
+		want := *s.balance.tiers[i].Fuel
+		if present != (want > 0) || present && amount != float64(want) {
+			t.Fatalf("guild level %d fuel %v, want %d or omitted for zero", i, amount, want)
+		}
+	}
+	vip := call(t, s, "/reference/GetLevel", uid, 1).(Object)["vip"].([]any)
+	for _, raw := range vip {
+		perks, _ := raw.(Object)["benefit"].([]any)
+		for _, entry := range perks {
+			perk := entry.(Object)
+			if perk["benefit_id"] == "UPGRADE_REWARD_ACTIVITY_SUPPLY_AP" && perk["param"] == "0" {
+				t.Fatal("zero veteran fuel perk")
+			}
+		}
+	}
+}
+
 func TestActivityVeteranAndGuild(t *testing.T) {
 	s := server(t, ":memory:")
 	const uid = 730
@@ -135,6 +161,13 @@ func TestActivityVeteranAndGuild(t *testing.T) {
 			t.Fatal("incorrect combined supply", ap)
 		}
 		now = now.Add(4 * time.Hour)
+	}
+	// Seed level four independently of the donation rate under test.
+	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, _ int64) Reply {
+		p.Guild.Contribution = 3120000 - captainContribution
+		return ok(Object{})
+	}); err != nil {
+		t.Fatal(err)
 	}
 	check(0, 45+15+4)
 	call(t, s, "/guild/Leave", uid, 1)

@@ -1,0 +1,89 @@
+{
+  "bonus_percentage_points": 0,
+  "levels": [
+    {
+      "level": 2,
+      "rupees": 500,
+      "success_percent": 100,
+      "failure_bonus": 10
+    },
+    {
+      "level": 3,
+      "rupees": 750,
+      "success_percent": 80,
+      "failure_bonus": 8
+    },
+    {
+      "level": 4,
+      "rupees": 1000,
+      "success_percent": 64,
+      "failure_bonus": 6.4
+    },
+    {
+      "level": 5,
+      "rupees": 1250,
+      "success_percent": 51.2,
+      "failure_bonus": 5.1
+    },
+    {
+      "level": 6,
+      "rupees": 1500,
+      "success_percent": 41,
+      "failure_bonus": 4.1
+    },
+    {
+      "level": 7,
+      "rupees": 1750,
+      "success_percent": 32.8,
+      "failure_bonus": 3.3
+    },
+    {
+      "level": 8,
+      "rupees": 2000,
+      "success_percent": 26.2,
+      "failure_bonus": 2.6
+    },
+    {
+      "level": 9,
+      "rupees": 2250,
+      "success_percent": 21,
+      "failure_bonus": 2.1
+    },
+    {
+      "level": 10,
+      "rupees": 2500,
+      "success_percent": 16.8,
+      "failure_bonus": 1.7
+    },
+    {
+      "level": 11,
+      "rupees": 2750,
+      "success_percent": 13.4,
+      "failure_bonus": 1.4
+    },
+    {
+      "level": 12,
+      "rupees": 3000,
+      "success_percent": 10.7,
+      "failure_bonus": 1.1
+    },
+    {
+      "level": 13,
+      "rupees": 3250,
+      "success_percent": 8.6,
+      "failure_bonus": 0.9
+    },
+    {
+      "level": 14,
+      "rupees": 3500,
+      "success_percent": 6.9,
+      "failure_bonus": 0.7
+    },
+    {
+      "level": 15,
+      "rupees": 3750,
+      "success_percent": 5.5,
+      "failure_bonus": 0.6
+    }
+  ]
+}

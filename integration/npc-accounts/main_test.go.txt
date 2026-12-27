@@ -76,6 +76,22 @@ func TestProvision(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	exec("UPDATE accounts SET operator_note='private-canary' WHERE pvid=2")
+	if err = run(db, world, key, true); err != nil {
+		t.Fatal(err)
+	}
+	if err = store.Transaction(t.Context(), func(tx *sql.Tx) error {
+		var count int
+		if err := tx.QueryRow("SELECT count(*) FROM accounts WHERE account_kind='synthetic' AND operator_note=CASE WHEN pvid=2 THEN 'private-canary' ELSE 'This NPC was made for the fixture server.' END").Scan(&count); err != nil {
+			return err
+		}
+		if count != 24 {
+			return fmt.Errorf("unexpected roster notes: %d", count)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
 	if err = run(db, world, "", false); err != nil {
 		t.Fatal("current schema preflight", err)
 	}
@@ -95,11 +111,22 @@ func TestProvision(t *testing.T) {
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		w := httptest.NewRecorder()
 		svc.Relations(w, r)
+		if strings.Contains(w.Body.String(), "private-canary") || strings.Contains(w.Body.String(), "operator_note") {
+			t.Fatal("private note leaked")
+		}
 		var v map[string]any
 		if json.Unmarshal(w.Body.Bytes(), &v) != nil || v["result_code"] != float64(1) {
 			t.Fatal(op, w.Code, v["result_code"])
 		}
 		return v["ret_data"].(map[string]any)
+	}
+	for op, query := range map[string]string{
+		"FriendSearch":           "start=0&end=100&target_nick_name=Ranger",
+		"GetSuggestedFriendList": "start=0&length=100",
+	} {
+		if len(call(op, query)["list"].([]any)) != 0 {
+			t.Fatal(op, "exposed synthetic accounts")
+		}
 	}
 	ids, _ := json.Marshal(npc.IDs())
 	rows := call("GetTargetUserInfo", "list="+url.QueryEscape(string(ids)))["list"].([]any)

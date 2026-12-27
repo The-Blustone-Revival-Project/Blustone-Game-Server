@@ -43,7 +43,11 @@ func TestGuidedRecruit(t *testing.T) {
 			}
 		}
 		ack(t, s, id, 2, 1, 2001)
+		logs := captureRecruitments(s)
 		r := draw(t, s, id, 1)
+		if events := logs(t); len(events) != 1 || events[0]["source"] != "tutorial" {
+			t.Fatal(events)
+		}
 		if r["card"].(Object)["lock"] != float64(1) {
 			t.Fatal("guided recruit should arrive protected")
 		}
@@ -53,7 +57,11 @@ func TestGuidedRecruit(t *testing.T) {
 		s.Store.Close()
 		s = server(t, db)
 		ack(t, s, id, 2, 0, 1)
+		logs = captureRecruitments(s)
 		replay := draw(t, s, id, 1)
+		if len(logs(t)) != 0 {
+			t.Fatal("tutorial replay counted twice")
+		}
 		if replay["granted"] != float64(0) || replay["user"].(Object)["free_iap_qty"] != float64(0) || len(call(t, s, "/lobby/GetCardInven", id, 1).([]any)) != 3 {
 			t.Fatal(replay)
 		}

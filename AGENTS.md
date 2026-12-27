@@ -12,5 +12,6 @@ Keep changes here unless the request explicitly includes a sibling project.
   Do not import private research history.
 - Run go test ./... and go vet ./... for Go changes. Report skipped coverage.
   Full gameplay checks require the local references described in docs/setup.md.
+- Test is permanent. Upgrade world 1 in place, preserving identity, saves and resets. See docs/production/integrated.md.
 - Use only the game server lab project. Check loopback ports before launch.
   Never stop another lab to free a port without permission.

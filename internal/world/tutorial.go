@@ -198,7 +198,7 @@ func (p *Player) tutorialRecruitLocked(id int) bool {
 	return !p.done(2, 1) || (!collected && p.Stars[stageID(6)] == 0)
 }
 
-func (p *Player) guidedRecruit(f url.Values, now int64) Reply {
+func (p *Player) guidedRecruit(f url.Values, now int64, draws *recruitmentBatch) Reply {
 	if p.Stars[stageID(3)] == 0 || f.Get("cnt") != "1" || f.Get("gacha_type") != "1" || f.Get("bonus_level") != "2" ||
 		(f.Has("item_inst_id") && f.Get("item_inst_id") != "0" && f.Get("item_inst_id") != "") || p.done(2, 1) || p.Battle != nil {
 		return reject("guided recruitment unavailable")
@@ -212,7 +212,8 @@ func (p *Player) guidedRecruit(f url.Values, now int64) Reply {
 			return reject("insufficient free currency or space")
 		}
 		p.Free -= 30
-		p.Recruit = p.issue("032", 2, 0, now)
+		draws.source, draws.cost = "tutorial", 30
+		p.Recruit = draws.issue(p, "032", 2, now)
 		granted = 1
 	}
 	c := p.card(p.Recruit)

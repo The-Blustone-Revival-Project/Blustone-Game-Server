@@ -18,6 +18,7 @@ import (
 type Identity struct {
 	Clock       *activityClock     `json:"-"`
 	Country     string             `json:"-"`
+	AllowedNPC  []uint32           `json:"-"`
 	NPCProfiles bool               `json:"-"`
 	VIP         *uint32            `json:"-"`
 	PeerVIP     map[uint32]uint32  `json:"-"`

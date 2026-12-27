@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package world
+
+import (
+	"blustone-game-server/config/balance"
+	"bytes"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"os"
+)
+
+// A tenth of a percentage point is both one roll in 1,000 and one unit
+// of the native guild price multiplier. Never round an operator's input.
+type percent struct{ units int }
+
+func (p *percent) UnmarshalJSON(b []byte) error {
+	var n float64
+	if string(b) == "null" || json.Unmarshal(b, &n) != nil || n < 0 || n > 100 || float64(int(n*10))/10 != n {
+		return fmt.Errorf("expected 0 to 100 in tenths, got %s", b)
+	}
+	p.units = int(n * 10)
+	return nil
+}
+
+type polishPrice struct {
+	Level int      `json:"level"`
+	Fee   int      `json:"rupees"`
+	Base  *percent `json:"success_percent"`
+	Step  *percent `json:"failure_bonus"`
+}
+type guildTier struct {
+	Level     *int     `json:"level"`
+	Threshold *int     `json:"minimum_contribution"`
+	Fuel      *int     `json:"activity_supply_bonus"`
+	Gear      *percent `json:"equipment_upgrade_discount_percent"`
+	Gem       *percent `json:"gem_polishing_discount_percent"`
+	Training  *percent `json:"training_discount_percent"`
+	Dispatch  *percent `json:"dispatch_time_reduction_percent"`
+}
+type economy struct {
+	searchRoute []searchNode
+	calendar    loginCalendar
+	Bonus       *percent      `json:"bonus_percentage_points"`
+	Levels      []polishPrice `json:"levels"`
+	tiers       []guildTier
+}
+
+func (s *Server) loadBalance() error {
+	var source fs.FS = balance.Defaults
+	if dir := os.Getenv("WORLD_BALANCE_DIR"); dir != "" {
+		source = os.DirFS(dir)
+	}
+	return s.readBalance(source)
+}
+func (s *Server) readBalance(source fs.FS) error {
+	var cfg economy
+	hash := sha256.New()
+	read := func(name string, dst any) error {
+		raw, err := fs.ReadFile(source, name)
+		if err != nil {
+			return err
+		}
+		if !json.Valid(raw) {
+			return fmt.Errorf("invalid JSON in %s", name)
+		}
+		decoder := json.NewDecoder(bytes.NewReader(raw))
+		decoder.DisallowUnknownFields()
+		if err = decoder.Decode(dst); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		hash.Write(raw)
+		hash.Write([]byte{0})
+		return nil
+	}
+	if err := read("gem-polishing.json", &cfg); err != nil {
+		return err
+	}
+	if err := read("guild-benefits.json", &cfg.tiers); err != nil {
+		return err
+	}
+	if err := read("daily-sign-in.json", &cfg.calendar); err != nil {
+		return err
+	}
+	if err := read("hunter-search.json", &cfg.searchRoute); err != nil {
+		return err
+	}
+	var icons map[string]string
+	if err := read("item-icons.json", &icons); err != nil {
+		return err
+	}
+	if err := s.applyItemIcons(icons); err != nil {
+		return err
+	}
+	if err := cfg.calendar.validate(); err != nil {
+		return err
+	}
+	if cfg.Bonus == nil || len(cfg.Levels) != 14 || len(cfg.tiers) == 0 {
+		return fmt.Errorf("incomplete balance configuration")
+	}
+	var prices, benefits []Object
+	for i, p := range cfg.Levels {
+		if p.Level != i+2 || p.Fee < 1 || p.Fee > 21474836 || p.Base == nil || p.Step == nil {
+			return fmt.Errorf("invalid polish price for destination %d", i+2)
+		}
+		prices = append(prices, Object{"level": p.Level, "price_type": 2, "price": p.Fee, "possibility": float64(p.Base.units) / 10, "failed_compensation": float64(p.Step.units) / 10, "add_sub_ability": 0})
+	}
+	for i, g := range cfg.tiers {
+		if g.Level == nil || *g.Level != i || g.Threshold == nil || *g.Threshold < 0 || *g.Threshold > 2147483647 || i == 0 && *g.Threshold != 0 || i > 0 && *g.Threshold <= *cfg.tiers[i-1].Threshold || g.Fuel == nil || *g.Fuel < 0 || *g.Fuel > 2147483500 {
+			return fmt.Errorf("invalid guild tier %d", i)
+		}
+		for _, d := range []*percent{g.Gear, g.Gem, g.Training, g.Dispatch} {
+			if d == nil || d.units >= 1000 || i == 0 && d.units != 0 {
+				return fmt.Errorf("invalid guild discount at level %d", i)
+			}
+		}
+		if g.Dispatch.cost(runSeconds) < 1 {
+			return fmt.Errorf("dispatch duration too short at level %d", i)
+		}
+		for _, p := range cfg.Levels {
+			if g.Gem.cost(p.Fee) < 1 {
+				return fmt.Errorf("zero polishing cost at guild level %d", i)
+			}
+		}
+		// The misspellings are part of the client protocol.
+		row := Object{"level": i, "contribution": *g.Threshold, "equipment_level_up": 1000 - g.Gear.units, "gem_level_up": 1000 - g.Gem.units, "traning": 1000 - g.Training.units, "intrust": 1000 - g.Dispatch.units}
+		// The client builds separate Activity Supply icons from optional
+		// perks. An explicit zero can display a fuel award of zero.
+		if *g.Fuel > 0 {
+			row["ap"] = *g.Fuel
+		}
+		benefits = append(benefits, row)
+	}
+	s.balance = cfg
+	s.refs["/reference/GetGemLevelUpPrice"], _ = json.Marshal(prices)
+	s.refs["/reference/GetGuildLevelBenefits"], _ = json.Marshal(benefits)
+	if s.Log != nil {
+		s.Log.Info("balance_loaded", "sha256", fmt.Sprintf("%x", hash.Sum(nil)))
+	}
+	return nil
+}
+
+// Match the client's single-precision multiplication and truncation.
+func (d *percent) cost(base int) int {
+	if d == nil || d.units == 0 {
+		return base
+	}
+	return int((float32(1000-d.units) / 1000) * float32(base))
+}
+func (e economy) guild(p *Player) guildTier {
+	if p.Guild.Joined > 0 {
+		total := p.Guild.totalContribution()
+		for i := len(e.tiers) - 1; i >= 0; i-- {
+			if total >= *e.tiers[i].Threshold {
+				return e.tiers[i]
+			}
+		}
+	}
+	return guildTier{}
+}

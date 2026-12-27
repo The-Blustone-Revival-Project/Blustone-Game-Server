@@ -115,3 +115,34 @@ instrumented builds may have different settings.
   preview, battle ID and AP debit survive a restart. A successful HTTP
   response alone cannot confirm the client made it into combat. Record
   actual combat entry, settlement and any subsequent assertion separately.
+
+## Hunter recruitment
+
+The recruitment panels in [the Grafana dashboard](../analytics/fixture-world.json)
+use the selected time range. Each committed hunter grant produces one
+`hunter_recruited` event. The event contains the hunter reference, starting
+stars, duplicate status, source, ticket type, bundle size, one-based slot,
+bonus flag and free Manda charge. It has no player, request or instance ID.
+
+A 300-Manda bundle produces eleven events. Count slot one for transactions.
+Only that slot carries the cost. A duplicate means the hunter was in the book
+before that slot, even if first acquired earlier in the same transaction.
+
+| Panel scope | Included outcomes |
+| --- | --- |
+| Standard draws | Ordinary Manda and GC2 or GC10 ticket slots |
+| Bonus hunters | Final slot in a 10+1 bundle |
+| Ticket types | Hunters granted by draw and selection tickets |
+| All recruits | All of the above plus fixed-rank, tutorial, timed event and daily hunter grants |
+
+The source field distinguishes `manda`, `ticket`, `selection`, `tutorial`,
+`event` and `daily`. Manda spent is gross, including tutorial charges.
+Skin, jewel and trace draws do not grant hunters directly. Mileage tickets
+count only when redeemed. The top ten chart uses stable hunter references.
+The current sequence is deterministic. Observed frequencies include player
+choices and guaranteed results and cannot establish drop probabilities.
+
+Rejected requests, rolled-back changes and tutorial replays that grant
+nothing emit no outcomes. A repeat that commits another purchase counts
+again. Logs are best effort after commit and subject to collector outages
+and retention. Use saved inventory for reconciliation.

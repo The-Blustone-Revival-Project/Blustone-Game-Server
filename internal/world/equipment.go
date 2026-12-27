@@ -59,17 +59,6 @@ type equipmentCost struct {
 }
 
 func (g *equipmentPrices) load(refs map[string]json.RawMessage, items map[string]int) bool {
-	var benefits []struct {
-		Multiplier int `json:"equipment_level_up"`
-	}
-	if json.Unmarshal(refs["/reference/GetGuildLevelBenefits"], &benefits) != nil || len(benefits) == 0 {
-		return false
-	}
-	for _, b := range benefits {
-		if b.Multiplier != 1000 {
-			return false
-		}
-	}
 	var levels []struct {
 		Level, Price int
 		Type         int    `json:"price_type"`
@@ -154,11 +143,12 @@ func (s *Server) upgradeEquipment(p *Player, path string, f url.Values) Reply {
 		}
 		next.Level++
 		cost = s.gear.levels[next.Level]
+		cost.gold = s.balance.guild(p).Gear.cost(cost.gold)
 	}
 	if cost.gold <= 0 || p.Gold < cost.gold || !next.valid() {
 		return reject("equipment price unavailable")
 	}
-	// The fixture guild has no equipment discount. Plan against a copy so a
+	// Plan against a copy so a
 	// missing second material cannot partially debit the first.
 	items := slices.Clone(p.Items)
 	changed := []Object{}

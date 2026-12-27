@@ -1,0 +1,135 @@
+# Balance evidence
+
+Use this record alongside the [balance guide](balance.md) when adjusting
+[the shipped settings](../config/balance/). Each assessment applies to the
+specific claim in its row. A value visible in a client table or screenshot
+confirms what the client contained or displayed. The original server's
+calculation can still be uncertain.
+
+| Assessment | Meaning |
+|---|---|
+| Confirmed | A direct observation establishes the stated value. |
+| Strong inference | Several observations point to the same interpretation. |
+| Moderate inference | A pattern fits the observations, with plausible alternatives. |
+| Weak inference | A nearby value or convention suggests a starting point. |
+| Unconfirmed | No evidence supports this particular number yet. |
+| Operator choice | An intentional setting for this server. Historical accuracy is not a goal for this setting. |
+
+## Searching Hunter
+
+| Setting | Evidence and confidence |
+|---|---|
+| 30 ordinary positions, village to summit | Strong inference from the recorded Gameplay 1 sequence at 1:17–2:00. Joy precedes Locke at positions 21 and 22. |
+| Area link | Confirmed in the native client. SetArea indexes nonempty `explore_id` values. The Hunter List uses GetPairArea with the ordinary search reference `id`, then checks IsClearArea. Unpaired hunters can appear on the map while absent from the list. |
+| One hunter per area from Z001 through Z030 | Operator choice. Original pairings are unconfirmed. The client allows up to three uncleared areas in the list alongside cleared areas. Verify the resulting display on a stock client. |
+
+## Daily Sign In Supply
+
+Source A is the operator's original service screenshot (365 days signed
+in, day 1 stamped). Source B is the revival screenshot (3 days signed in,
+day 4 highlighted). The [configured calendar](../config/balance/daily-sign-in.json)
+uses the original placement and amounts. Item IDs are inferred from icons
+and verified against the local build 28010 item catalog. Neither screenshot
+contains the original server's item IDs.
+
+| Days | Reward | Assessment |
+|---|---|---|
+| 1, 8, 15, 22 | 10,000 rupees | Confirmed for 8, 15 and 22. Strong inference for day 1 under the stamp. |
+| 2, 9, 16, 23 | 50, 60, 50, 60 free Manda | Amounts confirmed. Free balance is a strong inference. |
+| 3, 10, 17, 24 | 150 fuel | Confirmed |
+| 4, 18 and 11, 25 | 50 basic and 20 advanced toolboxes respectively | Quantities confirmed. Strong inference for item mapping. |
+| 5, 19 and 6 | 8 helium capsules and 6 invitations respectively | Quantities confirmed. Strong inference for item mapping. |
+| 12, 26 | 3 Metron crystals | Quantity confirmed. Strong inference for item mapping. |
+| 13, 20, 27 | 3 burning, frozen and sparkling hearts respectively | Quantities confirmed. Strong inference for color mapping. |
+| 7 | 2 two-star recruitment tickets (GC7) | Quantity confirmed. Strong inference from green scroll. |
+| 14 | 1 ten-plus-one coupon (GC10) | Quantity confirmed. Strong inference from bundled scrolls. |
+| 21, 28 | 1 three-star selection (GC9), 1 four-star selection (GC12) | Quantities confirmed. Strong inference from blue and pink selection art. |
+
+The 28-cell layout is confirmed. UTC timing and repeating after day 28
+are operator choices. Source B shows smaller Manda and ticket artwork.
+The supplied UI_ITEM.jet confirms 150×150 variants for all five icons.
+The same pack also contains 150×150 versions of IT_HQ, IT_3HQ and IT_4HQ.
+Using the full-size variants throughout the shared catalog and recruitment
+mileage bar is an operator choice. Client rendering awaits live verification.
+
+## Guild chat fuel requests
+
+| Claim | Assessment | Evidence or reasoning |
+|---|---|---|
+| One request daily, up to five helpers, 60 total fuel, zero cost to helpers | Confirmed | Original in-game help in all five languages, article `CONTENTS13_4` (Fuel Requests and Helping), `HELP_DATA` in `UI_CSV.jet`. |
+| 12 fuel for each individual helper | Strong inference | The native guild constructor initializes `GetMaxSupportCount` and `GetSupportFuelCount` backing fields to 5 and 12. Five equal credits account for the documented 60. No original server transaction confirms how it split the total. |
+| Immediate credit, UTC midnight expiry and reset, credit beyond passive regeneration capacity | Operator choice | The help does not establish settlement timing, time zone, request lifetime or overflow behavior. |
+
+The recovered client analysis is recorded in the community server notes
+`docs/guild-fuel-help-and-refresh-native-2026-10-23.md` and
+`docs/guild-fuel-constructor-defaults-native-2026-10-13.md`.
+The 10 contribution points awarded to a helper are separate from the
+requester's fuel credit.
+
+## Guild entry thresholds
+
+The contribution **denominator** on the guild information screen gives the
+target for entering the next level. The separate Contribution Rewards bar
+tracks another goal. For example, the level 4 screen shows 15,620,000 for
+advancement and 10,000,000 for rewards.
+
+| Enter level | minimum_contribution | Assessment | Evidence or reasoning |
+|---:|---:|---|---|
+| 0 | 0 | Strong inference | A newly created guild shows level 0 at 3,150 points. Zero is the assumed starting floor. |
+| 1 | 20,000 | Confirmed | Legends level 0, 3,150 / 20,000. |
+| 2 | 120,000 | Moderate inference | Assumes a 100,000 step followed by 500,000. The level 2 screenshot places 185,500 inside this tier. |
+| 3 | 620,000 | Confirmed | Legends level 2, 185,500 / 620,000. |
+| 4 | 3,120,000 | Moderate inference | Assumes a 2,500,000 step followed by 12,500,000. Level 4 is visible at 9,994,250. |
+| 5 | 15,620,000 | Confirmed | Legends level 4, 9,994,250 / 15,620,000. |
+| 6 | 35,620,000 | Confirmed | Legends level 5, 32,319,276 / 35,620,000. |
+
+The two estimates assume successive increments grow fivefold through
+level 5. The observed step into level 6 is 20,000,000, so this pattern
+already breaks there. Level 6 is the end of our table. The original
+maximum remains unknown. Level 1 and 3 information screens would directly
+resolve both estimates.
+
+## Guild benefits
+
+Each assessment covers all five benefit fields in that row of
+[guild-benefits.json](../config/balance/guild-benefits.json). Equipment
+and gem discounts are independently configurable and currently equal.
+
+| Level | Equipment | Gem | Training | Dispatch | Fuel | Assessment | Evidence or reasoning |
+|---:|---:|---:|---:|---:|---:|---|---|
+| 0 | 0% | 0% | 0% | 0% | 0 | Operator choice | Neutral starting tier. The creation screenshot does not show bonuses. |
+| 1 | 0% | 0% | 0% | 0% | 0 | Unconfirmed | Kept neutral pending evidence. |
+| 2 | 1% | 1% | 1% | 1% | 1 | Weak inference | Assumed gradual progression toward level 4. |
+| 3 | 2% | 2% | 2% | 2% | 2 | Weak inference | Same assumption. The individual steps are unknown. |
+| 4 | 2.5% | 2.5% | 3% | 3% | 4 | Confirmed | Guild Level Up screen for level 4. |
+| 5 | 3% | 3% | 4% | 3% | 4 | Confirmed | Guild Level Up screen for level 5. |
+| 6 | 3% | 3% | 4% | 3% | 4 | Unconfirmed | Repeats level 5 until a level 6 benefit screen is available. |
+
+**Strong inference** — each row shows the total benefit in effect.
+The level 4 and 5 screens both show four fuel and 3% dispatch reduction.
+A separate Activity Supply screen for Legends also shows four guild fuel,
+and the collection screen separates four fuel from base and veteran fuel.
+That collection screen does not independently establish a guild level.
+A before-and-after price comparison across a level change would further
+test the interpretation.
+
+## Gem polishing
+
+The following applies to every destination level from 2 through 15 in
+[gem-polishing.json](../config/balance/gem-polishing.json).
+
+| Field or rule | Assessment | Evidence or reasoning |
+|---|---|---|
+| level, success_percent | Confirmed | The client polishing table (ANVILHEATED) gives the destination levels and base rates, from 100% to 5.5%. |
+| failure_bonus | Confirmed | The same table gives fractional increments, including 0.6 percentage points at level 15. |
+| rupees | Unconfirmed | The provisional price is 250 times the destination level before discounts. Original undiscounted prices would help verify each row. |
+| bonus_percentage_points | Operator choice | Zero by default. Add the event bonus to each attempt and cap the result at 100%. |
+| Fractional compensation | Operator choice | Preserve tenths even where the client truncates the displayed increment. Original server rounding is unknown. |
+
+## Updating this record
+
+When a setting changes, update its assessment in the same change. Identify
+the screen, table or measurement, the client build if known, and what the
+observation establishes. Split a grouped row if confidence differs for one
+field or level. If evidence conflicts, record both observations and explain
+which value was chosen. Keep private screenshots and client files outside Git.

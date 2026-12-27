@@ -129,7 +129,7 @@ func TestOrdinaryDispatch(t *testing.T) {
 	}
 	begin(stageID(4), "1", 2001)
 	instant(2001)
-	end(id, 2001)
+	end("0", 2001)
 	call(t, s, "/mission/RefreshEntrust", uid+1, 2001, "entrust_id", id)
 	call(t, s, startPath, uid, 2001, "stage_id", stageID(6))
 	if err := s.Store.Close(); err != nil {
@@ -169,7 +169,77 @@ func TestOrdinaryDispatch(t *testing.T) {
 	third := fmt.Sprint(begin(stageID(4), "1", 1)["entrust_id"])
 	end(id, 2001)
 	at(549)
-	end(third, 2001)
+	call(t, s, "/mission/RefreshEntrust", uid, 1, "entrust_id", third)
 	at(550)
 	end(third, 1)
+}
+
+// Cancellation and ordinary collection have the same wire request.
+// Exercise both sides of every boundary with a new connection on retry.
+func TestCancelCruiseDispatch(t *testing.T) {
+	const uid = 39
+	for _, elapsed := range []int64{0, 149, 150, 299, 300, 449, 450} {
+		t.Run(fmt.Sprint(elapsed), func(t *testing.T) {
+			db := filepath.Join(t.TempDir(), "cancel.db")
+			s := server(t, db)
+			trainedParty(t, s, uid)
+			load := func() *Player {
+				t.Helper()
+				p, err := saved(t.Context(), s.Store.db, uid)
+				if err != nil || p == nil {
+					t.Fatal(err)
+				}
+				return p
+			}
+			before := load()
+			call(t, s, "/mission/Entrust", uid, 1, "stage_id", stageID(4), "cnt", "3", "is_tuto", "0", "deck_type", "2")
+			active := load()
+			j := active.Dispatch
+			if before.AP-active.AP != 3*j.Terms.Cost {
+				t.Fatal("incorrect upfront fuel")
+			}
+			id := fmt.Sprint(j.ID)
+			s.Store.now = func() time.Time { return time.Unix(j.Started+elapsed, 0) }
+			collect := func() Object { return call(t, s, "/mission/EndEntrust", uid, 1, "entrust_id", id).(Object) }
+			receipt := collect()
+			after := load()
+			completed := int(elapsed / runSeconds)
+			expected := *active
+			expected.advanceEnergy(j.Started + elapsed)
+			expected.rewardUser(completed*j.Terms.Gold, completed*j.Terms.Team, (3-completed)*j.Terms.Cost)
+			if after.dispatchActive() || after.AP != expected.AP || after.Gold != expected.Gold || after.XP != expected.XP || after.Free != before.Free {
+				t.Fatal("wrong settlement", after.AP, expected.AP, after.Gold, expected.Gold)
+			}
+			result := receipt["result"].(Object)
+			if result["user_exp"].(Object)["ap"].(Object)["cur"] != float64(after.AP) {
+				t.Fatal("client fuel out of sync")
+			}
+			for _, hunter := range j.Deck {
+				if hunter == 0 {
+					continue
+				}
+				old := before.card(hunter).XP
+				if after.card(hunter).XP != max(old, min(2900, old+completed*j.Terms.Hunter)) {
+					t.Fatal("wrong hunter XP")
+				}
+			}
+			if err := s.Store.Close(); err != nil {
+				t.Fatal(err)
+			}
+			s = server(t, db)
+			s.Store.now = func() time.Time { return time.Unix(j.Ends+1, 0) }
+			if !reflect.DeepEqual(collect(), receipt) {
+				t.Fatal("receipt changed after restart")
+			}
+			retry := load()
+			if retry.Gold != after.Gold || retry.XP != after.XP || retry.AP != after.AP || !reflect.DeepEqual(retry.Cards, after.Cards) {
+				t.Fatal("repeated refund or reward")
+			}
+			if _, found := call(t, s, "/lobby/Enter", uid, 1).(Object)["entrust"]; found {
+				t.Fatal("dispatch still visible")
+			}
+			call(t, s, "/world/SetDeck", uid, 1, "deck_info", `[{"type":2,"list":[1]}]`)
+			call(t, s, startPath, uid, 1, "stage_id", stageID(6))
+		})
+	}
 }

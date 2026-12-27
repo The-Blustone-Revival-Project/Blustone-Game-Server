@@ -5,6 +5,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
+COPY config/balance ./config/balance
 RUN --mount=type=cache,id=blustone-game-server-go,target=/root/.cache/go-build CGO_ENABLED=0 go build -trimpath -o /service ./cmd/fixture-world && mkdir /empty && chmod 700 /empty
 FROM scratch
 COPY --from=build /service /service

@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package world
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"testing"
+	"time"
+)
+
+func TestJourneySurvivesResetOnly(t *testing.T) {
+	now := time.Unix(1800000000, 0)
+	s, err := Open(":memory:", func() time.Time { return now })
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	s.track = true
+	ctx := context.Background()
+	play := func(path string, run func(*Player, int64) Reply) {
+		if _, err := s.apply(withAction(ctx, path, nil), 5, run); err != nil {
+			t.Fatal(err)
+		}
+	}
+	enter := func(p *Player, _ int64) Reply { return ok(nil) }
+	play("/lobby/Enter", enter)
+	play("/lobby/Enter", enter)
+	now = now.Add(24 * time.Hour)
+	play("/lobby/Enter", enter)
+	play("/mission/Complete", func(p *Player, _ int64) Reply { p.Gold += 47; return reject("test") })
+	play("/mission/Complete", func(p *Player, _ int64) Reply {
+		p.Gold += 9
+		for i := 1; i <= 10; i++ {
+			p.Stars[stageID(i)] = 3
+		}
+		return ok(nil)
+	})
+	var j journey
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/player-statistics-world-4/submit" || r.Header.Get("Idempotency-Key") == "" {
+			t.Error("missing binding")
+		}
+		var msg struct{ Payload map[string]string }
+		if json.NewDecoder(r.Body).Decode(&msg) != nil || msg.Payload["server_id"] != "4" || msg.Payload["pvid"] != "5" {
+			t.Error("bad payload")
+		}
+		raw, e := base64.RawURLEncoding.DecodeString(msg.Payload["snapshot"])
+		j = journey{}
+		if e != nil || json.Unmarshal(raw, &j) != nil {
+			t.Error("invalid snapshot")
+		}
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+	q := ErasureWorker{s, srv.Client(), srv.URL + "/v1/account-delete-world-4/"}
+	publish := func() {
+		if err := q.publishJourney(ctx, "4"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	publish()
+	if j.Run.Counts["days"] != 2 || j.Lifetime.Counts["longest"] != 2 || j.Run.Counts["areas"] != 1 || j.Run.Counts["rupees_received"] != 9 || len(j.Run.Hunters) != 2 {
+		t.Fatal(j)
+	}
+	resets, err := q.Resetter("4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	job := delivery{ID: "one", Scheduled: now.UnixMilli(), Expires: now.UnixMilli() + 300000, Until: now.UnixMilli() + 60000, Payload: map[string]string{"type": "fixture.reset.v1", "server_id": "4", "pvid": "5"}}
+	if err = resets.reset(ctx, job); err != nil {
+		t.Fatal(err)
+	}
+	publish()
+	if j.Resets != 1 || j.Run.Counts["days"] != 0 || j.Lifetime.Counts["days"] != 2 {
+		t.Fatal(j)
+	}
+	play("/lobby/Enter", enter)
+	if err = resets.reset(ctx, job); err != nil {
+		t.Fatal(err)
+	}
+	publish()
+	if j.Resets != 1 || j.Run.Counts["days"] != 1 || j.Lifetime.Counts["days"] != 2 {
+		t.Fatal(j)
+	}
+	if err = q.erase(ctx, map[string]string{"type": "player.erasure_requested.v1", "pvid": "5"}); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	if err = s.db.QueryRow("SELECT COUNT(*) FROM journeys").Scan(&n); err != nil || n != 0 {
+		t.Fatal("erasure retained statistics")
+	}
+}
+
+func TestPullMixAndBalances(t *testing.T) {
+	s, e := Open(":memory:", time.Now)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer s.Close()
+	s.track = true
+	apply := func(path string, f url.Values, run func(*Player, int64) Reply) {
+		r, e := s.apply(withAction(context.Background(), path, f), 5, run)
+		if e != nil || r.Code != 1 {
+			t.Fatal(r, e)
+		}
+	}
+	apply("/lobby/Enter", nil, func(p *Player, _ int64) Reply {
+		p.Tutorial = []Tutorial{{Kind: 2, Step: 1, Done: 1}}
+		p.Items = []Item{{ID: 3, Ref: "GC10", Qty: 1}, {ID: 4, Ref: "AIRSHIP_TICKET", Qty: 3}}
+		p.NextID = 5
+		return ok(nil)
+	})
+	apply("/shop/GachaPremium", url.Values{"item_inst_id": {"3"}}, func(p *Player, now int64) Reply {
+		p.Items = p.Items[1:]
+		for i := 0; i < 11; i++ {
+			p.issue("009", 4, 0, now)
+		}
+		return ok(nil)
+	})
+	for _, path := range []string{"/shop/GachaEvent", "/gacha_period/DrawGacha"} {
+		apply(path, nil, func(p *Player, now int64) Reply { p.issue("009", 2, 0, now); return ok(nil) })
+	}
+	var raw []byte
+	var j journey
+	if e = s.db.QueryRow("SELECT body FROM journeys WHERE pvid=5").Scan(&raw); e != nil {
+		t.Fatal(e)
+	}
+	if e = json.Unmarshal(raw, &j); e != nil {
+		t.Fatal(e)
+	}
+	c := j.Lifetime.Counts
+	if c["pull_GC10"] != 11 || c["random"] != 10 || c["rare"] != 10 || c["pull_event"] != 1 || c["pull_daily"] != 1 || c["helium_received"] != 3 {
+		t.Fatal(c)
+	}
+}

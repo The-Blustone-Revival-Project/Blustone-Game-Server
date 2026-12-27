@@ -111,7 +111,7 @@ func (c Card) skillLevels() [5]int {
 }
 
 // A timed dispatch reserves hunter IDs and fixes the rewards at departure.
-// Skills, gear and jewels can change without affecting settlement. Keep
+// Skills, gear, jewels and transcendence can change without affecting settlement. Keep
 // the guided dispatch and active combat locks until those activities end.
 func (p *Player) loadoutLocked() bool {
 	return p.Battle != nil || p.Club.Active != 0 || p.Search.Active != nil || p.Abyss.Active != nil ||
@@ -122,7 +122,7 @@ func (p *Player) canImproveHunter() bool {
 	return len(p.Stars) >= 7 && !p.loadoutLocked()
 }
 
-// Training that can consume or replace a hunter still requires an idle party.
+// Ordinary level and rank training still require an idle party.
 func (p *Player) canTrain() bool {
 	return p.canImproveHunter() && !p.dispatchActive()
 }
@@ -241,6 +241,10 @@ func (p *Player) spendMaterials(needed map[string]int, batch bool) ([]Object, bo
 // Keep the stricter selection for group training, release and transcendence.
 // Only explicit gym selections clean up an idle Mirage entry.
 func (p *Player) availablePartner(id int) bool {
+	// Check the actual departure roster, even if a saved preset differs.
+	if p.dispatchActive() && slices.Contains(p.Dispatch.Deck[:], id) {
+		return false
+	}
 	_, enrolled := p.Mirage.HP[id]
 	return !enrolled && p.availableGymSource(id)
 }
@@ -273,7 +277,7 @@ func (p *Player) availableGymSource(id int) bool {
 
 // Unawakened GetLevel rows run from zero to 2900 by 100 for each rank.
 // Every source uses the price at its own rank. A promotion can be partial.
-func (g trainingCatalog) train(p *Player, path string, f url.Values, stats hunterStats) Reply {
+func (g trainingCatalog) train(p *Player, path string, f url.Values, stats hunterStats, discount *percent) Reply {
 	target := p.trainingTarget(f)
 	promote := path == "/gym/RankUp"
 	var ids []int
@@ -307,9 +311,9 @@ func (g trainingCatalog) train(p *Player, path string, f url.Values, stats hunte
 			if src.Rank != target.Rank {
 				return reject("wrong partner rank")
 			}
-			cost += g.prices.Rank[src.Rank-1]
+			cost += discount.cost(g.prices.Rank[src.Rank-1])
 		} else {
-			cost += g.prices.Level[src.Rank-1]
+			cost += discount.cost(g.prices.Level[src.Rank-1])
 			gain += (src.XP/100 + 1) * 100
 		}
 		removed = append(removed, Object{"inst_id": id})

@@ -9,3 +9,6 @@
 !internal/**
 !references/
 !references/contracts.snapshot.json
+!config/
+!config/balance/
+!config/balance/**

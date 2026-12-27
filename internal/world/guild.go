@@ -347,7 +347,11 @@ func (p *Player) guild(path string, f url.Values, now int64) Reply {
 		out["user"] = Object{"gold": pair(before, p.Gold), "guild_contribution": m.Contribution}
 		out["item"], out["card"], out["special"], out["achievement"] = []Object{}, []Object{}, []Object{}, []Object{}
 	case "/guild/GetFuelRequests", "/guild/SupportFuel":
-		if !p.fuelSupport(f, now, path == "/guild/SupportFuel", out) {
+		if p.fuel != nil {
+			if !p.fuel.apply(p, f, now, path == "/guild/SupportFuel", out) {
+				return reject("fuel request unavailable")
+			}
+		} else if !p.fuelSupport(f, now, path == "/guild/SupportFuel", out) {
 			return reject("fuel request unavailable")
 		}
 	case "/guild/Found", "/guild/Update", "/guild/GetApplicants", "/guild/ConfirmApplication", "/guild/Invite", "/guild/Appoint", "/guild/Banish", "/guild/ConfirmInvitation":

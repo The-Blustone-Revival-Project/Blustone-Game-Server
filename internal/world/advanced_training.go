@@ -151,7 +151,13 @@ func (g *advancedTraining) load(s *Server) error {
 }
 
 func (s *Server) advancedTraining(p *Player, path string, f url.Values) Reply {
-	c := p.trainingTarget(f)
+	// Transcendence preserves the dispatched instance and its reserved
+	// rewards. Awakening itself still requires an idle party.
+	transcend := path == "/gym/Overcome" || path == "/gym/AwakenOvercome"
+	if !p.canImproveHunter() || (!transcend && p.dispatchActive()) {
+		return reject("hunter unavailable")
+	}
+	c := p.hunterTarget(f, "target_inst_id")
 	if c == nil || s.strength[hunterRank{c.Ref, c.Rank}] == nil {
 		return reject("hunter unavailable")
 	}

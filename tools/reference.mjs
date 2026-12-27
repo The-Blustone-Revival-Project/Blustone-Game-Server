@@ -132,7 +132,7 @@ const data = {
     desc_noti:'',serial:index+1,target_val:1,option_val:0,go_to:'',
     reward:JSON.stringify({vip_exp:0,ap:0,bp:0,gold,honor:0,exp:0,free_iap:0,iap:0,item_list:[],card_list:[]})})),
   GetGem:gems.jewelMineReferences(), GetGemCombinationEffect:gems.jewelMineCombinations(),
-  GetGemLevelUpPrice:gems.jewelMineLevelPrices(), GetGemSellPrice:gems.jewelMineSalePrices(),
+  GetGemSellPrice:gems.jewelMineSalePrices(),
   // Preserve the four supplied levels and fill the intervening prices.
   GetGemDisassemblePrice:Array.from({length:15}, (_,i)=>i+1).flatMap(level=>
     [1,2].map(price_type=>terms('GEM_DISASSEMBLE_PRICES').find(r=>r.level===level && r.price_type===price_type) ??
