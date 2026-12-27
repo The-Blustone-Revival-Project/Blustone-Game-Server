@@ -133,3 +133,17 @@ the screen, table or measurement, the client build if known, and what the
 observation establishes. Split a grouped row if confidence differs for one
 field or level. If evidence conflicts, record both observations and explain
 which value was chosen. Keep private screenshots and client files outside Git.
+
+## Veteran progression and icon
+
+- **Confirmed in the client.** The daily sign-in reward preview sets 20 Veteran XP.
+  The response parser reads the absolute current balance. The preview can still
+  show 20 when a second world returns no increase.
+- **Chosen for this project.** The 15 thresholds in veteran-days.json follow a
+  five-year schedule. The original XP thresholds remain unknown. A player who
+  reported 1,400 sign-ins and some purchases never advanced beyond Guru 3,
+  which argues against the former flat 1,000 XP steps.
+- **Confirmed assets, provisional mapping.** The previous VIP1 thumbnail
+  ICON_VE is a 14 by 17 shop glyph. GL_VIP1 is a 100 by 100 neutral Veteran
+  emblem. Its use in the reward popup needs a stock-client visual check.
+  IT_RK_VIP is an empty frame. The original reward assignment is unknown.

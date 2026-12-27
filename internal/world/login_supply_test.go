@@ -17,7 +17,7 @@ func TestDailySignInCalendar(t *testing.T) {
 	now := time.Unix(1800000000, 0)
 	s.Store.now = func() time.Time { return now }
 	menu := call(t, s, "/reference/V2_GetSupply", uid, 1).(Object)["login_bonus"].([]any)
-	icons := map[string]string{"GC1": "IT_HQ", "GC2": "IT_HQ", "GC6": "IT_HQ", "GC8": "IT_3HQ", "GC11": "IT_4HQ", "RP1": "IT_CO", "LCOIN": "IT_RC_S", "GC7": "IT_2HQ", "GC10": "IT_10FREE", "GC9": "IT_3SE", "GC12": "IT_4SE", "FMD1": "IT_FMD"}
+	icons := map[string]string{"VIP1": "GL_VIP1", "GC1": "IT_HQ", "GC2": "IT_HQ", "GC6": "IT_HQ", "GC8": "IT_3HQ", "GC11": "IT_4HQ", "RP1": "IT_CO", "LCOIN": "IT_RC_S", "GC7": "IT_2HQ", "GC10": "IT_10FREE", "GC9": "IT_3SE", "GC12": "IT_4SE", "FMD1": "IT_FMD"}
 	itemsByID := map[string]string{}
 	for _, item := range call(t, s, "/reference/GetItem", uid, 1).(Object)["item"].([]any) {
 		row := item.(Object)
