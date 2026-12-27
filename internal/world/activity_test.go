@@ -123,12 +123,13 @@ func TestActivityVeteranAndGuild(t *testing.T) {
 	if len(vip) != 16 {
 		t.Fatal("need an unranked row and fifteen veteran levels")
 	}
+	thresholds := []uint32{0, 20, 140, 280, 600, 1200, 1800, 2400, 3600, 5400, 7300, 10960, 14600, 21900, 29200, 36500}
 	for i, name := range []string{"Beginner", "Professional", "Expert", "Guru", "Legendary"} {
 		for rank := 1; rank <= 3; rank++ {
 			level := 3*i + rank
 			row := vip[level].(Object)
 			xp = uint32(row["min_exp"].(float64))
-			if row["title"] != fmt.Sprintf("%s %d", name, rank) || xp != uint32(level*1000) {
+			if row["title"] != fmt.Sprintf("%s %d", name, rank) || xp != thresholds[level] {
 				t.Fatal("unexpected veteran reference", row)
 			}
 			receipt := call(t, s, activityClaim, uid+level, 1, "id", "local_fuel_0").(Object)
@@ -137,7 +138,7 @@ func TestActivityVeteranAndGuild(t *testing.T) {
 			}
 		}
 	}
-	xp = 12000 // Guru 3
+	xp = 14600 // Guru 3
 	opening(t, s, uid)
 	call(t, s, "/guild/Apply", uid, 1, "guild_id", "11")
 	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, _ int64) Reply {
@@ -173,7 +174,7 @@ func TestActivityVeteranAndGuild(t *testing.T) {
 	call(t, s, "/guild/Leave", uid, 1)
 	check(1, 45+15)
 	call(t, s, "/guild/Apply", uid, 1, "guild_id", "12")
-	xp = 9999 // Just below Guru 1, application still pending.
+	xp = 7299 // Just below Guru 1, application still pending.
 	check(2, 45+10)
 	xp = 0
 	check(3, 45)
@@ -188,5 +189,15 @@ func TestActivityLegacyReceipts(t *testing.T) {
 	if c.fuelStatus(0, daySeconds+8*3600) != 2 || c.fuelStatus(1, daySeconds+12*3600) != 2 ||
 		c.fuelStatus(2, daySeconds+16*3600) != 1 || c.fuelStatus(3, daySeconds+20*3600) != 1 {
 		t.Fatal("legacy receipts did not map to the first two deliveries")
+	}
+}
+
+func TestVeteranDaysRejectInvalidSchedule(t *testing.T) {
+	var s Server
+	days := []int{1, 7, 14, 30, 60, 90, 120, 180, 270, 365, 548, 730, 1095, 1460, 1825}
+	for _, invalid := range [][]int{days[:14], append([]int{0}, days[1:]...), append([]int{7}, days[1:]...), append(days[:14:14], 1<<30)} {
+		if s.publishVeteranDays(invalid) == nil {
+			t.Fatal("accepted invalid progression", invalid)
+		}
 	}
 }

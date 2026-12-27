@@ -16,6 +16,8 @@ import (
 )
 
 type Identity struct {
+	creditVeteran func(context.Context, int64) (Object, error)
+
 	Clock       *activityClock     `json:"-"`
 	Country     string             `json:"-"`
 	AllowedNPC  []uint32           `json:"-"`

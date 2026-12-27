@@ -169,7 +169,12 @@ continue to resolve.
 Each protected gameplay request uses one PV validation call with world context. Friend data is requested only on paths that need it. No X-Fixture
 extensions or local display socket are used. The lobby uses PV VIP and
 the local free balance. The lab purchase probe and local VIP tickets are
-disabled. Platform Manda stays off. Supply rewards do not award platform VIP.
+disabled. Platform Manda stays off. Deploy PV with the daily-veteran endpoint before this world. A valid daily
+sign-in claim asks PV for 20 XP once per account per UTC day. Other worlds
+can grant their own calendar items with zero additional XP. World resets
+preserve PV XP and the last credited day. Existing balances are retained,
+with no retroactive XP. If PV is unavailable, the item claim rolls back.
+A successful PV credit survives a failed world commit and retries are safe.
 
 Player detail accepts PV-approved public players with a current save and
 leader in this world. Progress and friend-only actions still require an
@@ -244,20 +249,19 @@ receives 45 + 15 + 4 = 64 fuel. Four claims yield 256 fuel.
 | Veteran tier | First XP threshold | Extra fuel per delivery |
 | --- | ---: | ---: |
 | Unranked | 0 | 0 |
-| Beginner | 1,000 | 0 |
-| Professional | 4,000 | 5 |
-| Expert | 7,000 | 10 |
-| Guru | 10,000 | 15 |
-| Legendary | 13,000 | 20 |
+| Beginner | 20 | 0 |
+| Professional | 600 | 5 |
+| Expert | 2,400 | 10 |
+| Guru | 7,300 | 15 |
+| Legendary | 21,900 | 20 |
 
-Each named tier has three sub-ranks spaced 1,000 XP apart. The same
+Each tier has three [configured sub-ranks](../balance.md#veteran-progression). The same
 bonus applies throughout that tier. In integrated mode PV supplies
 `vip_exp`. A delivery never awards veteran XP. Only joined guild members
-qualify for the guild bonus. Total guild contributions of 1,000, 5,000,
-10,000 and 15,000 unlock +1, +2, +3 and +4 fuel respectively.
+qualify for the guild bonus. See [guild benefits](../../config/balance/guild-benefits.json) for the contribution thresholds.
 
-These thresholds and the tier progression are fixture settings. Edit
-[the reference generator](../../tools/activity-benefits.mjs) to tune them.
+Edit [Veteran days](../../config/balance/veteran-days.json) to tune XP thresholds.
+The [reference generator](../../tools/activity-benefits.mjs) defines fuel per tier.
 Regenerate the private tables with `py tools/reference.py` before upgrading
 from the two-delivery version. Deploy the new tables with the server and
 restart the client to refresh its references. Existing saves retain their

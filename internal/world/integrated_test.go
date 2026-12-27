@@ -203,3 +203,43 @@ func TestPrivateWorldCallbacks(t *testing.T) {
 		}
 	}
 }
+
+func TestIntegratedVeteranClaim(t *testing.T) {
+	s := server(t, ":memory:")
+	const claim = "/supply/LoginBonusReward"
+	var attempts int
+	pv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/internal/accounts/v1/resolve-player-context":
+			json.NewEncoder(w).Encode(Object{"valid": true, "pvid": 42, "world_context": Object{"pvid": 42, "world_id": 1, "vip_exp": 40}})
+		case "/internal/accounts/v1/daily-veteran":
+			var body Object
+			if json.NewDecoder(r.Body).Decode(&body) != nil || body["pvid"] != float64(42) || body["otp"] != "synthetic" || body["utc_day"] != "2027-01-15" || len(body) != 3 {
+				t.Error("invalid claim")
+			}
+			attempts++
+			if attempts == 1 {
+				w.WriteHeader(503)
+				return
+			}
+			json.NewEncoder(w).Encode(pair(40, 60))
+		default:
+			t.Error("unexpected PV call")
+			w.WriteHeader(404)
+		}
+	}))
+	defer pv.Close()
+	i := Integration{store: s.Store, world: 1, client: pv.Client(), origin: pv.URL}
+	s.Validate = i.Validate
+	call(t, s, claim, 42, 2001, "target_cnt", "2")
+	call(t, s, claim, 42, 6, "target_cnt", "1")
+	out := call(t, s, claim, 42, 1, "target_cnt", "1").(Object)
+	xp := out["reward"].(Object)["user"].(Object)["vip_exp"].(Object)
+	if xp["prev"] != float64(40) || xp["cur"] != float64(60) {
+		t.Fatal(xp)
+	}
+	call(t, s, claim, 42, 2001, "target_cnt", "1")
+	if attempts != 2 {
+		t.Fatal(attempts)
+	}
+}

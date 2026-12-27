@@ -2,10 +2,10 @@
 
 See [balance evidence](balance-evidence.md) for sources, confidence levels and open questions.
 
-The server embeds all five [balance files](../config/balance/) at build time.
+The server embeds all six [balance files](../config/balance/) at build time.
 To tune without rebuilding, mount that directory read-only and set
 `WORLD_BALANCE_DIR` to its path inside the container. Restart after editing.
-Supply all five files together. Startup checks the hunter route, calendar, level order,
+Supply all six files together. Startup checks the hunter route, calendar, level order,
 thresholds and minimum costs and logs a SHA-256 digest of the settings. [JSON schemas](../config/schemas/)
 support editor validation. The server builds the corresponding reference responses from
 these settings and ignores older extracted copies.
@@ -22,6 +22,21 @@ The server builds both the map and the Hunter List links from these rows.
 Changing positions preserves search IDs, costs, limits and rewards. Restart
 the client to reload both references. Check the list on a new save and
 again after clearing an area. The client filters the list by cruise progress.
+
+## Veteran progression
+
+[Veteran days](../config/balance/veteran-days.json) lists 15 cumulative
+thresholds in groups of three. Each day represents 20 XP. PV owns the balance,
+so additional XP can advance a player without changing the schedule. No
+consecutive streak is required. Higher balances remain valid above the last rank.
+
+| Tier | Days for rank 1 | Rank 2 | Rank 3 |
+| --- | ---: | ---: | ---: |
+| Beginner | 1 | 7 | 14 |
+| Professional | 30 | 60 | 90 |
+| Expert | 120 | 180 | 270 |
+| Guru | 365 | 548 | 730 |
+| Legendary | 1,095 | 1,460 | 1,825 |
 
 ## Daily Sign In Supply
 

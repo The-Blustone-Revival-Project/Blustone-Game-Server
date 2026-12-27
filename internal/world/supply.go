@@ -9,6 +9,7 @@ import (
 )
 
 const daySeconds = 86400
+const dailyVeteranXP = 20
 
 // Counters advance on an actual supply visit. Missing a day never invents a claim.
 type Calendar struct {
@@ -36,7 +37,7 @@ func (c Calendar) veteranXP() int {
 	if c.PlatformVIP != nil {
 		return int(*c.PlatformVIP)
 	}
-	return (c.CompletedLoginDays+c.Login)*20 + c.GiftXP
+	return (c.CompletedLoginDays+c.Login)*dailyVeteranXP + c.GiftXP
 }
 func (c Calendar) valid() bool {
 	if c.QuizPage < 0 || c.QuizPage > 9999 {

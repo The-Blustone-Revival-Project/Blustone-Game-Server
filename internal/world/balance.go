@@ -86,6 +86,13 @@ func (s *Server) readBalance(source fs.FS) error {
 	if err := read("hunter-search.json", &cfg.searchRoute); err != nil {
 		return err
 	}
+	var days []int
+	if err := read("veteran-days.json", &days); err != nil {
+		return err
+	}
+	if err := s.publishVeteranDays(days); err != nil {
+		return err
+	}
 	var icons map[string]string
 	if err := read("item-icons.json", &icons); err != nil {
 		return err
@@ -158,4 +165,42 @@ func (e economy) guild(p *Player) guildTier {
 		}
 	}
 	return guildTier{}
+}
+
+// Preserve the native titles, benefits and unrelated level tables. The
+// configured days describe baseline progress, not an attendance requirement.
+func (s *Server) publishVeteranDays(days []int) error {
+	if len(days) != 15 {
+		return fmt.Errorf("expected fifteen Veteran thresholds")
+	}
+	prev := 0
+	for _, day := range days {
+		if day <= prev || day > (1<<31-1)/dailyVeteranXP {
+			return fmt.Errorf("invalid Veteran threshold %d", day)
+		}
+		prev = day
+	}
+	const path = "/reference/GetLevel"
+	raw, ok := s.refs[path]
+	if !ok {
+		return nil
+	} // Balance-only tools can run without generated references.
+	var tables map[string]json.RawMessage
+	var ranks []map[string]json.RawMessage
+	if json.Unmarshal(raw, &tables) != nil || json.Unmarshal(tables["vip"], &ranks) != nil || len(ranks) != 16 {
+		return fmt.Errorf("invalid Veteran reference")
+	}
+	for index, row := range ranks {
+		if row == nil {
+			return fmt.Errorf("missing Veteran rank %d", index)
+		}
+		xp := 0
+		if index > 0 {
+			xp = days[index-1] * dailyVeteranXP
+		}
+		row["min_exp"], _ = json.Marshal(xp)
+	}
+	tables["vip"], _ = json.Marshal(ranks)
+	s.refs[path], _ = json.Marshal(tables)
+	return nil
 }

@@ -295,6 +295,8 @@ func (s *Server) handle(r *http.Request) Reply {
 		}
 	}
 	switch r.URL.Path {
+	case "/supply/LoginBonusReward":
+		ctx = context.WithValue(ctx, dailySignIn{}, true)
 	case "/world/GetIapMainIcon", "/shop/IAPAchieveReward":
 		if f.Get("market") == probeMarket {
 			mode := "status"
@@ -461,7 +463,23 @@ func (s *Server) handle(r *http.Request) Reply {
 		case "/gacha_period/GetInst", "/shop/GetGachaEventRef2", "/shop/GachaEvent", "/gacha_period/DrawGacha", "/skin/Gacha":
 			return s.campaign(p, path, f, now, &draws)
 		case "/lobby/V2_GetSupplyInst", "/supply/Refresh", "/supply/ActivityReward", "/supply/LoginBonusNewbieReward", "/supply/AttendReward", "/supply/AttendProgressReward", "/supply/LoginBonusReward", "/supply/RefreshSpecialList", "/supply/SpecialListReward":
-			return s.supply(p, path, f, now)
+			reply := s.supply(p, path, f, now)
+			// Check the calendar and inventory before crediting PV. Only a
+			// successful daily claim from an integrated world needs this call.
+			if path == "/supply/LoginBonusReward" && reply.Code == 1 && who.VIP != nil {
+				if who.creditVeteran == nil {
+					return Reply{6, nil}
+				}
+				receipt, e := who.creditVeteran(ctx, now)
+				if errors.Is(e, invalidLogin) {
+					return Reply{3, nil}
+				}
+				if e != nil {
+					return Reply{6, nil}
+				}
+				reply.Data.(Object)["reward"].(Object)["user"].(Object)["vip_exp"] = receipt
+			}
+			return reply
 		case "/shop/GachaSpecificList":
 			return ok(s.recruitPool(3))
 		case "/shop/GachaPremium":

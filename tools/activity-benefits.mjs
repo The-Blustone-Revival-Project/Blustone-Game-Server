@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Fixture balance, shared by the client and the server. The veteran thresholds
-// extend the starter table's 1,000 XP step. Rank zero is the unranked row.
+// Runtime balance can override the baseline days without regenerating references.
+import {readFileSync} from 'node:fs';
+const days = JSON.parse(readFileSync(new URL('../config/balance/veteran-days.json', import.meta.url), 'utf8'));
 const veteranTiers = [
   ['Beginner', 0],
   ['Professional', 5],
@@ -22,7 +23,7 @@ export function activityBenefits(levels) {
           title: 'Activity Supply', desc: 'Extra fuel per delivery', param: String(fuel),
         });
       }
-      vip.push({min_exp: vip.length * 1000, title: name + ' ' + rank, benefit});
+      vip.push({min_exp: days[vip.length - 1] * 20, title: name + ' ' + rank, benefit});
     }
   }
   return {

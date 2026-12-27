@@ -119,6 +119,7 @@ func (i *Integration) post(ctx context.Context, path string, in, out any) error 
 	return nil
 }
 
+type dailySignIn struct{}
 type requestedProfiles struct{}
 
 func (i *Integration) Validate(ctx context.Context, id uint32, otp string) (Identity, error) {
@@ -164,6 +165,26 @@ func (i *Integration) Validate(ctx context.Context, id uint32, otp string) (Iden
 		return Identity{}, unavailable
 	}
 	out := Identity{Clock: data.Clock, Country: data.Country, Valid: true, PVID: id, Name: who.Name, Profile: who.Profile, VIP: data.VIP, PeerVIP: data.Friends, NPCProfiles: i.npcProfiles}
+	if otp != "" && ctx.Value(dailySignIn{}) == true {
+		out.creditVeteran = func(ctx context.Context, now int64) (Object, error) {
+			// Bound the second PV call while a claim is staged in SQLite.
+			// A timeout rolls back the items. Retrying cannot double-credit XP.
+			ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+			defer cancel()
+			var receipt struct {
+				Previous *uint32 `json:"prev"`
+				Current  *uint32 `json:"cur"`
+			}
+			err := i.post(ctx, "daily-veteran", Object{"pvid": id, "otp": otp, "utc_day": time.Unix(now, 0).UTC().Format(time.DateOnly)}, &receipt)
+			if err != nil {
+				return nil, err
+			}
+			if receipt.Current == nil || receipt.Previous == nil || *receipt.Previous > *receipt.Current {
+				return nil, unavailable
+			}
+			return pair(int(*receipt.Previous), int(*receipt.Current)), nil
+		}
+	}
 	for peer := range data.Friends {
 		out.Friends = append(out.Friends, peer)
 	}
