@@ -143,7 +143,9 @@ which value was chosen. Keep private screenshots and client files outside Git.
   five-year schedule. The original XP thresholds remain unknown. A player who
   reported 1,400 sign-ins and some purchases never advanced beyond Guru 3,
   which argues against the former flat 1,000 XP steps.
-- **Confirmed assets, provisional mapping.** The previous VIP1 thumbnail
-  ICON_VE is a 14 by 17 shop glyph. GL_VIP1 is a 100 by 100 neutral Veteran
-  emblem. Its use in the reward popup needs a stock-client visual check.
-  IT_RK_VIP is an empty frame. The original reward assignment is unknown.
+- **Confirmed artwork, high confidence in the sprite mapping.** Original gameplay
+  footage shows a silver fleur-de-lis beside 20 Veteran XP on the same receipt
+  as 3,000 rupees. The artwork matches GL_VIP1, the 100 by 100 emblem configured
+  for VIP1. The footage does not reveal the original sprite ID. ICON_VE is a
+  14 by 17 shop glyph and IT_RK_VIP is an empty frame. After deployment, check
+  the emblem's size and alignment in the stock client's reward popup.
