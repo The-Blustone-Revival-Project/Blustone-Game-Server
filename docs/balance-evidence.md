@@ -40,7 +40,7 @@ contains the original server's item IDs.
 | 4, 18 and 11, 25 | 50 basic and 20 advanced toolboxes respectively | Quantities confirmed. Strong inference for item mapping. |
 | 5, 19 and 6 | 8 helium capsules and 6 invitations respectively | Quantities confirmed. Strong inference for item mapping. |
 | 12, 26 | 3 Metron crystals | Quantity confirmed. Strong inference for item mapping. |
-| 13, 20, 27 | 3 burning, frozen and sparkling hearts respectively | Quantities confirmed. Strong inference for color mapping. |
+| 13, 20, 27 | 3 burning, frozen and sparkling hearts respectively | Quantities confirmed. The labeled Secret Shop screenshot confirms the heart colors. |
 | 7 | 2 two-star recruitment tickets (GC7) | Quantity confirmed. Strong inference from green scroll. |
 | 14 | 1 ten-plus-one coupon (GC10) | Quantity confirmed. Strong inference from bundled scrolls. |
 | 21, 28 | 1 three-star selection (GC9), 1 four-star selection (GC12) | Quantities confirmed. Strong inference from blue and pink selection art. |
@@ -361,3 +361,20 @@ pays 900 rupees and 1,745 Mirage Fragments with no gem or other items.
 The earlier dispatch image also matches UI_ITEM sprites 205 and 206,
 identified in the local catalog as Burning Flamestone (27) and Scorching
 Flamestone (11). These are visual matches, not verified drop rates.
+
+## Secret Shop hearts
+
+**Confirmed from the player’s screenshot.** Three separate offers each
+cost 799 units of the same pink, gold-framed currency for one heart.
+
+| Heart | Icon | Quantity | Price |
+| --- | --- | ---: | ---: |
+| Burning Heart | Red | 1 | 799 |
+| Frozen Heart | Cyan | 1 | 799 |
+| Sparkling Heart | Yellow | 1 | 799 |
+
+**Strong inference.** The price icon matches the IT_RC sprite family.
+The recovered HUNTER_SHOP and HUNTER_SALE layouts use IT_RC_S and the
+[client currency trace](https://github.com/The-Blustone-Revival-Project/Blustone-Server/blob/main/docs/episode-reward-item-join-boundary-2026-10-23.md)
+links that counter to LCOIN (Chu-Coin). The screenshot does not name the
+currency or establish refresh times, purchase limits or stock rotation.
