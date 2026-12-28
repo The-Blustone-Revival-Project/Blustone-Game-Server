@@ -139,10 +139,27 @@ func TestAbyssCustomEntries(t *testing.T) {
 	}
 	play := func() {
 		log := int(start(1)["abyss"].(Object)["log_id"].(float64))
-		call(t, s, "/abyss/Complete", id, 1, "abyss_id", cavern, "stage_id", "a_01_01", "log_id", strconv.Itoa(log), "play_info", `{"clear":0}`)
+		call(t, s, "/abyss/Complete", id, 1, "abyss_id", cavern, "stage_id", "a_01_01", "log_id", strconv.Itoa(log), "play_info", `{"clear":1}`)
+	}
+	lose := func(remaining, purchased float64) {
+		t.Helper()
+		log := int(start(1)["abyss"].(Object)["log_id"].(float64))
+		finish := func() Object {
+			return call(t, s, "/abyss/Complete", id, 1, "abyss_id", cavern, "stage_id", "a_01_01", "log_id", strconv.Itoa(log), "play_info", `{"clear":false}`).(Object)
+		}
+		out := finish()
+		if !reflect.DeepEqual(out, finish()) || len(out["item"].([]any)) != 0 {
+			t.Fatal("loss replay or payout", out)
+		}
+		live := call(t, s, "/lobby/GetAbyss", id, 1).(Object)["list"].([]any)[0].(Object)
+		if live["remain_try_cnt"] != remaining || live["reset_cnt_gold"] != purchased || !reflect.DeepEqual(live, out["abyss"]) {
+			t.Fatal("incorrect refund", out["abyss"], live)
+		}
+		reset(2001)
 	}
 	start(2001)
 	now += 2 * daySeconds
+	lose(2, 0)
 	play()
 	reset(2001)
 	play()
@@ -155,6 +172,7 @@ func TestAbyssCustomEntries(t *testing.T) {
 			t.Fatal(result)
 		}
 		reset(2001)
+		lose(1, float64(n))
 		play()
 	}
 	reset(2001)

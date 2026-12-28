@@ -148,6 +148,9 @@ does not require regenerating local map data.
 | entry_price_rupees | Positive whole Rupees per extra attempt, up to 2,147,483,647. Default 500. |
 
 A player can purchase one entry when out of attempts and outside a battle.
+A defeat returns the entry for another try that day, including a purchased
+entry. Fuel stays spent. A purchase still counts toward the daily limit.
+Unused entries expire at midnight UTC, even if a battle finishes later.
 The server tracks each Abyss separately. Midday edits preserve free attempts
 spent and purchased entries already granted. A battle in progress keeps its
 reservation. Closed maps stay visible in the selector.

@@ -200,7 +200,7 @@ func TestAbyssCrossMapAndMidnight(t *testing.T) {
 	finish("Z900", "a_02_01", 2001)
 	finish("Z900", "a_01_01", 2001)
 	result := finish("Z901", "a_02_01", 1)
-	if len(result["item"].([]any)) != 0 || !reflect.DeepEqual(result, finish("Z901", "a_02_01", 1)) {
+	if result["abyss"].(Object)["remain_try_cnt"] != 1.0 || len(result["item"].([]any)) != 0 || !reflect.DeepEqual(result, finish("Z901", "a_02_01", 1)) {
 		t.Fatal("loss awarded items or lost receipt")
 	}
 	start("Z901", "a_02_01", 2001)

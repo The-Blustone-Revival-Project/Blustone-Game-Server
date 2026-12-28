@@ -211,6 +211,16 @@ func (s *Server) excavate(p *Player, path string, f url.Values, now int64, who I
 		}
 		b := x.Active
 		x.Active = nil
+		// Return the reserved entry only on the first settled defeat. The
+		// purchase count and fuel charge stand. Old saves infer free usage
+		// from Remaining, so restore that counter before rolling the day.
+		if win == 0 {
+			a.Remaining++
+			if a.Reset == 0 && a.FreeSpent != nil && *a.FreeSpent > 0 {
+				(*a.FreeSpent)--
+			}
+			a.roll(day, m.free)
+		}
 		items := []Object{}
 		cards := Object{}
 		gold := 0

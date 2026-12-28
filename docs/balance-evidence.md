@@ -156,5 +156,6 @@ which value was chosen. Keep private screenshots and client files outside Git.
 | --- | --- | --- |
 | Weekly rotation | Moderate inference | The original gameplay recording around 03:03–03:12 informed the selector and weekday labels. Mapping the first weekday to Sunday and using UTC are working assumptions. |
 | One free entry and zero purchases per open map per day | Operator choice | Requested defaults for this server. |
+| Returning an entry on defeat | Operator choice | Matches a player’s recollection of the original service. Applies to free and purchased entries. Fuel remains spent. |
 | 500 Rupees per extra entry | Unconfirmed | Retains the earlier test refill price. The server now grants one entry per purchase. The original price and whether it escalated are unknown. |
 | Multiple purchase prices | Unconfirmed | One numbered price row per permitted purchase. Covered by server tests. Verify in the stock client before enabling paid entries. |
