@@ -429,3 +429,7 @@ and My Trace. The different inventory quantities all show the same price.
 The local GetItem reference lists 10 rupees for the eight named hunters
 and 0 for Captain Traces. Verify the My Trace mapping before changing that
 special case. The screenshot gives no prices for higher rarities.
+
+## Historical dates
+
+- **September 27, 2020** — Blustone’s third anniversary, as recalled by a player.
