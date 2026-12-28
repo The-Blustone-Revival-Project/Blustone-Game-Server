@@ -1,0 +1,180 @@
+[
+  {
+    "random_count": 12,
+    "shop": "local_market_rupee",
+    "refresh_hours": 8,
+    "first_hour_utc": 0,
+    "offers": [
+      {
+        "item": "GC2",
+        "quantity": 1,
+        "price": 20000
+      },
+      {
+        "item": "local_evaluation_request",
+        "quantity": 3,
+        "price": 6000,
+        "disabled": true
+      },
+      {
+        "item": "local_ap",
+        "quantity": 60,
+        "price": 5000
+      },
+      {
+        "item": "local_bp",
+        "quantity": 2,
+        "price": 5000
+      },
+      {
+        "item": "local_metron_fragment",
+        "quantity": 10,
+        "price": 3000
+      },
+      {
+        "item": "local_skill_metal_low",
+        "quantity": 5,
+        "price": 1000
+      },
+      {
+        "item": "local_skill_shell_mid",
+        "quantity": 5,
+        "price": 5000
+      },
+      {
+        "item": "local_skill_flamestone_mid",
+        "quantity": 5,
+        "price": 5000
+      },
+      {
+        "item": "local_skill_herb_low",
+        "quantity": 5,
+        "price": 1000
+      },
+      {
+        "item": "GC7",
+        "quantity": 1,
+        "price": 60000
+      },
+      {
+        "item": "local_skill_shell_low",
+        "quantity": 10,
+        "price": 1000,
+        "daily": 2,
+        "shared": 0
+      },
+      {
+        "item": "local_skill_flamestone_low",
+        "quantity": 10,
+        "price": 1000,
+        "daily": 2,
+        "shared": 0
+      },
+      {
+        "item": "AIRSHIP_TICKET",
+        "quantity": 6,
+        "price": 10000,
+        "daily": 2,
+        "shared": 2
+      },
+      {
+        "item": "STP1",
+        "quantity": 5,
+        "price": 5000,
+        "daily": 2,
+        "shared": 2
+      },
+      {
+        "item": "901",
+        "quantity": 1,
+        "price": 9000,
+        "daily": 2,
+        "shared": 2
+      },
+      {
+        "item": "local_my_trace",
+        "quantity": 3,
+        "price": 1500,
+        "daily": 2,
+        "shared": 0
+      }
+    ]
+  },
+  {
+    "shop": "local_market_mirage",
+    "refresh_hours": 24,
+    "first_hour_utc": 0,
+    "offers": [
+      {
+        "item": "local_library_trace_046",
+        "quantity": 3,
+        "price": 300
+      },
+      {
+        "item": "local_library_trace_028",
+        "quantity": 3,
+        "price": 150,
+        "alternate": {
+          "item": "local_library_trace_003",
+          "quantity": 3,
+          "price": 150
+        }
+      },
+      {
+        "item": "local_library_trace_037",
+        "quantity": 3,
+        "price": 150,
+        "alternate": {
+          "item": "local_library_trace_048",
+          "quantity": 3,
+          "price": 150
+        }
+      },
+      {
+        "item": "GC7",
+        "quantity": 1,
+        "price": 3000
+      },
+      {
+        "item": "local_metron_crystal",
+        "quantity": 1,
+        "price": 500
+      },
+      {
+        "item": "local_skill_metal_high",
+        "quantity": 10,
+        "price": 500
+      },
+      {
+        "item": "local_skill_shell_high",
+        "quantity": 10,
+        "price": 500
+      },
+      {
+        "item": "local_skill_flamestone_high",
+        "quantity": 10,
+        "price": 500
+      },
+      {
+        "item": "local_skill_herb_high",
+        "quantity": 10,
+        "price": 500
+      },
+      {
+        "item": "local_toolbox_basic",
+        "quantity": 30,
+        "price": 300
+      },
+      {
+        "item": "local_toolbox_advanced",
+        "quantity": 5,
+        "price": 500
+      },
+      {
+        "item": "local_element_lightning_material",
+        "quantity": 2,
+        "price": 500
+      }
+    ]
+  }
+]

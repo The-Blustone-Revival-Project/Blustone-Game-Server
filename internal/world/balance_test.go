@@ -76,9 +76,12 @@ func TestGuildPricing(t *testing.T) {
 	e := testEconomy(t)
 	var p Player
 	p.Guild.Joined = 11
-	for _, tc := range []struct{ points, price, seconds int }{{15000, 1000, 150}, {3120000, 975, 145}, {15620000, 970, 145}} {
+	for _, tc := range []struct{ points, price, seconds int }{{15000, 1000, 150}, {3120000, 975, 145}, {15620000, 970, 145}, {135620000, 970, 145}} {
 		p.Guild.Contribution = tc.points - captainContribution
 		g := e.guild(&p)
+		if tc.points == 135620000 && *g.Level != 8 {
+			t.Fatal("missing guild level 8")
+		}
 		if g.Gem.cost(1000) != tc.price || g.Dispatch.cost(runSeconds) != tc.seconds {
 			t.Fatal(tc, g)
 		}

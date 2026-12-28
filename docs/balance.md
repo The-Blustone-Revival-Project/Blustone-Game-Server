@@ -10,6 +10,26 @@ thresholds and minimum costs and logs a SHA-256 digest of the settings. [JSON sc
 support editor validation. The server builds the corresponding reference responses from
 these settings and ignores older extracted copies.
 
+## Market schedules
+
+[Market settings](../config/balance/markets.json) control the Rupee and Mirage
+shops. All players share refresh deadlines. Set `refresh_hours` to a divisor
+of 24 and `first_hour_utc` to the first refresh hour of the day, starting
+at zero and below the interval. Changes apply on restart. Include this file
+in any mounted balance directory.
+
+- Rupee refreshes at 00:00, 08:00 and 16:00 UTC. Each player draws
+  `random_count` distinct offers with equal probability. Reopening the shop
+  or restarting with unchanged settings preserves the draw. A paid reset
+  draws again without moving the next deadline. Draws can overlap.
+- Mirage refreshes at 00:00 UTC. Without a random count, all enabled rows
+  appear in order. An optional `alternate` bundle replaces its row every
+  other refresh. Avoid alternates in a random pool.
+- Each price buys the entire quantity once per issuance. Optional `daily`
+  and `shared` caps further limit purchases per UTC day within the shop and
+  across participating shops. Fuel and invitations also share refill limits.
+  Disabled bundles are excluded from both display and purchase.
+
 ## Searching Hunter
 
 [Hunter search](../config/balance/hunter-search.json) lists 30 map positions
@@ -92,10 +112,12 @@ levels. The following values are provisional except where noted.
 | 4 | 3,120,000 | 2.5% | 3% | 3% | 4 |
 | 5 | 15,620,000 | 3% | 4% | 3% | 4 |
 | 6 | 35,620,000 | 3% | 4% | 3% | 4 |
+| 7 | 75,620,000 | 3% | 4% | 3% | 4 |
+| 8 | 135,620,000 | 3% | 4% | 3% | 4 |
 
 Screenshots establish the entry thresholds for levels 1, 3, 5 and 6 and
 show the benefits at levels 4 and 5. We interpret these benefits as totals.
-Level 6 holds the last observed benefits. Contribution earning and reward
+Levels 6 through 8 repeat the last observed benefits. Contribution earning and reward
 milestones are separate from this table.
 
 Apply the discount before truncating each polishing attempt, ordinary

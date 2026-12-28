@@ -82,10 +82,12 @@ advancement and 10,000,000 for rewards.
 | 4 | 3,120,000 | Moderate inference | Assumes a 2,500,000 step followed by 12,500,000. Level 4 is visible at 9,994,250. |
 | 5 | 15,620,000 | Confirmed | Legends level 4, 9,994,250 / 15,620,000. |
 | 6 | 35,620,000 | Confirmed | Legends level 5, 32,319,276 / 35,620,000. |
+| 7 | 75,620,000 | Weak inference | A provisional 40 million step followed by 60 million. The level 7 screenshot only bounds this threshold from above at about 100 million. |
+| 8 | 135,620,000 | Strong inference | Partially obscured Canadian guild level 7 denominator. The visible digits and earlier 620,000 suffix agree. |
 
-The two estimates assume successive increments grow fivefold through
+The level 2 and 4 estimates assume successive increments grow fivefold through
 level 5. The observed step into level 6 is 20,000,000, so this pattern
-already breaks there. Level 6 is the end of our table. The original
+already breaks there. Level 8 is the end of our table. The original
 maximum remains unknown. Level 1 and 3 information screens would directly
 resolve both estimates.
 
@@ -104,6 +106,7 @@ and gem discounts are independently configurable and currently equal.
 | 4 | 2.5% | 2.5% | 3% | 3% | 4 | Confirmed | Guild Level Up screen for level 4. |
 | 5 | 3% | 3% | 4% | 3% | 4 | Confirmed | Guild Level Up screen for level 5. |
 | 6 | 3% | 3% | 4% | 3% | 4 | Unconfirmed | Repeats level 5 until a level 6 benefit screen is available. |
+| 7–8 | 3% | 3% | 4% | 3% | 4 | Unconfirmed | Hold level 5 benefits pending more evidence. |
 
 **Strong inference** — each row shows the total benefit in effect.
 The level 4 and 5 screens both show four fuel and 3% dispatch reduction.
@@ -183,3 +186,59 @@ server checks, including both modes that read the Abyss key.
 | Returning an entry on defeat | Operator choice | Matches a player’s recollection of the original service. Applies to free and purchased entries independently of fuel reimbursement. |
 | 500 Rupees per extra entry | Unconfirmed | Retains the earlier test refill price. The server now grants one entry per purchase. The original price and whether it escalated are unknown. |
 | Multiple purchase prices | Unconfirmed | One numbered price row per permitted purchase. Covered by server tests. Verify in the stock client before enabling paid entries. |
+
+## Rupee and Mirage shops
+
+The original player's [Rupee footage](https://www.youtube.com/watch?v=N-xEYKR6GUg&t=48s)
+and [Mirage footage](https://www.youtube.com/watch?v=N-xEYKR6GUg&t=55s)
+show these bundles. Prices are per bundle. A second source is the community
+[market evidence table](https://github.com/The-Blustone-Revival-Project/Blustone-Server/blob/main/docs/market-price-evidence-2026-11-23.md)
+for 2018-08-19 and 2019-04-03.
+
+| Shop | Observed quantity and item | Price |
+| --- | --- | ---: |
+| Rupee | 1 Elite Request | 20,000 |
+| Rupee | 1 Special Request (second source) | 60,000 |
+| Rupee | 3 Evaluation Requests | 6,000 |
+| Rupee | 60 fuel or 2 Challenge Invitations | 5,000 each bundle |
+| Rupee | 10 Metron Fragments | 3,000 |
+| Rupee | 5 Rusty Metal Pieces or 5 Withered Herbs | 1,000 each bundle |
+| Rupee | 5 Unscathed Shells or 5 Burning Flamestones | 5,000 each bundle |
+| Mirage | 3 Harley traces | 300 |
+| Mirage | 3 Octavia or Natalia traces, also Nene or Dumble in the second source | 150 each bundle |
+| Mirage | 1 Special Request | 3,000 |
+| Mirage | 1 Metron Crystal | 500 |
+| Mirage | 10 Unusual Metal Pieces, Invincible Shells, Scorching Flamestones or Fruit-Bearing Herbs | 500 each bundle |
+| Mirage | 30 Toolboxes | 300 |
+| Mirage | 5 Advanced Toolboxes or 2 Lightning Boxes | 500 each bundle |
+| Mirage | 1 Shiny Critical Jewel and 1 Radiant Element Jewel in separate slots | Cropped, both omitted |
+
+- **Confirmed by player recollection.** Rupee stock was random and refreshed
+  every eight hours. Mirage refreshed daily. The footage shows countdowns
+  consistent with those intervals.
+- **Operator choices.** Midnight UTC alignment, 12 equal-weight Rupee draws
+  per player without replacement, the six retained extra Rupee offers and
+  alternating Mirage trace pairs are provisional. Historical stock size,
+  probabilities, slot restrictions and per-player variation remain unknown.
+- **Provisional substitutions.** GC2 and GC7 give usable regular and two-star
+  recruitment tickets for Elite and Special respectively. The old scrolls
+  do not prove these IDs or odds. Evaluation Request has no redemption flow,
+  so its historical bundle stays disabled.
+
+## Pending reward and inventory evidence
+
+- Two contribution reward receipts show individual milestones worth 60 fuel,
+  5,000 rupees and one ticket, or 120 fuel, 10,000 rupees and two tickets.
+  Their order and ticket ID remain unknown. The four stars suggest 750,000,
+  2,250,000, 5,000,000 and 10,000,000. Only the second lacks a matching
+  observed denominator. The reported repeating ten-million cycle fits
+  32,319,276 lifetime with 2,319,276 progress and about 100,331,034 with
+  331,034 progress. These are separate from guild advancement. The current
+  individual donation simulation does not implement shared guild milestones.
+- Mandarin was the highest Fight Club tier according to the player. A rank 1
+  results screen shows 2,500 Fight Chips and 800 Manda. Keep this separate
+  from the simulated standings. The numeric tier mapping, other brackets and
+  purchase status of historical Manda remain unverified.
+- The 104/153 screen counts hunter instances. The player recalls the plus
+  button and the client reads a type 9 expansion item and a purchase limit.
+  Starting capacity, increment, maximum, currency and prices remain unknown.

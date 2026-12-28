@@ -61,5 +61,23 @@
     "gem_polishing_discount_percent": 3,
     "training_discount_percent": 4,
     "dispatch_time_reduction_percent": 3
+  },
+  {
+    "level": 7,
+    "minimum_contribution": 75620000,
+    "activity_supply_bonus": 4,
+    "equipment_upgrade_discount_percent": 3,
+    "gem_polishing_discount_percent": 3,
+    "training_discount_percent": 4,
+    "dispatch_time_reduction_percent": 3
+  },
+  {
+    "level": 8,
+    "minimum_contribution": 135620000,
+    "activity_supply_bonus": 4,
+    "equipment_upgrade_discount_percent": 3,
+    "gem_polishing_discount_percent": 3,
+    "training_discount_percent": 4,
+    "dispatch_time_reduction_percent": 3
   }
 ]

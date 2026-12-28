@@ -2,16 +2,18 @@
 package world
 
 import (
+	"math/rand/v2"
 	"net/url"
 	"slices"
 	"time"
 )
 
 type shelf struct {
-	ID, Currency string
-	Interval     int64
-	Reset        int
-	Pages        [2][]marketOffer
+	ID, Currency     string
+	RandomCount      int `json:"-"`
+	Interval, Offset int64
+	Reset            int
+	Pages            [2][]marketOffer
 }
 type marketOffer struct {
 	Serial, Price, Qty                   int
@@ -70,8 +72,8 @@ func (shop shelf) window(m MarketState, now int64) window {
 		w.used = 1
 	}
 	if shop.Interval > 0 {
-		w.slot = now / shop.Interval
-		w.deadline = (w.slot + 1) * shop.Interval
+		w.slot = (now - shop.Offset) / shop.Interval
+		w.deadline = (w.slot+1)*shop.Interval + shop.Offset
 		w.issue = w.slot * 2
 		w.page = int(w.slot % 2)
 		if m.ResetShop == shop.ID && m.ResetSlot == w.slot {
@@ -99,10 +101,23 @@ func (shop shelf) quote(p *Player, w window, r marketOffer) (int, bool) {
 	return serial, sold || serial > 2147483647
 }
 
+// Rebuild the same sample for listing and purchasing, even across restarts.
+// A paid reset changes issue without changing the next scheduled refresh.
+func (shop shelf) offers(p *Player, w window) []marketOffer {
+	pool := shop.Pages[w.page]
+	if shop.RandomCount == 0 {
+		return pool
+	}
+	rows := slices.Clone(pool)
+	rng := rand.New(rand.NewPCG(uint64(p.PVID), uint64(w.issue)))
+	rng.Shuffle(len(rows), func(i, j int) { rows[i], rows[j] = rows[j], rows[i] })
+	return rows[:shop.RandomCount]
+}
+
 func (shop shelf) view(p *Player, now int64) Object {
 	w := shop.window(p.Market, now)
 	rows := []Object{}
-	for _, r := range shop.Pages[w.page] {
+	for _, r := range shop.offers(p, w) {
 		serial, sold := shop.quote(p, w, r)
 		rows = append(rows, Object{"serial": serial, "item_id": r.Item, "price": r.Price, "qty": r.Qty, "sold_out": sold, "product_type": r.Product, "res_id": ""})
 	}
@@ -148,7 +163,7 @@ func (s *Server) market(p *Player, path string, f url.Values, now int64) Reply {
 	if !valid || f.Get("cnt") != "1" {
 		return reject("invalid purchase")
 	}
-	for _, r := range shop.Pages[w.page] {
+	for _, r := range shop.offers(p, w) {
 		id, sold := shop.quote(p, w, r)
 		if !sold && serial == id && r.Item == f.Get("item_id") && price == r.Price {
 			return shop.purchase(p, w, r, id, now)

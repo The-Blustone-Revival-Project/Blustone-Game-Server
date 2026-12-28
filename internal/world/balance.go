@@ -125,6 +125,13 @@ func (s *Server) readBalance(source fs.FS) error {
 	if err := s.applyItemIcons(icons); err != nil {
 		return err
 	}
+	var markets []marketSchedule
+	if err := read("markets.json", &markets); err != nil {
+		return err
+	}
+	if err := s.configureMarkets(markets); err != nil {
+		return err
+	}
 	if err := cfg.calendar.validate(); err != nil {
 		return err
 	}

@@ -2,9 +2,13 @@
 package world
 
 import (
+	"blustone-game-server/config/balance"
 	"context"
+	"encoding/json"
 	"fmt"
+	"net/url"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 )
@@ -12,6 +16,8 @@ import (
 func TestMarket(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "market.db")
 	s := server(t, db)
+	// Exercise every purchase path without depending on a particular sample.
+	s.stock[0].RandomCount = 0
 	const uid = 42
 	start := time.Date(2026, 12, 23, 1, 0, 0, 0, time.UTC)
 	at := func(hours int) { s.Store.now = func() time.Time { return start.Add(time.Duration(hours) * time.Hour) } }
@@ -46,17 +52,44 @@ func TestMarket(t *testing.T) {
 	}
 	if _, err := s.Store.apply(context.Background(), uid, func(p *Player, _ int64) Reply {
 		p.Gold, p.Free = 30000, 100
+		p.grantStack("EM02", 600)
 		p.grantStack("LCOIN", 16)
 		return ok(nil)
 	}); err != nil {
 		t.Fatal(err)
 	}
+	mirage := refresh("mirage")
+	refs := call(t, s, "/reference/GetShop", uid, 1).(Object)["list"].([]any)
+	for _, v := range refs {
+		r := v.(Object)
+		switch r["id"] {
+		case "local_market_rupee":
+			if r["refresh_interval"] != float64(8*3600) {
+				t.Fatal(r)
+			}
+		case "local_market_mirage":
+			if r["refresh_interval"] != float64(daySeconds) {
+				t.Fatal(r)
+			}
+		}
+	}
+	if len(mirage["item_list"].([]any)) != 12 || mirage["refresh_datetime"] != float64(start.Add(23*time.Hour).Unix()) {
+		t.Fatal("Mirage schedule", mirage)
+	}
+
+	trace := offerFor("mirage", "local_library_trace_046")
+	result := buy("mirage", trace, 1)
+	if result["consume_result"].(Object)["item"].([]any)[0].(Object)["qty"] != float64(300) ||
+		result["add_result"].(Object)["item"].([]any)[0].(Object)["added"] != float64(3) {
+		t.Fatal(result)
+	}
+	buy("mirage", trace, 2001)
 	fake := offerFor("rupee", metal)
 	fake["price"] = 1
 	buy("rupee", fake, 2001)
 	buy("rupee", Object{"item_id": "unknown", "price": 1000, "serial": before["serial"]}, 2001)
 	receipt := buy("rupee", before, 1)
-	if receipt["user"].(Object)["gold"].(Object)["cur"] != float64(29000) || receipt["add_result"].(Object)["item"].([]any)[0].(Object)["added"] != float64(10) {
+	if receipt["user"].(Object)["gold"].(Object)["cur"] != float64(29000) || receipt["add_result"].(Object)["item"].([]any)[0].(Object)["added"] != float64(5) {
 		t.Fatal(receipt)
 	}
 	buy("rupee", before, 2001)
@@ -64,13 +97,16 @@ func TestMarket(t *testing.T) {
 		t.Fatal(err)
 	}
 	s = server(t, db)
+	s.stock[0].RandomCount = 0
 	at(0)
 	if offerFor("rupee", metal)["sold_out"] != true {
 		t.Fatal("reopened sold lot")
 	}
 	other := call(t, s, "/lobby/GetShopInst", uid+1, 1).(Object)["list"].([]any)
-	if other[0].(Object)["item_list"].([]any)[1].(Object)["sold_out"] != false {
-		t.Fatal("shared inventory")
+	for _, v := range other[0].(Object)["item_list"].([]any) {
+		if v.(Object)["sold_out"] != false {
+			t.Fatal("shared inventory")
+		}
 	}
 	deadline := refresh("rupee")["refresh_datetime"]
 	reset("rupee", "1", 2001)
@@ -102,12 +138,20 @@ func TestMarket(t *testing.T) {
 		t.Fatal("weekly cap")
 	}
 	stale := offerFor("rupee", "local_skill_shell_low")
-	at(12)
+	if deadline != float64(start.Add(7*time.Hour).Unix()) {
+		t.Fatal(deadline)
+	}
+	at(7)
+	if offerFor("mirage", "local_library_trace_046")["sold_out"] != true {
+		t.Fatal("early Mirage refresh")
+	}
 	buy("rupee", stale, 2001)
-	if offerFor("rupee", metal)["sold_out"] != true {
-		t.Fatal("reset evaded day limit")
+	if offerFor("rupee", metal)["sold_out"] != false {
+		t.Fatal("new rotation did not restock metal")
 	}
 	at(24)
+	buy("mirage", trace, 2001)
+	buy("mirage", offerFor("mirage", "local_library_trace_046"), 1)
 	if offerFor("rupee", metal)["sold_out"] != false || offerFor("manda", crystal)["sold_out"] != true {
 		t.Fatal("daily rollover")
 	}
@@ -117,5 +161,85 @@ func TestMarket(t *testing.T) {
 	at(24 * 5)
 	if offerFor("manda", crystal)["sold_out"] != false {
 		t.Fatal("week rollover")
+	}
+}
+
+func TestMarketRandomStock(t *testing.T) {
+	s := server(t, ":memory:")
+	shop := s.stock[0]
+	p := &Player{PVID: 23, Gold: 100000, Stars: map[string]int{}, NextID: 1}
+	for i := 1; i <= 21; i++ {
+		p.Stars[stageID(i)] = 3
+	}
+	const now = 1800000000
+	w := shop.window(p.Market, now)
+	rows := shop.offers(p, w)
+	if len(rows) != 12 || !slices.Equal(rows, shop.offers(p, shop.window(p.Market, w.deadline-1))) {
+		t.Fatal("unstable Rupee stock")
+	}
+	seen := map[string]bool{}
+	for _, r := range rows {
+		if seen[r.Item] || r.Item == "local_evaluation_request" {
+			t.Fatal(r)
+		}
+		seen[r.Item] = true
+	}
+	next := shop.window(p.Market, w.deadline)
+	reset := shop.window(MarketState{ResetShop: shop.ID, ResetSlot: w.slot, ResetDay: w.day}, now)
+	if slices.Equal(rows, shop.offers(p, next)) || slices.Equal(rows, shop.offers(p, reset)) || reset.deadline != w.deadline {
+		t.Fatal("stock did not reroll")
+	}
+	// A valid price and serial from the configured pool are insufficient if
+	// this particular player did not draw the offer.
+	for _, r := range shop.Pages[w.page] {
+		if seen[r.Item] && r.Item != rows[0].Item {
+			continue
+		}
+		serial, _ := shop.quote(p, w, r)
+		f := url.Values{"shop_id": {shop.ID}, "item_id": {r.Item}, "price": {fmt.Sprint(r.Price)}, "cnt": {"1"}, "serial": {fmt.Sprint(serial)}}
+		before := p.Gold
+		if seen[r.Item] {
+			if s.market(p, "/shop/BuyItem", f, now).Code != 1 || p.Gold != before-r.Price {
+				t.Fatal("listed purchase", r)
+			}
+			if s.market(p, "/shop/BuyItem", f, now).Code == 1 {
+				t.Fatal("duplicate purchase")
+			}
+		} else if s.market(p, "/shop/BuyItem", f, now).Code == 1 || p.Gold != before {
+			t.Fatal("unlisted purchase")
+		}
+	}
+}
+
+func TestMarketScheduleValidation(t *testing.T) {
+	var settings []marketSchedule
+	raw, err := balance.Defaults.ReadFile("markets.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, change := range []func(*marketSchedule){
+		func(m *marketSchedule) { m.Hours = 0 },
+		func(m *marketSchedule) { m.First = m.Hours },
+		func(m *marketSchedule) { m.RandomCount = 99 },
+		func(m *marketSchedule) { m.Offers[1].Disabled = false },
+		func(m *marketSchedule) { m.Offers[2].Quantity = 1 },
+		func(m *marketSchedule) { m.Offers[3] = m.Offers[2] },
+		func(m *marketSchedule) { m.Offers[0].Price = 0 },
+	} {
+		settings = nil
+		if err = json.Unmarshal(raw, &settings); err != nil {
+			t.Fatal(err)
+		}
+		change(&settings[0])
+		if (&Server{}).configureMarkets(settings) == nil {
+			t.Fatal("invalid schedule accepted")
+		}
+	}
+	shop := shelf{Interval: 28800, Offset: 3600}
+	if w := shop.window(MarketState{}, 9*3600-1); w.deadline != 9*3600 {
+		t.Fatal(w)
+	}
+	if w := shop.window(MarketState{}, 9*3600); w.deadline != 17*3600 {
+		t.Fatal(w)
 	}
 }
