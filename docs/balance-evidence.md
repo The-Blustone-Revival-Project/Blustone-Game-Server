@@ -284,3 +284,21 @@ supports the quantity and rupee price observed separately in the market.
 Subsequent prices, event modifiers and the split between base allowance and
 veteran bonus remain unknown. These are direct refill observations, separate
 from passive regeneration and rotating market stock.
+
+## Ornithopter fuel purchases
+
+**Confirmed from the Guru 2 screenshot.** The shop shows 13/17 daily
+purchases remaining, 1,786/148 fuel held and 60 fuel offered for 5,000
+rupees, one fuel coupon or five Manda. The UI mentions a possible bonus.
+Its probability and amount are unknown.
+
+**Strong inference.** Four purchases have been used and the fifth offer
+still shows those prices. The payment history is unknown. A flat price is
+plausible, but this does not confirm the first four prices, per-payment
+escalation rules or later offers. The 17 is the combined allowance, with
+the split between the base limit and veteran benefit unconfirmed.
+
+**Implementation gap.** Direct refills currently grant 60 for 100 rupees,
+one coupon or five Manda, with a shared limit of three fuel purchases.
+The catalog and server checks must change together. Fight Club invitations
+share the price constants and fishing bait shares the limit constant.
