@@ -425,7 +425,7 @@ func (s *Server) handle(r *http.Request) Reply {
 			return s.ruins.handle(p, path, f, now, s.strength)
 		}
 		if strings.HasPrefix(path, "/arena/") {
-			return p.arena(who.Name, path, f, now)
+			return p.arena(who.Name, path, f, now, s.strength)
 		}
 		if p.Guild.Joined > 0 {
 			if !s.advanceBlitz(p, now) {

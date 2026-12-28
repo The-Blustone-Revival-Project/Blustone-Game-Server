@@ -13,6 +13,7 @@ import (
 // A guest and two private NPCs make up the local league. No PV user lookup
 // may grant access to another guest's party, comments or battle history.
 type Club struct {
+	ActiveTeam                  *clubTeam `json:"active_team,omitempty"`
 	Season                      int64
 	Attack, Defense             [5]int
 	Honor, Wins, Losses, Rating int
@@ -146,6 +147,7 @@ func (p *Player) rollSeason(now int64, name string) bool {
 				c.Pending = &Standing{c.Season, c.rank(), c.Rating, c.league()}
 			}
 		}
+		c.ActiveTeam = nil
 		c.Active, c.Last, c.Next, c.Rating, c.Wins, c.Losses = 0, nil, 0, 0, 0, 0
 	}
 	c.Season = n
@@ -180,7 +182,7 @@ func (c *Club) comment(raw string) bool {
 	*c = next
 	return true
 }
-func (p *Player) arena(name, path string, f url.Values, now int64) Reply {
+func (p *Player) arena(name, path string, f url.Values, now int64, stats hunterStats) Reply {
 	c := &p.Club
 	if path == "/arena/Enter" {
 		if !p.done(0, 5) || !p.rollSeason(now, name) {
@@ -229,7 +231,7 @@ func (p *Player) arena(name, path string, f url.Values, now int64) Reply {
 		out["arena"] = Object{"rival_list": []Object{p.defender(c.Next, name)}, "rival_pvid": p.guildLeader(guilds[c.Next])}
 		return ok(out)
 	case "/arena/BattleStart":
-		return p.clubStart(f)
+		return p.clubStart(f, stats)
 	case "/arena/BattleComplete":
 		return p.clubComplete(f, now)
 	case "/arena/WeeklyReward":

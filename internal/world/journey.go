@@ -21,6 +21,7 @@ type journey struct {
 	Resets   int64             `json:"resets"`
 }
 type totals struct {
+	Best    *clubRecord       `json:"club_best,omitempty"`
 	Counts  map[string]int64  `json:"counts"`
 	Hunters map[string]string `json:"hunters"`
 	LastDay string            `json:"last_day"`
@@ -105,6 +106,9 @@ func (b *observation) record(ctx context.Context, tx *sql.Tx, p *Player, now int
 		for _, t := range []*totals{&j.Lifetime, &j.Run} {
 			if t.Hunters == nil {
 				t.Hunters = map[string]string{}
+			}
+			if best := p.clubResult; best != nil && (t.Best == nil || best.Rank < t.Best.Rank) {
+				t.Best = best
 			}
 			c := t.counters()
 			for k, n := range p.statEvents {

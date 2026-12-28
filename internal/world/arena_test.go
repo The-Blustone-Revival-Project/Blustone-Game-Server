@@ -2,6 +2,7 @@
 package world
 
 import (
+	"encoding/json"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -61,8 +62,21 @@ func TestFightClub(t *testing.T) {
 	settle("4", 2001)
 	win := settle("3", 1)
 	counts := journeyCounts(t, s.Store, 2)
-	if counts["club_attack_wins"] != 1 || counts["club_defense_wins"]+counts["club_defense_losses"] != 1 {
+	if counts["club_attack_wins"] != 1 || counts["club_defense_wins"]+counts["club_defense_losses"] != 0 {
 		t.Fatal(counts)
+	}
+	var raw []byte
+	var j journey
+	if err := s.Store.db.QueryRow("SELECT body FROM journeys WHERE pvid=2").Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &j); err != nil {
+		t.Fatal(err)
+	}
+	for _, best := range []*clubRecord{j.Lifetime.Best, j.Run.Best} {
+		if best == nil || best.Rank != 2 || best.Date != "2027-01-15" || best.Team.Power <= 0 || len(best.Team.Refs) == 0 || best.Team.Refs[0] != "009" {
+			t.Fatalf("best: %+v", best)
+		}
 	}
 	records := defenses()
 	if len(records) != 1 {

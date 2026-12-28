@@ -38,6 +38,7 @@ type Tutorial struct {
 	Done int `json:"is_cleared"`
 }
 type Player struct {
+	clubResult         *clubRecord             // Only populated on a newly settled ranked attack.
 	statEvents         map[string]int64        // Transient settlement counters for this transaction.
 	SupplyBornMS       int64                   `json:"supply_born_ms,omitempty"`
 	Inbox              map[int64]supplyReceipt `json:"supply_receipts,omitempty"`

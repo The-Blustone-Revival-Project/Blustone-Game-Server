@@ -6,6 +6,7 @@ import (
 	"maps"
 	"net/url"
 	"strconv"
+	"time"
 )
 
 type ClubResult struct {
@@ -15,7 +16,45 @@ type ClubResult struct {
 	Receipt json.RawMessage
 }
 
-func (p *Player) clubStart(f url.Values) Reply {
+type clubTeam struct {
+	Refs  []string `json:"refs"`
+	Power int      `json:"power"`
+}
+type clubRecord struct {
+	Rank int      `json:"rank"`
+	Date string   `json:"date"`
+	Team clubTeam `json:"team"`
+}
+
+// Keep the formation across reconnects, even if equipment changes mid-battle.
+// Missing projection data must not prevent the player from fighting.
+func (p *Player) attackTeam(stats hunterStats) *clubTeam {
+	var team clubTeam
+	for _, id := range p.Club.Attack {
+		if id == 0 {
+			continue
+		}
+		c := p.card(id)
+		if c == nil {
+			return nil
+		}
+		skin, _ := p.cardView(c)["skin_ref_id"].(string)
+		if skin == "" {
+			skin = "Default_" + c.Ref
+		}
+		_, power := stats.projectHunter(*c, skin, p.Mine.Owned, p.Book)
+		if power <= 0 {
+			return nil
+		}
+		team.Refs = append(team.Refs, c.Ref)
+		team.Power += power
+	}
+	if len(team.Refs) == 0 {
+		return nil
+	}
+	return &team
+}
+func (p *Player) clubStart(f url.Values, stats hunterStats) Reply {
 	if p.Search.Active != nil {
 		return reject("Search active")
 	}
@@ -28,6 +67,7 @@ func (p *Player) clubStart(f url.Values) Reply {
 		if p.BP < 1 {
 			return reject("no invitations")
 		}
+		c.ActiveTeam = p.attackTeam(stats)
 		c.Active = uint32(id)
 		p.BP--
 	} else if c.Active != uint32(id) {
@@ -112,6 +152,10 @@ func (p *Player) clubComplete(f url.Values, now int64) Reply {
 	if metrics[0] == 1 {
 		p.practiceDefense(now)
 	}
+	if c.ActiveTeam != nil {
+		p.clubResult = &clubRecord{Rank: c.rank(), Date: time.Unix(now, 0).UTC().Format(time.DateOnly), Team: *c.ActiveTeam}
+	}
+	c.ActiveTeam = nil
 	c.Active = 0
 	c.Next = 1 - c.Next
 	return ok(c.Last.Receipt)
@@ -135,11 +179,6 @@ func (p *Player) practiceDefense(now int64) {
 	won := 0
 	if stars(p) >= stars(p.localHunter(c.Active)) {
 		won = 1
-	}
-	if won == 1 {
-		p.countEvent("club_defense_wins", 1)
-	} else {
-		p.countEvent("club_defense_losses", 1)
 	}
 	rival["defense"] = Object{"start_datetime": now, "complete_datetime": now, "is_win": won, "is_friendship": 1, "is_revenge": 0, "delta_rating_point": 0}
 	rival["bid"], rival["revenged"], rival["tried_revenge"] = c.Wins, 0, 0
