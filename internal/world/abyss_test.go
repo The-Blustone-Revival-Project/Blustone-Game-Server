@@ -103,6 +103,7 @@ func TestAbyssCustomEntries(t *testing.T) {
 			*rules[0].Free = 2
 			*rules[0].Paid = 2
 			rules[0].Price = 137
+			rules[0].Fuel = 17
 			rules[0], rules[1] = rules[1], rules[0]
 			raw, err = json.Marshal(rules)
 			if err != nil {
@@ -159,7 +160,18 @@ func TestAbyssCustomEntries(t *testing.T) {
 	}
 	start(2001)
 	now += 2 * daySeconds
+	setFuel := func(n int) {
+		if _, err := s.Store.apply(t.Context(), id, func(p *Player, _ int64) Reply { p.AP = n; return ok(nil) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setFuel(16)
+	start(2001)
+	setFuel(200)
 	lose(2, 0)
+	if got := call(t, s, "/lobby/Enter", id, 1).(Object)["user"].(Object)["ap"]; got != 183.0 {
+		t.Fatal("defeat must spend fuel exactly once", got)
+	}
 	play()
 	reset(2001)
 	play()
@@ -210,6 +222,7 @@ func TestAbyssMigrationAndLimits(t *testing.T) {
 	for _, bad := range []func([]abyssSetting){
 		func(r []abyssSetting) { r[0].Days = []string{"Monday", "Monday"} },
 		func(r []abyssSetting) { r[0].Days = []string{"Funday"} },
+		func(r []abyssSetting) { r[0].Fuel = 0 },
 		func(r []abyssSetting) { r[0].Price = 0 },
 		func(r []abyssSetting) { *r[0].Paid = -1 },
 		func(r []abyssSetting) { r[0].Free = nil },

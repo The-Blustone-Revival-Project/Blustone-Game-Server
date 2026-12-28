@@ -35,7 +35,7 @@ export function addAbysses(data) {
     for (let serial = 1; serial <= 8; serial++) {
       const base = data.GetStage[9 + serial];
       const id = 'a_0' + (index + 1) + '_0' + serial;
-      data.GetStage.push({...base, id, ap_cost: 5, gold: preview.includes('RP1') ? 100 * serial : 0,
+      data.GetStage.push({...base, id, ap_cost: rules.fuel_cost, gold: preview.includes('RP1') ? 100 * serial : 0,
         character_exp: 50, group_exp: 0, title: title + ' ' + serial, item: items,
         begin_dialog_id: '', end_dialog_id: '', story_id: ''});
       data.GetTargetStageMonster[id] = encounter(data, base, id);

@@ -143,6 +143,7 @@ does not require regenerating local map data.
 | --- | --- |
 | abyss | One row each for Cryogenic, Electric, Volcanic, Golden and Metron. Order does not matter. |
 | days | One or more distinct English weekday names, Sunday through Saturday. The day changes at midnight UTC. |
+| fuel_cost | Fuel spent at battle start on every stage of this map, including retries after defeat. Positive whole number, default 30. |
 | free_entries | Free attempts on each open day, 0–99. Default 1. |
 | purchasable_entries | Extra attempts available per open day, 0–99. Default 0 disables purchases. |
 | entry_price_rupees | Positive whole Rupees per extra attempt, up to 2,147,483,647. Default 500. |

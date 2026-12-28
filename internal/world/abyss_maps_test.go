@@ -29,6 +29,11 @@ var wantAbyss = []struct {
 func TestAbyssLayout(t *testing.T) {
 	s := server(t, ":memory:")
 	const id = 81
+	costs := map[string]float64{}
+	for _, raw := range call(t, s, "/reference/GetStage", id, 1).([]any) {
+		row := raw.(Object)
+		costs[row["id"].(string)] = row["ap_cost"].(float64)
+	}
 	selector := call(t, s, "/reference/GetAbyss", id, 1).(Object)["list"].([]any)
 	areas := call(t, s, "/reference/GetArea", id, 1).(Object)
 	rows := areas["area"].([]any)
@@ -54,6 +59,9 @@ func TestAbyssLayout(t *testing.T) {
 		}
 		for k, r := range loc {
 			stage := fmt.Sprintf("a_%02d_%02d", i+1, k+1)
+			if costs[stage] != 30 || s.abysses[i].stages[k].Cost != 30 {
+				t.Fatal("wrong fuel cost", stage)
+			}
 			if r.(Object)["stage_id"] != stage || r.(Object)["area_id"] != key || r.(Object)["serial"] != float64(k+1) {
 				t.Fatal(r)
 			}
@@ -113,6 +121,10 @@ func TestAbyssPayouts(t *testing.T) {
 	clock := func() time.Time { return time.Unix(now, 0) }
 	s.Store.now = clock
 	openAbyss(t, s, id)
+	// Fund all forty attempts independently of the test player's fuel cap.
+	if _, err := s.Store.apply(t.Context(), id, func(p *Player, _ int64) Reply { p.AP += 40 * 30; return ok(nil) }); err != nil {
+		t.Fatal(err)
+	}
 	inventory := func() map[string]int {
 		out := map[string]int{}
 		for _, raw := range call(t, s, "/lobby/GetItemInven", id, 1).(Object)["item"].([]any) {

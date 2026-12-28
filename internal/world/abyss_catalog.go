@@ -26,14 +26,15 @@ func abyssStageID(area, slot int) string {
 type abyssSetting struct {
 	Name  string   `json:"abyss"`
 	Days  []string `json:"days"`
+	Fuel  int      `json:"fuel_cost"`
 	Free  *int     `json:"free_entries"`
 	Price int      `json:"entry_price_rupees"`
 	Paid  *int     `json:"purchasable_entries"`
 }
 
 type abyssRules struct {
-	days              [7]bool
-	free, paid, price int
+	days                    [7]bool
+	free, paid, price, fuel int
 }
 
 func (e *economy) configureAbysses(rows []abyssSetting) error {
@@ -48,13 +49,16 @@ func (e *economy) configureAbysses(rows []abyssSetting) error {
 			return fmt.Errorf("abyss.json: unknown or repeated Abyss %q", r.Name)
 		}
 		seen[i] = true
+		if r.Fuel < 1 || r.Fuel > 2147483647 {
+			return fmt.Errorf("abyss.json: invalid fuel cost for %s", r.Name)
+		}
 		if r.Price < 1 || r.Price > 2147483647 {
 			return fmt.Errorf("abyss.json: invalid Rupee price for %s", r.Name)
 		}
 		if r.Free == nil || r.Paid == nil || *r.Free < 0 || *r.Paid < 0 || *r.Free > maxAbyssEntries || *r.Paid > maxAbyssEntries || len(r.Days) == 0 {
 			return fmt.Errorf("abyss.json: invalid daily limits or missing weekdays for %s", r.Name)
 		}
-		rules := abyssRules{free: *r.Free, paid: *r.Paid, price: r.Price}
+		rules := abyssRules{free: *r.Free, paid: *r.Paid, price: r.Price, fuel: r.Fuel}
 		for _, name := range r.Days {
 			day := 0
 			for day < 7 && time.Weekday(day).String() != name {
@@ -104,6 +108,13 @@ func (s *Server) loadAbysses(world mapCatalog) error {
 	if len(catalog.List) != abyssCount {
 		return fmt.Errorf("expected %d Abyss maps", abyssCount)
 	}
+	// Stage contains only gameplay fields. Patch the raw client rows to retain
+	// all other presentation data, including when using older local references.
+	const path = "/reference/GetStage"
+	var rows []json.RawMessage
+	if err := json.Unmarshal(s.refs[path], &rows); err != nil || len(rows) != len(s.stages) {
+		return fmt.Errorf("invalid stage reference for Abyss")
+	}
 	catalog.Prices = []resetPrice{}
 	for i, id := range abyssIDs {
 		area := world.Area[1+areaCount+i] // serial-zero tutorial and ordinary expedition maps
@@ -148,6 +159,13 @@ func (s *Server) loadAbysses(world mapCatalog) error {
 			if pos < stageCount || len(s.waves[key]) == 0 {
 				return fmt.Errorf("missing Abyss stage or wave %s", key)
 			}
+			var rawStage map[string]json.RawMessage
+			if err := json.Unmarshal(rows[pos], &rawStage); err != nil || rawStage == nil {
+				return fmt.Errorf("invalid Abyss stage %s", key)
+			}
+			rawStage["ap_cost"], _ = json.Marshal(m.fuel)
+			rows[pos], _ = json.Marshal(rawStage)
+			s.stages[pos].Cost = m.fuel
 			stage := s.stages[pos]
 			if stage.Cost <= 0 || stage.Gold < 0 || (stage.Gold > 0) != rupees || !slices.Equal(stage.Items, items) {
 				return fmt.Errorf("inconsistent Abyss stage rewards for %s", key)
@@ -162,6 +180,7 @@ func (s *Server) loadAbysses(world mapCatalog) error {
 		}
 		s.abysses[i] = m
 	}
+	s.refs[path], _ = json.Marshal(rows)
 	s.refs["/reference/GetAbyss"], _ = json.Marshal(catalog)
 	return nil
 }
