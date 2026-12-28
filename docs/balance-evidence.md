@@ -292,16 +292,6 @@ purchases remaining, 1,786/148 fuel held and 60 fuel offered for 5,000
 rupees, one fuel coupon or five Manda. The UI mentions a possible bonus.
 Its probability and amount are unknown.
 
-**Confirmed client capability.** The recovered fuel purchase callback
-(`CSRPopUpShopFuel::BuyGlobalItemCB`) passes a list of `CSRSyncShop::BONUS_ITEM`
-entries to the result popup. The shared purchase handler can add inventory
-items. A bonus can therefore be a separate item alongside the fuel.
-
-**Player recollection, unverified.** Rare bonuses may have included a fuel
-ticket, a rupee ticket or a veteran ticket. Exact ticket IDs, quantities,
-odds and eligibility by payment method are unknown. The server currently
-grants no bonus items.
-
 **Strong inference.** Four purchases have been used and the fifth offer
 still shows those prices. The payment history is unknown. A flat price is
 plausible, but this does not confirm the first four prices, per-payment
@@ -312,3 +302,21 @@ the split between the base limit and veteran benefit unconfirmed.
 one coupon or five Manda, with a shared limit of three fuel purchases.
 The catalog and server checks must change together. Fight Club invitations
 share the price constants and fishing bait shares the limit constant.
+
+## Rare purchase bonuses
+
+**Confirmed client capability.** The `BuyGlobalItemCB` callbacks in
+`CSRPopUpShopFuel`, `CSRPopUpShopGold` and `CSRPopUpShopFCTicket` all pass
+a list of `CSRSyncShop::BONUS_ITEM` entries to the result popup. The shared
+purchase handler can add inventory items. The callbacks do not establish
+the original reward tables.
+
+| Purchase | Possible rare bonus from player recollection |
+| --- | --- |
+| Ornithopter fuel | Fuel ticket or veteran ticket |
+| Rupees | Rupee ticket in place of the fuel ticket |
+| Fight Club invitations | Possibly a Fight Club ticket for more entries |
+
+These recollections are unverified. Whether veteran tickets applied to other
+shops, exact ticket IDs, quantities, odds and eligibility by payment method
+remain unknown. The server currently grants no bonus items on direct refills.
