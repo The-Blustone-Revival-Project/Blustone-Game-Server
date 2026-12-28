@@ -393,3 +393,14 @@ confirm the named examples. Applying one threshold to every hunter of the
 same rarity remains an assumption. Some local item records match the 20,
 40, 80, 160 progression, but others contain placeholder quantities.
 Keep the tutorial's 10-trace Lapis recruitment separate from this progression.
+
+## Hunter trace sale prices
+
+**Confirmed for the displayed one-star traces.** The original Sell screen
+(Hunter Traces tab, sorted by ascending rank) shows 50 rupees per trace
+for Lapis, Hecate, Metis, Sylvester, Bruce Bang, Sienna, Balian, TylTyl
+and My Trace. The different inventory quantities all show the same price.
+
+The local GetItem reference lists 10 rupees for the eight named hunters
+and 0 for Captain Traces. Verify the My Trace mapping before changing that
+special case. The screenshot gives no prices for higher rarities.
