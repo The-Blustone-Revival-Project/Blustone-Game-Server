@@ -19,7 +19,7 @@ calculation can still be uncertain.
 
 | Setting | Evidence and confidence |
 |---|---|
-| 30 ordinary positions, village to summit | Strong inference from the recorded Gameplay 1 sequence at 1:17–2:00. Joy precedes Locke at positions 21 and 22. |
+| 30 ordinary positions, village to summit | Strong inference from the recorded Gameplay 1 sequence at 1:17â€“2:00. Joy precedes Locke at positions 21 and 22. |
 | Area link | Confirmed in the native client. SetArea indexes nonempty `explore_id` values. The Hunter List uses GetPairArea with the ordinary search reference `id`, then checks IsClearArea. Unpaired hunters can appear on the map while absent from the list. |
 | One hunter per area from Z001 through Z030 | Operator choice. Original pairings are unconfirmed. The client allows up to three uncleared areas in the list alongside cleared areas. Verify the resulting display on a stock client. |
 
@@ -47,8 +47,8 @@ contains the original server's item IDs.
 
 The 28-cell layout is confirmed. UTC timing and repeating after day 28
 are operator choices. Source B shows smaller Manda and ticket artwork.
-The supplied UI_ITEM.jet confirms 150×150 variants for all five icons.
-The same pack also contains 150×150 versions of IT_HQ, IT_3HQ and IT_4HQ.
+The supplied UI_ITEM.jet confirms 150Ã—150 variants for all five icons.
+The same pack also contains 150Ã—150 versions of IT_HQ, IT_3HQ and IT_4HQ.
 Using the full-size variants throughout the shared catalog and recruitment
 mileage bar is an operator choice. Client rendering awaits live verification.
 
@@ -106,9 +106,9 @@ and gem discounts are independently configurable and currently equal.
 | 4 | 2.5% | 2.5% | 3% | 3% | 4 | Confirmed | Guild Level Up screen for level 4. |
 | 5 | 3% | 3% | 4% | 3% | 4 | Confirmed | Guild Level Up screen for level 5. |
 | 6 | 3% | 3% | 4% | 3% | 4 | Unconfirmed | Repeats level 5 until a level 6 benefit screen is available. |
-| 7–8 | 3% | 3% | 4% | 3% | 4 | Unconfirmed | Hold level 5 benefits pending more evidence. |
+| 7â€“8 | 3% | 3% | 4% | 3% | 4 | Unconfirmed | Hold level 5 benefits pending more evidence. |
 
-**Strong inference** — each row shows the total benefit in effect.
+**Strong inference** â€” each row shows the total benefit in effect.
 The level 4 and 5 screens both show four fuel and 3% dispatch reduction.
 A separate Activity Supply screen for Legends also shows four guild fuel,
 and the collection screen separates four fuel from base and veteran fuel.
@@ -178,12 +178,12 @@ server checks, including both modes that read the Abyss key.
 
 | Setting | Assessment | Evidence |
 | --- | --- | --- |
-| Weekly rotation | Moderate inference | The original gameplay recording around 03:03–03:12 informed the selector and weekday labels. Mapping the first weekday to Sunday and using UTC are working assumptions. |
+| Weekly rotation | Moderate inference | The original gameplay recording around 03:03â€“03:12 informed the selector and weekday labels. Mapping the first weekday to Sunday and using UTC are working assumptions. |
 | One free entry and zero purchases per open map per day | Operator choice | Requested defaults for this server. |
-| Displayed cost of 30 Fuel | Confirmed | A player’s 2019 battle preparation screenshot shows 30 beside the Fuel icon on Begin Battle. The map and stage number are outside the frame. |
+| Displayed cost of 30 Fuel | Confirmed | A playerâ€™s 2019 battle preparation screenshot shows 30 beside the Fuel icon on Begin Battle. The map and stage number are outside the frame. |
 | Flat 30 Fuel across all 40 stages | Operator choice | The screenshot supports one price. Applying it across all difficulties is a balance choice. Each map can override fuel_cost. |
 | Refunding fuel on defeat in Cruise and Abyss | Operator choice | Full refunds match player recollection. The screenshot confirms a displayed cost only. Both modes have independent switches. |
-| Returning an entry on defeat | Operator choice | Matches a player’s recollection of the original service. Applies to free and purchased entries independently of fuel reimbursement. |
+| Returning an entry on defeat | Operator choice | Matches a playerâ€™s recollection of the original service. Applies to free and purchased entries independently of fuel reimbursement. |
 | 500 Rupees per extra entry | Unconfirmed | Retains the earlier test refill price. The server now grants one entry per purchase. The original price and whether it escalated are unknown. |
 | Multiple purchase prices | Unconfirmed | One numbered price row per permitted purchase. Covered by server tests. Verify in the stock client before enabling paid entries. |
 
@@ -266,8 +266,8 @@ suggest Metron Crystals and Metron Fragments respectively. The numerators
 The server addresses this step as AwakenOvercome count 1 following three
 ordinary steps. The current reference has multiple recipes at that count.
 The player identified Vincent (base reference 010) and the green substitute
-as a 4-star Transcendence Ticket (914). The screenshot confirms Vincent’s costs. Applying them to
-all partner-based first awakened steps is provisional, based on the player’s
+as a 4-star Transcendence Ticket (914). The screenshot confirms Vincentâ€™s costs. Applying them to
+all partner-based first awakened steps is provisional, based on the playerâ€™s
 recollection that natural rank did not affect costs. The four material-only
 recipes and later steps remain unverified. Subsequent steps currently cost
 less. The screenshot does not establish a per-attempt ticket limit.
@@ -291,6 +291,16 @@ from passive regeneration and rotating market stock.
 purchases remaining, 1,786/148 fuel held and 60 fuel offered for 5,000
 rupees, one fuel coupon or five Manda. The UI mentions a possible bonus.
 Its probability and amount are unknown.
+
+**Confirmed client capability.** The recovered fuel purchase callback
+(`CSRPopUpShopFuel::BuyGlobalItemCB`) passes a list of `CSRSyncShop::BONUS_ITEM`
+entries to the result popup. The shared purchase handler can add inventory
+items. A bonus can therefore be a separate item alongside the fuel.
+
+**Player recollection, unverified.** Rare bonuses may have included a fuel
+ticket, a rupee ticket or a veteran ticket. Exact ticket IDs, quantities,
+odds and eligibility by payment method are unknown. The server currently
+grants no bonus items.
 
 **Strong inference.** Four purchases have been used and the fifth offer
 still shows those prices. The payment history is unknown. A flat price is
