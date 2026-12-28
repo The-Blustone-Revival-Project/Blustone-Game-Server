@@ -253,3 +253,26 @@ for 2018-08-19 and 2019-04-03.
 - The 104/153 screen counts hunter instances. The player recalls the plus
   button and the client reads a type 9 expansion item and a purchase limit.
   Starting capacity, increment, maximum, currency and prices remain unknown.
+
+## Fourth transcendence
+
+The player identifies the screenshot as the first transcendence after
+awakening (fourth overall). The screen requires two identical partners,
+40,000 rupees and material quantities of 40 and 400. The icons strongly
+suggest Metron Crystals and Metron Fragments respectively. The numerators
+174 and 1,392 are owned amounts. The displayed strength changes from
+44,608 to 48,972 for this hunter only.
+
+The server addresses this step as AwakenOvercome count 1 following three
+ordinary steps. The current reference has multiple recipes at that count.
+The screenshot does not establish the hunter reference ID, which other
+hunters share this cost, or whether the visible ticket replaces a partner.
+
+## Challenge Invitation purchases
+
+The Guru 1 screenshot shows 659/6 invitations, 15/15 purchases available
+and two invitations for 5,000 rupees, five Manda or one coupon. This also
+supports the quantity and rupee price observed separately in the market.
+Subsequent prices, event modifiers and the split between base allowance and
+veteran bonus remain unknown. These are direct refill observations, separate
+from passive regeneration and rotating market stock.
