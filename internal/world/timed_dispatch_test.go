@@ -182,6 +182,7 @@ func TestCancelCruiseDispatch(t *testing.T) {
 		t.Run(fmt.Sprint(elapsed), func(t *testing.T) {
 			db := filepath.Join(t.TempDir(), "cancel.db")
 			s := server(t, db)
+			s.Store.track = true
 			trainedParty(t, s, uid)
 			load := func() *Player {
 				t.Helper()
@@ -227,9 +228,13 @@ func TestCancelCruiseDispatch(t *testing.T) {
 				t.Fatal(err)
 			}
 			s = server(t, db)
+			s.Store.track = true
 			s.Store.now = func() time.Time { return time.Unix(j.Ends+1, 0) }
 			if !reflect.DeepEqual(collect(), receipt) {
 				t.Fatal("receipt changed after restart")
+			}
+			if got := journeyCounts(t, s.Store, uid)["dispatches"]; got != int64(completed) {
+				t.Fatal(got, completed)
 			}
 			retry := load()
 			if retry.Gold != after.Gold || retry.XP != after.XP || retry.AP != after.AP || !reflect.DeepEqual(retry.Cards, after.Cards) {

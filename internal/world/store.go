@@ -38,6 +38,7 @@ type Tutorial struct {
 	Done int `json:"is_cleared"`
 }
 type Player struct {
+	statEvents         map[string]int64        // Transient settlement counters for this transaction.
 	SupplyBornMS       int64                   `json:"supply_born_ms,omitempty"`
 	Inbox              map[int64]supplyReceipt `json:"supply_receipts,omitempty"`
 	offers             []supplyOffer
@@ -253,6 +254,7 @@ func (p *Player) valid(id uint32) bool {
 }
 
 type Store struct {
+	hunterNames     map[string]string
 	SuppliesEnabled bool
 	supplyLifetime  int64
 	supplyCleanup   time.Duration

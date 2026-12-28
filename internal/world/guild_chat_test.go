@@ -37,6 +37,7 @@ func TestLiveGuild(t *testing.T) {
 		}
 		return m
 	}
+	s.track = true
 	owner := join(81, 11)
 	if e = s.installGuildChat(ctx); e != nil {
 		t.Fatal(e)
@@ -94,6 +95,9 @@ func TestLiveGuild(t *testing.T) {
 	call(82, help, 1)
 	call(82, help, 2001)
 	count("SELECT count(*) FROM fuel_help", 1)
+	if journeyCounts(t, s, 81)["support_requested"] != 1 || journeyCounts(t, s, 82)["support_provided"] != 1 {
+		t.Fatal("duplicate fuel event")
+	}
 	count("SELECT count(*) FROM guild_outbox", 4)
 	count("SELECT json_extract(CAST(state AS TEXT),'$.AP') FROM players WHERE pvid=81", 62)
 	count("SELECT json_extract(CAST(state AS TEXT),'$.AP') FROM players WHERE pvid=82", 50)

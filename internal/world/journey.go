@@ -15,9 +15,10 @@ import (
 // One durable cumulative snapshot per player doubles as a coalescing outbox.
 // A confirmed reset drops the run only. Account erasure removes the entire row.
 type journey struct {
-	Lifetime totals `json:"lifetime"`
-	Run      totals `json:"run"`
-	Resets   int64  `json:"resets"`
+	Names    map[string]string `json:"hunter_names,omitempty"`
+	Lifetime totals            `json:"lifetime"`
+	Run      totals            `json:"run"`
+	Resets   int64             `json:"resets"`
 }
 type totals struct {
 	Counts  map[string]int64  `json:"counts"`
@@ -35,13 +36,29 @@ func withAction(ctx context.Context, path string, f url.Values) context.Context 
 }
 
 type observation struct {
-	path, source    string
-	balances        map[string]int
-	cards, gems     int
-	battle, newSave bool
-	book            map[string]int
+	path, source string
+	balances     map[string]int
+	cards, gems  int
+	names        map[string]string
+	newSave      bool
+	book         map[string]int
 }
 
+func (p *Player) countEvent(key string, n int) {
+	if n <= 0 {
+		return
+	}
+	if p.statEvents == nil {
+		p.statEvents = map[string]int64{}
+	}
+	p.statEvents[key] += int64(n)
+}
+func (t *totals) counters() map[string]int64 {
+	if t.Counts == nil {
+		t.Counts = map[string]int64{}
+	}
+	return t.Counts
+}
 func balances(p *Player) map[string]int {
 	m := map[string]int{"fuel": p.AP, "rupees": p.Gold, "invites": p.BP, "manda": p.Free, "helium": 0}
 	for _, i := range p.Items {
@@ -56,7 +73,7 @@ func observe(ctx context.Context, s *Store, p *Player, fresh bool) *observation 
 	if !s.track || !ok {
 		return nil
 	}
-	b := &observation{a.path, "", balances(p), len(p.Cards), len(p.Mine.Owned), p.Battle != nil, fresh, maps.Clone(p.Book)}
+	b := &observation{a.path, "", balances(p), len(p.Cards), len(p.Mine.Owned), s.hunterNames, fresh, maps.Clone(p.Book)}
 	switch a.path {
 	case "/shop/GachaPremium", "/world/UseItem":
 		key := "item_inst_id"
@@ -86,11 +103,13 @@ func (b *observation) record(ctx context.Context, tx *sql.Tx, p *Player, now int
 		date := today.Format(time.DateOnly)
 		after := balances(p)
 		for _, t := range []*totals{&j.Lifetime, &j.Run} {
-			if t.Counts == nil {
-				t.Counts = map[string]int64{}
+			if t.Hunters == nil {
 				t.Hunters = map[string]string{}
 			}
-			c := t.Counts
+			c := t.counters()
+			for k, n := range p.statEvents {
+				c[k] += n
+			}
 			if b.path == "/lobby/Enter" && date > t.LastDay {
 				c["days"]++
 				if today.AddDate(0, 0, -1).Format(time.DateOnly) != t.LastDay {
@@ -108,7 +127,10 @@ func (b *observation) record(ctx context.Context, tx *sql.Tx, p *Player, now int
 					c[k+"_used"] -= delta
 				}
 			}
-			for ref := range p.Book {
+			for ref, rank := range p.Book {
+				if rank <= 0 {
+					continue
+				}
 				if _, seen := t.Hunters[ref]; !seen {
 					first := date
 					if _, old := b.book[ref]; old && !b.newSave {
@@ -117,27 +139,12 @@ func (b *observation) record(ctx context.Context, tx *sql.Tx, p *Player, now int
 					t.Hunters[ref] = first
 				}
 			}
-			if b.path == "/mission/Complete" && b.battle && p.Battle == nil && p.Last != nil && p.Last.Clear == 1 {
-				c["victories"]++
-			}
-			// Lifetime progress is the furthest distinct campaign progress reached.
-			if int64(len(p.Stars)) > c["stages"] {
-				var stages, areas int64
-				for area := 0; area < 50; area++ {
-					n := 0
-					for slot := 1; slot <= 10; slot++ {
-						if p.Stars[stageID(area*10+slot)] > 0 {
-							n++
-						}
-					}
-					stages += int64(n)
-					if n == 10 {
-						areas++
-					}
-				}
-				c["areas"] = max(c["areas"], areas)
-				c["stages"] = max(c["stages"], stages)
-			}
+			// Campaign stars are sequential. Preserve the previous high across the stage 500 rewind.
+			c["highest_stage"] = max(c["highest_stage"], c["stages"], int64(len(p.Stars)))
+			c["mirage_depth"] = max(c["mirage_depth"], int64(p.Mirage.Highest), int64(p.Mirage.Floor))
+			delete(c, "stages")
+			delete(c, "areas")
+			delete(c, "victories")
 			if b.source != "" && len(p.Cards) > b.cards {
 				for i, card := range p.Cards[b.cards:] {
 					c["pull_"+b.source]++
@@ -159,6 +166,14 @@ func (b *observation) record(ctx context.Context, tx *sql.Tx, p *Player, now int
 				case "/gem/MileageGacha":
 					c["gem_mileage"] += n
 				}
+			}
+		}
+		if j.Names == nil {
+			j.Names = map[string]string{}
+		}
+		for ref := range j.Lifetime.Hunters {
+			if name := b.names[ref]; name != "" {
+				j.Names[ref] = name
 			}
 		}
 	})

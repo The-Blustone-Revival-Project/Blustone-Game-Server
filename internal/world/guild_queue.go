@@ -103,6 +103,14 @@ func (s *Store) requestGuildFuel(ctx context.Context, world string, j delivery) 
 		return e
 	}
 	if n, _ := result.RowsAffected(); n == 1 {
+		if s.track {
+			if e = updateJourney(ctx, tx, id, func(j *journey) {
+				j.Lifetime.counters()["support_requested"]++
+				j.Run.counters()["support_requested"]++
+			}); e != nil {
+				return e
+			}
+		}
 		req, e := result.LastInsertId()
 		if e != nil {
 			return e

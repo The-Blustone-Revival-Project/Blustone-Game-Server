@@ -167,5 +167,6 @@ func (p *Player) settleDispatch(completed int) Reply {
 		return Reply{14, nil}
 	}
 	j.Receipt = receipt
+	p.countEvent("dispatches", completed)
 	return ok(j.Receipt)
 }

@@ -164,6 +164,7 @@ func TestBlitzField(t *testing.T) {
 	begin(`["003"]`, 2001)
 	s.Store.Close()
 	s = server(t, db)
+	s.Store.track = true
 	set(fight + 1)
 	finish := func(my, enemy string, code int) Object {
 		t.Helper()
@@ -193,6 +194,10 @@ func TestBlitzField(t *testing.T) {
 	got := finish(my, enemy, 1)
 	if !reflect.DeepEqual(got, finish(my, enemy, 1)) || got["user"].(Object)["offense_point"] != 70.0 {
 		t.Fatal("incorrect settlement", got)
+	}
+	counts := journeyCounts(t, s.Store, uid)
+	if counts["blitz_attack_wins"] != 1 || counts["blitz_attack_losses"] != 1 {
+		t.Fatal(counts)
 	}
 	ready("101", 2001)
 	ready("102", 1)

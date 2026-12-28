@@ -266,6 +266,7 @@ func (a *fuelAction) support(p *Player, m chatMember, id int, now int64) error {
 	target.advanceEnergy(now)
 	before := observe(withAction(a.ctx, "/guild/ReceiveFuel", nil), a.store, &target, false)
 	target.AP += a.store.fuelPerHelp
+	p.countEvent("support_provided", 1)
 	target.advanceEnergy(now)
 	if before != nil {
 		if e = before.record(a.ctx, a.tx, &target, now); e != nil {

@@ -85,10 +85,12 @@ func (p *Player) clubComplete(f url.Values, now int64) Reply {
 	honor := c.Honor
 	if metrics[0] == 1 {
 		c.Wins++
+		p.countEvent("club_attack_wins", 1)
 		c.Honor += 25
 		c.Rating += 10
 	} else {
 		c.Losses++
+		p.countEvent("club_attack_losses", 1)
 		c.Rating = max(0, c.Rating-10)
 	}
 	after := c.profile(p.PVID)
@@ -133,6 +135,11 @@ func (p *Player) practiceDefense(now int64) {
 	won := 0
 	if stars(p) >= stars(p.localHunter(c.Active)) {
 		won = 1
+	}
+	if won == 1 {
+		p.countEvent("club_defense_wins", 1)
+	} else {
+		p.countEvent("club_defense_losses", 1)
 	}
 	rival["defense"] = Object{"start_datetime": now, "complete_datetime": now, "is_win": won, "is_friendship": 1, "is_revenge": 0, "delta_rating_point": 0}
 	rival["bid"], rival["revenged"], rival["tried_revenge"] = c.Wins, 0, 0

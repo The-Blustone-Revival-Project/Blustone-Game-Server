@@ -149,6 +149,7 @@ func (p *Player) dispatchAction(path string, f url.Values, now int64) Reply {
 			return Reply{14, nil}
 		}
 		j.Receipt = receipt
+		p.countEvent("dispatches", 1)
 		return ok(j.Receipt)
 	}
 	return Reply{}

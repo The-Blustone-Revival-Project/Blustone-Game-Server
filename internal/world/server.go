@@ -130,6 +130,21 @@ func (s *Server) Load(catalog, root string) error {
 		} else {
 			s.refs[path] = data
 			if name == "GetCard" {
+				if s.Store != nil {
+					var cards []struct {
+						ID   string
+						Base struct{ Name string }
+					}
+					if err = json.Unmarshal(data, &cards); err != nil {
+						return err
+					}
+					s.Store.hunterNames = map[string]string{}
+					for _, card := range cards {
+						if card.Base.Name != "" {
+							s.Store.hunterNames[card.ID] = card.Base.Name
+						}
+					}
+				}
 				s.birth = map[string]int{}
 				if s.strength, err = readHunterStats(data, s.birth); err != nil {
 					return err

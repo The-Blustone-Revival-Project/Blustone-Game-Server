@@ -20,6 +20,7 @@ func TestJourneySurvivesResetOnly(t *testing.T) {
 	}
 	defer s.Close()
 	s.track = true
+	s.hunterNames = map[string]string{"009": "Akasha"}
 	ctx := context.Background()
 	play := func(path string, run func(*Player, int64) Reply) {
 		if _, err := s.apply(withAction(ctx, path, nil), 5, run); err != nil {
@@ -34,6 +35,7 @@ func TestJourneySurvivesResetOnly(t *testing.T) {
 	play("/mission/Complete", func(p *Player, _ int64) Reply { p.Gold += 47; return reject("test") })
 	play("/mission/Complete", func(p *Player, _ int64) Reply {
 		p.Gold += 9
+		p.countEvent("dispatches", 3)
 		for i := 1; i <= 10; i++ {
 			p.Stars[stageID(i)] = 3
 		}
@@ -63,7 +65,7 @@ func TestJourneySurvivesResetOnly(t *testing.T) {
 		}
 	}
 	publish()
-	if j.Run.Counts["days"] != 2 || j.Lifetime.Counts["longest"] != 2 || j.Run.Counts["areas"] != 1 || j.Run.Counts["rupees_received"] != 9 || len(j.Run.Hunters) != 2 {
+	if j.Run.Counts["days"] != 2 || j.Lifetime.Counts["longest"] != 2 || j.Run.Counts["highest_stage"] != 10 || j.Run.Counts["dispatches"] != 3 || j.Names["009"] != "Akasha" || j.Run.Counts["rupees_received"] != 9 || len(j.Run.Hunters) != 2 {
 		t.Fatal(j)
 	}
 	resets, err := q.Resetter("4")
@@ -136,4 +138,17 @@ func TestPullMixAndBalances(t *testing.T) {
 	if c["pull_GC10"] != 11 || c["random"] != 10 || c["rare"] != 10 || c["pull_event"] != 1 || c["pull_daily"] != 1 || c["helium_received"] != 3 {
 		t.Fatal(c)
 	}
+}
+
+func journeyCounts(t *testing.T, s *Store, id uint32) map[string]int64 {
+	t.Helper()
+	var raw []byte
+	var j journey
+	if e := s.db.QueryRow("SELECT body FROM journeys WHERE pvid=?", id).Scan(&raw); e != nil {
+		t.Fatal(e)
+	}
+	if e := json.Unmarshal(raw, &j); e != nil {
+		t.Fatal(e)
+	}
+	return j.Lifetime.Counts
 }

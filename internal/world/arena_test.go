@@ -11,6 +11,7 @@ import (
 func TestFightClub(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "club.db")
 	s := server(t, db)
+	s.Store.track = true
 	arena := func(path string, code int, fields ...string) any {
 		return call(t, s, "/arena/"+path, 2, code, fields...)
 	}
@@ -59,6 +60,10 @@ func TestFightClub(t *testing.T) {
 	}
 	settle("4", 2001)
 	win := settle("3", 1)
+	counts := journeyCounts(t, s.Store, 2)
+	if counts["club_attack_wins"] != 1 || counts["club_defense_wins"]+counts["club_defense_losses"] != 1 {
+		t.Fatal(counts)
+	}
 	records := defenses()
 	if len(records) != 1 {
 		t.Fatal("missing defense")

@@ -160,7 +160,16 @@ func (r *blitzRules) battle(p *Player, path string, f url.Values, now int64, pha
 		if a == nil || len(a.Cards) == 0 {
 			return reject("no active attack")
 		}
-		return r.finish(e, my, enemy, now)
+		camp := &b.Camps[campIndex(a.Camp)]
+		result := r.finish(e, my, enemy, now)
+		if result.Code == 1 {
+			if camp.Cleared != 0 {
+				p.countEvent("blitz_attack_wins", 1)
+			} else {
+				p.countEvent("blitz_attack_losses", 1)
+			}
+		}
+		return result
 	}
 	return reject("no result in this phase")
 }
