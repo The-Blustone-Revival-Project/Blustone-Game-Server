@@ -40,6 +40,7 @@ type guildTier struct {
 	Dispatch  *percent `json:"dispatch_time_reduction_percent"`
 }
 type economy struct {
+	abyss       [abyssCount]abyssRules
 	searchRoute []searchNode
 	calendar    loginCalendar
 	Bonus       *percent      `json:"bonus_percentage_points"`
@@ -84,6 +85,13 @@ func (s *Server) readBalance(source fs.FS) error {
 		return err
 	}
 	if err := read("hunter-search.json", &cfg.searchRoute); err != nil {
+		return err
+	}
+	var schedules []abyssSetting
+	if err := read("abyss.json", &schedules); err != nil {
+		return err
+	}
+	if err := cfg.configureAbysses(schedules); err != nil {
 		return err
 	}
 	var days []int

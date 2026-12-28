@@ -15,6 +15,7 @@ type AbyssProgress struct {
 	Chests           [3]int
 	Day              int64
 	Remaining, Reset int
+	FreeSpent        *int `json:"free_spent,omitempty"`
 }
 
 type Excavation struct {
@@ -41,6 +42,23 @@ func (x *Excavation) progress(area int) *AbyssProgress {
 	return &x.Others[area-1]
 }
 
+// Track usage separately so changing limits cannot refund a spent entry.
+// Preserve any purchased entries already in the save until the next day.
+func (a *AbyssProgress) roll(day int64, free int) {
+	if a.Day < day {
+		a.Day, a.Reset, a.FreeSpent = day, 0, new(int)
+	}
+	if a.Reset > 0 {
+		return
+	}
+	if a.FreeSpent == nil {
+		// Saves predating configuration received three free entries per map.
+		spent := max(0, 3-a.Remaining)
+		a.FreeSpent = &spent
+	}
+	a.Remaining = max(0, free-*a.FreeSpent)
+}
+
 func (a *AbyssProgress) stars() int {
 	n := 0
 	for _, clear := range a.Cleared {
@@ -60,7 +78,7 @@ func (p *Player) validExcavation() bool {
 	activeKnown := false
 	for i := range abyssIDs {
 		a := x.progress(i)
-		if a.Reset < 0 || a.Reset > 1 || a.Remaining < 0 || a.Remaining > abyssTries || a.Day < 0 {
+		if a.Reset < 0 || a.Reset > maxAbyssEntries || a.Remaining < 0 || a.Remaining > maxAbyssEntries || (a.FreeSpent != nil && (*a.FreeSpent < 0 || *a.FreeSpent > maxAbyssEntries)) || a.Day < 0 {
 			return false
 		}
 		for _, claimed := range a.Chests {
@@ -96,8 +114,8 @@ func (s *Server) excavate(p *Player, path string, f url.Values, now int64, who I
 				return reject("invalid excavation day")
 			}
 			m := &s.abysses[i]
-			if a.Day < day && (x.Active == nil || m.slot(x.Active.Stage.ID) < 0) {
-				a.Day, a.Remaining, a.Reset = day, abyssTries, 0
+			if x.Active == nil || m.slot(x.Active.Stage.ID) < 0 {
+				a.roll(day, m.free)
 			}
 			// The reference list draws every map. A live counter of zero
 			// offers a refill, so send counters only for today's maps.
@@ -116,12 +134,13 @@ func (s *Server) excavate(p *Player, path string, f url.Values, now int64, who I
 	}
 	a, m := x.progress(area), &s.abysses[area]
 	if path == "/abyss/Reset" {
-		if !m.days[weekday] || x.Active != nil || a.Remaining != 0 || a.Reset != 0 || f.Get("price_type") != "2" || p.Gold < abyssResetCost {
+		if !m.days[weekday] || x.Active != nil || a.Remaining != 0 || a.Reset >= m.paid || f.Get("price_type") != "2" || p.Gold < m.price {
 			return reject("no reset available")
 		}
-		a.Reset, a.Remaining = 1, abyssTries
-		p.Gold -= abyssResetCost
-		return ok(Object{"abyss": a.row(id), "user": Object{"gold": pair(p.Gold+abyssResetCost, p.Gold), "iap": p.manda(p.Free)}, "achievement": p.goals()})
+		a.Reset++
+		a.Remaining = 1
+		p.Gold -= m.price
+		return ok(Object{"abyss": a.row(id), "user": Object{"gold": pair(p.Gold+m.price, p.Gold), "iap": p.manda(p.Free)}, "achievement": p.goals()})
 	}
 	stage := f.Get("stage_id")
 	index := m.slot(stage)
@@ -149,6 +168,9 @@ func (s *Server) excavate(p *Player, path string, f url.Values, now int64, who I
 			}
 			x.Log++
 			a.Remaining--
+			if a.Reset == 0 {
+				(*a.FreeSpent)++
+			}
 			x.Helper = helper
 			p.Search.useHelper(helper)
 			p.AP -= terms.Cost

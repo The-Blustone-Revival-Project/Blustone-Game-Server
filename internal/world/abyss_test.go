@@ -2,6 +2,9 @@
 package world
 
 import (
+	"blustone-game-server/config/balance"
+	"encoding/json"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strconv"
@@ -33,39 +36,23 @@ func TestExcavation(t *testing.T) {
 	ack(t, s, id, 4, 0, 1)
 	reset(2001)
 	start("unknown", 2001)
-	for i := 1; i <= 3; i++ {
-		helper := ""
-		if i == 1 {
-			helper = lantern
-		}
-		r := start(helper, 1)
-		if !reflect.DeepEqual(r, start(helper, 1)) || int(r["abyss"].(Object)["log_id"].(float64)) != i {
-			t.Fatal("start replay")
-		}
-		call(t, s, startPath, id, 2001, "stage_id", stageID(1))
-		if i == 1 {
-			s.Store.Close()
-			s = server(t, db)
-			s.Store.now = func() time.Time { return time.Unix(abyssSunday, 0) }
-		}
-		end(i+1, 2001)
-		result := end(i, 1)
-		if !reflect.DeepEqual(result, end(i, 1)) || int(result["item"].([]any)[0].(Object)["qty"].(float64)) != i*2 {
-			t.Fatal("excavation grant")
-		}
-		start(lantern, 2001)
+	r := start(lantern, 1)
+	if !reflect.DeepEqual(r, start(lantern, 1)) || int(r["abyss"].(Object)["log_id"].(float64)) != 1 {
+		t.Fatal("start replay")
 	}
+	call(t, s, startPath, id, 2001, "stage_id", stageID(1))
+
+	s.Store.Close()
+	s = server(t, db)
+	s.Store.now = func() time.Time { return time.Unix(abyssSunday, 0) }
+	end(2, 2001)
+	result := end(1, 1)
+	if !reflect.DeepEqual(result, end(1, 1)) || int(result["item"].([]any)[0].(Object)["qty"].(float64)) != 2 {
+		t.Fatal("excavation grant")
+	}
+	start(lantern, 2001)
 	start("", 2001)
-	if reset(1)["abyss"].(Object)["remain_try_cnt"] != float64(3) {
-		t.Fatal("tries")
-	}
 	reset(2001)
-	// Spending a reset in one map must not debit attempts or resets in another.
-	for i, row := range call(t, s, "/lobby/GetAbyss", id, 1).(Object)["list"].([]any) {
-		if (row.(Object)["reset_cnt_gold"] == float64(1)) != (i == 0) || row.(Object)["remain_try_cnt"] != float64(3) {
-			t.Fatal("shared reset state", row)
-		}
-	}
 	if len(call(t, s, "/lobby/GetAbyss", 83, 1).(Object)["list"].([]any)) != 0 {
 		t.Fatal("guest leakage")
 	}
@@ -82,15 +69,141 @@ func TestExcavation(t *testing.T) {
 	chest("6", 2001)
 	stage = "a_01_03"
 	start("", 2001)
+	s.Store.now = func() time.Time { return time.Unix(abyssSunday+daySeconds, 0) }
 	stage = "a_01_02"
 	start("", 1)
-	end(4, 1)
+	end(2, 1)
 	chest("6", 1)
-	s.Store.now = func() time.Time { return time.Unix(abyssSunday+daySeconds, 0) }
+	s.Store.now = func() time.Time { return time.Unix(abyssSunday+4*daySeconds, 0) }
 	stage = "a_01_03"
 	start(lantern, 1)
-	if len(end(5, 1)["item"].([]any)) != 3 {
+	if len(end(3, 1)["item"].([]any)) != 3 {
 		t.Fatal("tier rewards")
 	}
 	chest("9", 1)
+}
+
+func TestAbyssCustomEntries(t *testing.T) {
+	dir := t.TempDir()
+	files, err := balance.Defaults.ReadDir(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range files {
+		raw, err := balance.Defaults.ReadFile(file.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if file.Name() == "abyss.json" {
+			var rules []abyssSetting
+			if err = json.Unmarshal(raw, &rules); err != nil {
+				t.Fatal(err)
+			}
+			rules[0].Days = []string{"Tuesday"}
+			*rules[0].Free = 2
+			*rules[0].Paid = 2
+			rules[0].Price = 137
+			rules[0], rules[1] = rules[1], rules[0]
+			raw, err = json.Marshal(rules)
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err = os.WriteFile(filepath.Join(dir, file.Name()), raw, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("WORLD_BALANCE_DIR", dir)
+	s := server(t, ":memory:")
+	now := abyssSunday
+	s.Store.now = func() time.Time { return time.Unix(now, 0) }
+	const id = 77
+	openAbyss(t, s, id)
+	catalog := call(t, s, "/reference/GetAbyss", id, 1).(Object)
+	row := catalog["list"].([]any)[0].(Object)
+	prices := catalog["reset_price"].([]any)
+	if row["valid_day"] != "[2]" || row["try_cnt"] != 2.0 || row["reset_cnt"] != 2.0 || len(prices) != 2 {
+		t.Fatal(catalog)
+	}
+	for n, raw := range prices {
+		price := raw.(Object)
+		if price["id"] != cavern || price["cnt"] != float64(n+1) || price["price"] != 137.0 || price["price_type"] != 2.0 {
+			t.Fatal(price)
+		}
+	}
+	reset := func(want int) Object {
+		return call(t, s, "/abyss/Reset", id, want, "abyss_id", cavern, "price_type", "2").(Object)
+	}
+	start := func(want int) Object {
+		return call(t, s, "/abyss/Start", id, want, "abyss_id", cavern, "stage_id", "a_01_01", "friend_pvid", "0", "friend_leader_id", "0", "vfid", "").(Object)
+	}
+	play := func() {
+		log := int(start(1)["abyss"].(Object)["log_id"].(float64))
+		call(t, s, "/abyss/Complete", id, 1, "abyss_id", cavern, "stage_id", "a_01_01", "log_id", strconv.Itoa(log), "play_info", `{"clear":0}`)
+	}
+	start(2001)
+	now += 2 * daySeconds
+	play()
+	reset(2001)
+	play()
+	for n := 1; n <= 2; n++ {
+		start(2001)
+		result := reset(1)
+		gold := result["user"].(Object)["gold"].(Object)
+		state := result["abyss"].(Object)
+		if gold["prev"].(float64)-gold["cur"].(float64) != 137 || state["remain_try_cnt"] != 1.0 || state["reset_cnt_gold"] != float64(n) {
+			t.Fatal(result)
+		}
+		reset(2001)
+		play()
+	}
+	reset(2001)
+	start(2001)
+	now += 7 * daySeconds
+	next := call(t, s, "/lobby/GetAbyss", id, 1).(Object)["list"].([]any)
+	if next[0].(Object)["remain_try_cnt"] != 2.0 || next[0].(Object)["reset_cnt_gold"] != 0.0 || next[1].(Object)["remain_try_cnt"] != 1.0 {
+		t.Fatal(next)
+	}
+}
+
+func TestAbyssMigrationAndLimits(t *testing.T) {
+	a := AbyssProgress{Day: 4, Remaining: 2}
+	a.roll(4, 1)
+	if a.Remaining != 0 {
+		t.Fatal("refunded a spent entry")
+	}
+	a.roll(4, 3)
+	if a.Remaining != 2 {
+		t.Fatal("lost usage")
+	}
+	a = AbyssProgress{Day: 4, Remaining: 2, Reset: 1}
+	a.roll(4, 1)
+	if a.Remaining != 2 {
+		t.Fatal("lost paid entry")
+	}
+	a.roll(5, 1)
+	if a.Remaining != 1 || a.Reset != 0 {
+		t.Fatal(a)
+	}
+	raw, err := balance.Defaults.ReadFile("abyss.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []func([]abyssSetting){
+		func(r []abyssSetting) { r[0].Days = []string{"Monday", "Monday"} },
+		func(r []abyssSetting) { r[0].Days = []string{"Funday"} },
+		func(r []abyssSetting) { r[0].Price = 0 },
+		func(r []abyssSetting) { *r[0].Paid = -1 },
+		func(r []abyssSetting) { r[0].Free = nil },
+		func(r []abyssSetting) { r[0].Name = r[1].Name },
+	} {
+		var rows []abyssSetting
+		if err := json.Unmarshal(raw, &rows); err != nil {
+			t.Fatal(err)
+		}
+		bad(rows)
+		if new(economy).configureAbysses(rows) == nil {
+			t.Fatal("accepted invalid Abyss settings")
+		}
+	}
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import { readFileSync } from 'node:fs';
 import { encounter } from './expedition.mjs';
 
 // Sunday is 0, as in lobby/GetAbyss.target_day. These are the ordered
@@ -10,17 +11,21 @@ const materials = (kind, third = crystal) =>
 // The selector reuses the ice illustration for Metron. The stage maps
 // have independent artwork. Type 3 selects the zero-based RD layouts.
 const maps = [
-  ['Cryogenic', 'UI_SP_ST01', [0, 1, 4], materials('shell')],
-  ['Electric',  'UI_SP_ST03', [0, 2, 5], materials('metal')],
-  ['Volcanic',  'UI_SP_ST02', [0, 3, 6], materials('flamestone')],
-  ['Golden',    'UI_SP_ST04', [0, 1, 3, 5], materials('herb', 'RP1')],
-  ['Metron',    'UI_SP_ST01', [0, 2, 4, 6], [fragment, fragment, fragment]],
+  ['Cryogenic', 'UI_SP_ST01', materials('shell')],
+  ['Electric',  'UI_SP_ST03', materials('metal')],
+  ['Volcanic',  'UI_SP_ST02', materials('flamestone')],
+  ['Golden',    'UI_SP_ST04', materials('herb', 'RP1')],
+  ['Metron',    'UI_SP_ST01', [fragment, fragment, fragment]],
 ];
 
 export function addAbysses(data) {
+  const settings = JSON.parse(readFileSync(new URL('../config/balance/abyss.json', import.meta.url), 'utf8'));
+  const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   data.GetAbyss.list = [];
   data.GetAbyss.reset_price = [];
-  for (const [index, [name, panel, days, preview]] of maps.entries()) {
+  for (const [index, [name, panel, preview]] of maps.entries()) {
+    const rules = settings.find(row => row.abyss === name);
+    const days = rules.days.map(day => weekdays.indexOf(day)).sort();
     const area = 'Z90' + index;
     const title = name + ' Abyss';
     const links = [];
@@ -47,8 +52,10 @@ export function addAbysses(data) {
       stage: links, achieve_reward: chests});
     data.GetArea.stage.push(...links);
     data.GetArea.achieve_reward.push(...chests.map(row => ({...row, item_list: '[]', card_list: '[]'})));
-    data.GetAbyss.list.push({id: area, area_id: area, valid_day: JSON.stringify(days), try_cnt: 3,
-      reset_cnt: 1, res_id: panel, reward_id_1: preview[0], reward_id_2: preview[1], reward_id_3: preview[2]});
-    data.GetAbyss.reset_price.push({id: area, cnt: 1, price_type: 2, price: 500});
+    data.GetAbyss.list.push({id: area, area_id: area, valid_day: JSON.stringify(days), try_cnt: rules.free_entries,
+      reset_cnt: rules.purchasable_entries, res_id: panel, reward_id_1: preview[0], reward_id_2: preview[1], reward_id_3: preview[2]});
+    for (let cnt = 1; cnt <= rules.purchasable_entries; cnt++) {
+      data.GetAbyss.reset_price.push({id: area, cnt, price_type: 2, price: rules.entry_price_rupees});
+    }
   }
 }

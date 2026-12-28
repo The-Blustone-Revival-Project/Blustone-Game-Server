@@ -2,10 +2,10 @@
 
 See [balance evidence](balance-evidence.md) for sources, confidence levels and open questions.
 
-The server embeds all six [balance files](../config/balance/) at build time.
+The server embeds the [balance files](../config/balance/) at build time.
 To tune without rebuilding, mount that directory read-only and set
 `WORLD_BALANCE_DIR` to its path inside the container. Restart after editing.
-Supply all six files together. Startup checks the hunter route, calendar, level order,
+Supply the complete directory. Startup checks the hunter route, calendar, level order,
 thresholds and minimum costs and logs a SHA-256 digest of the settings. [JSON schemas](../config/schemas/)
 support editor validation. The server builds the corresponding reference responses from
 these settings and ignores older extracted copies.
@@ -132,3 +132,22 @@ exclude the Captain, awakened display variants and training materials.
 
 The odds are provisional operator choices in `internal/world/recruit.go`.
 Rank-specific tickets retain their guarantees. The tutorial has its own reward.
+
+## Abyss Excavation
+
+Edit [abyss.json](../config/balance/abyss.json) and restart the server.
+The client reference and the game use the same values. Changing entry rules
+does not require regenerating local map data.
+
+| Field | Meaning |
+| --- | --- |
+| abyss | One row each for Cryogenic, Electric, Volcanic, Golden and Metron. Order does not matter. |
+| days | One or more distinct English weekday names, Sunday through Saturday. The day changes at midnight UTC. |
+| free_entries | Free attempts on each open day, 0–99. Default 1. |
+| purchasable_entries | Extra attempts available per open day, 0–99. Default 0 disables purchases. |
+| entry_price_rupees | Positive whole Rupees per extra attempt, up to 2,147,483,647. Default 500. |
+
+A player can purchase one entry when out of attempts and outside a battle.
+The server tracks each Abyss separately. Midday edits preserve free attempts
+spent and purchased entries already granted. A battle in progress keeps its
+reservation. Closed maps stay visible in the selector.

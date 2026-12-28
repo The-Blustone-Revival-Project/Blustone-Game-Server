@@ -149,3 +149,12 @@ which value was chosen. Keep private screenshots and client files outside Git.
   for VIP1. The footage does not reveal the original sprite ID. ICON_VE is a
   14 by 17 shop glyph and IT_RK_VIP is an empty frame. After deployment, check
   the emblem's size and alignment in the stock client's reward popup.
+
+## Abyss Excavation
+
+| Setting | Assessment | Evidence |
+| --- | --- | --- |
+| Weekly rotation | Moderate inference | The original gameplay recording around 03:03–03:12 informed the selector and weekday labels. Mapping the first weekday to Sunday and using UTC are working assumptions. |
+| One free entry and zero purchases per open map per day | Operator choice | Requested defaults for this server. |
+| 500 Rupees per extra entry | Unconfirmed | Retains the earlier test refill price. The server now grants one entry per purchase. The original price and whether it escalated are unknown. |
+| Multiple purchase prices | Unconfirmed | One numbered price row per permitted purchase. Covered by server tests. Verify in the stock client before enabling paid entries. |

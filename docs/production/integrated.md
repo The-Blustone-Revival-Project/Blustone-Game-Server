@@ -340,7 +340,9 @@ without granting its rewards again.
 These are test settings. A win grants two of each distinct material.
 Metron's three preview slots produce one fragment stack. Golden also
 credits 100 Rupees per stage number directly to the balance. Each map
-allows three attempts per open day and one refill for 500 Rupees. Chests
+defaults to one free attempt per open day with purchases disabled.
+Configure the [schedule, entry limits and Rupee price](../balance.md#abyss-excavation)
+per map. Include abyss.json when mounting an external balance directory. Chests
 still require 3, 6 and 9 stars. The Sunday schedule is inferred from the
 first weekday label. Enemy waves, quantities, costs and guaranteed drops
 are provisional.

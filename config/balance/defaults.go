@@ -4,5 +4,5 @@ package balance
 
 import "embed"
 
-//go:embed gem-polishing.json guild-benefits.json daily-sign-in.json veteran-days.json item-icons.json hunter-search.json
+//go:embed gem-polishing.json guild-benefits.json daily-sign-in.json veteran-days.json item-icons.json hunter-search.json abyss.json
 var Defaults embed.FS

@@ -40,7 +40,7 @@ func TestAbyssLayout(t *testing.T) {
 		key := fmt.Sprintf("Z90%d", i)
 		a, row := rows[areaCount+1+i].(Object), selector[i].(Object)
 		if a["id"] != key || a["type"] != float64(3) || a["serial"] != float64(i) || a["resource_id"] != fmt.Sprintf("ST90%dBG", i) || a["title"] != want.name+" Abyss" ||
-			row["area_id"] != key || row["id"] != key || row["res_id"] != want.art || row["valid_day"] != want.days {
+			row["area_id"] != key || row["id"] != key || row["res_id"] != want.art || row["valid_day"] != want.days || row["try_cnt"] != float64(1) || row["reset_cnt"] != float64(0) {
 			t.Fatalf("wrong selector or map %s", key)
 		}
 		for k, ref := range want.preview {
@@ -89,7 +89,7 @@ func TestAbyssWeek(t *testing.T) {
 		}
 		for k, idx := range open {
 			row := today["list"].([]any)[k].(Object)
-			if row["abyss_id"] != "Z90"+string(idx) || row["remain_try_cnt"] != float64(3) || row["reset_cnt_gold"] != float64(0) {
+			if row["abyss_id"] != "Z90"+string(idx) || row["remain_try_cnt"] != float64(1) || row["reset_cnt_gold"] != float64(0) {
 				t.Fatal(day, row)
 			}
 		}
@@ -122,7 +122,7 @@ func TestAbyssPayouts(t *testing.T) {
 		return out
 	}
 	for slot := range 8 {
-		if slot == 3 || slot == 6 {
+		if slot > 0 {
 			now += 7 * daySeconds
 			s.Store.Close()
 			s = server(t, db)
@@ -141,7 +141,7 @@ func TestAbyssPayouts(t *testing.T) {
 			}
 			b := start(1)["abyss"].(Object)
 			log := strconv.Itoa(int(b["log_id"].(float64)))
-			if b["remain_try_cnt"] != float64(2-slot%3) || b["abyss_id"] != area {
+			if b["remain_try_cnt"] != float64(0) || b["abyss_id"] != area {
 				t.Fatal(stage, b)
 			}
 			complete := func() Object {
