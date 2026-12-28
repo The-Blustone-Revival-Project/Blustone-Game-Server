@@ -93,7 +93,7 @@ resolve both estimates.
 
 ## Guild benefits
 
-Each assessment covers all five benefit fields in that row of
+The table shows observed benefits where available and otherwise the values in
 [guild-benefits.json](../config/balance/guild-benefits.json). Equipment
 and gem discounts are independently configurable and currently equal.
 
@@ -101,14 +101,17 @@ and gem discounts are independently configurable and currently equal.
 |---:|---:|---:|---:|---:|---:|---|---|
 | 0 | 0% | 0% | 0% | 0% | 0 | Operator choice | Neutral starting tier. The creation screenshot does not show bonuses. |
 | 1 | 0% | 0% | 0% | 0% | 0 | Unconfirmed | Kept neutral pending evidence. |
-| 2 | 1% | 1% | 1% | 1% | 1 | Weak inference | Assumed gradual progression toward level 4. |
-| 3 | 2% | 2% | 2% | 2% | 2 | Weak inference | Same assumption. The individual steps are unknown. |
+| 2 | 1% | 1% | 1% | 1% | 1 | Weak inference | Assumed gradual progression toward level 3. |
+| 3 | 2% | 2% | 3% | 2% | 2 | Confirmed | Guild Level Up screen for level 3. The truncated labels match the order on the level 4 and 5 screens. |
 | 4 | 2.5% | 2.5% | 3% | 3% | 4 | Confirmed | Guild Level Up screen for level 4. |
 | 5 | 3% | 3% | 4% | 3% | 4 | Confirmed | Guild Level Up screen for level 5. |
 | 6 | 3% | 3% | 4% | 3% | 4 | Unconfirmed | Repeats level 5 until a level 6 benefit screen is available. |
 | 7â€“8 | 3% | 3% | 4% | 3% | 4 | Unconfirmed | Hold level 5 benefits pending more evidence. |
 
+The configured level 3 training discount is still 2%. The screen shows 3%.
+
 **Strong inference** â€” each row shows the total benefit in effect.
+Levels 3 and 4 both show a 3% training discount.
 The level 4 and 5 screens both show four fuel and 3% dispatch reduction.
 A separate Activity Supply screen for Legends also shows four guild fuel,
 and the collection screen separates four fuel from base and veteran fuel.
