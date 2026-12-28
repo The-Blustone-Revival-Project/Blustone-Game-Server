@@ -80,7 +80,7 @@ advancement and 10,000,000 for rewards.
 | 2 | 120,000 | Moderate inference | Assumes a 100,000 step followed by 500,000. Legends was already level 2 at 150,775, so the entry threshold can be no higher than that. |
 | 3 | 620,000 | Confirmed | Two Legends level 2 screenshots show 150,775 / 620,000 and 185,500 / 620,000. |
 | 4 | 3,120,000 | Moderate inference | Assumes a 2,500,000 step followed by 12,500,000. Level 4 is visible at 9,994,250. |
-| 5 | 15,620,000 | Confirmed | Legends level 4, 9,994,250 / 15,620,000. |
+| 5 | 15,620,000 | Confirmed | Legends level 4 shows the same target at 9,994,250 and 10,000,050 lifetime contribution. |
 | 6 | 35,620,000 | Confirmed | Legends level 5, 32,319,276 / 35,620,000. |
 | 7 | 75,620,000 | Weak inference | A provisional 40 million step followed by 60 million. The level 7 screenshot only bounds this threshold from above at about 100 million. |
 | 8 | 135,620,000 | Strong inference | Partially obscured Canadian guild level 7 denominator. The visible digits and earlier 620,000 suffix agree. |
@@ -247,7 +247,11 @@ for 2018-08-19 and 2019-04-03.
   show a separate contribution reward target of 750,000 at 150,775 and
   185,500 progress. The four stars suggest 750,000,
   2,250,000, 5,000,000 and 10,000,000. Only the second lacks a matching
-  observed denominator. The reported repeating ten-million cycle fits
+  observed denominator.
+- **Confirmed rollover at 10,000,000.** Legends stayed at level 4 as its
+  reward counter went from 9,994,250 / 10,000,000 (three stars lit) to
+  50 / 750,000 (no stars lit) at 10,000,050 lifetime contribution. The
+  excess 50 carried into the next cycle. A repeating ten-million cycle fits
   32,319,276 lifetime with 2,319,276 progress and about 100,331,034 with
   331,034 progress. These are separate from guild advancement. The current
   individual donation simulation does not implement shared guild milestones.
