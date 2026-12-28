@@ -273,6 +273,11 @@ that natural star rank did not change this cost. Treat a shared recipe as
 provisional until another hunter is observed. The screenshot shows no
 partners selected, so it cannot establish how many tickets can be used at once.
 
+The player confirmed that a 4-star ticket cannot replace a naturally
+3-star hunter. Ordinary transcendence already matches the ticket to the
+hunter’s natural rank. Keep this eligibility rule separate from the question
+of whether material costs vary by rank.
+
 ## Challenge Invitation purchases
 
 The Guru 1 screenshot shows 659/6 invitations, 15/15 purchases available
