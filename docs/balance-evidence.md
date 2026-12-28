@@ -255,10 +255,17 @@ for 2018-08-19 and 2019-04-03.
   32,319,276 lifetime with 2,319,276 progress and about 100,331,034 with
   331,034 progress. These are separate from guild advancement. The current
   individual donation simulation does not implement shared guild milestones.
-- Mandarin was the highest Fight Club tier according to the player. A rank 1
-  results screen shows 2,500 Fight Chips and 800 Manda. Keep this separate
-  from the simulated standings. The numeric tier mapping, other brackets and
-  purchase status of historical Manda remain unverified.
+- The player identifies Mandarin as the highest Fight Club tier. Two
+  Previous League Results screenshots show different payouts within it.
+  Keep these observations separate from the simulated standings. The
+  numeric tier mapping, reward bracket boundaries and whether the Manda
+  was free or paid remain unverified.
+
+  | Mandarin rank | Fight Chips | Manda |
+  | ---: | ---: | ---: |
+  | 1 | 2,500 | 800 |
+  | 1,212 | 800 | 175 |
+
 - The 104/153 screen counts hunter instances. The player recalls the plus
   button and the client reads a type 9 expansion item and a purchase limit.
   Starting capacity, increment, maximum, currency and prices remain unknown.
