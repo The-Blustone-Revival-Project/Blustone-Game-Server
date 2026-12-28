@@ -320,14 +320,23 @@ a list of `CSRSyncShop::BONUS_ITEM` entries to the result popup. The shared
 purchase handler can add inventory items. The callbacks do not establish
 the original reward tables.
 
-| Purchase | Possible rare bonus from player recollection |
+**Confirmed rupee exchange outcome.** The "Very Successful Purchase"
+screen shows 1,600%, 80,000 rupees and a separate extra bonus of three
+Veteran Point Gift Certificates. The player identifies the payment as
+gold tickets. The receipt does not show the number of tickets spent.
+If 1,600% represents the total payout, the implied base is 5,000 rupees.
+One receipt cannot establish the multiplier formula, odds or whether
+the certificates always accompany that payout.
+
+| Purchase | Other possibilities from player recollection, unverified |
 | --- | --- |
 | Ornithopter fuel | Fuel ticket or veteran ticket |
-| Rupees | Rupee ticket in place of the fuel ticket, or possibly a veteran ticket |
-| Fight Club invitations | Possibly a Fight Club ticket for more entries or a veteran ticket |
+| Rupees | Rupee ticket |
+| Fight Club invitations | Fight Club ticket for more entries or a veteran ticket |
 
-These recollections are unverified. Exact ticket IDs, quantities, odds and
-eligibility by payment method remain unknown. The server currently grants no bonus items on direct refills.
+Exact ticket IDs and eligibility across payment methods remain unknown.
+The server's direct refill offers cover fuel and invitations only, with
+no bonus items. Gold ticket exchange is absent from that path.
 
 ## Cruise dispatch batches
 
