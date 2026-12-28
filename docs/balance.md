@@ -10,6 +10,13 @@ thresholds and minimum costs and logs a SHA-256 digest of the settings. [JSON sc
 support editor validation. The server builds the corresponding reference responses from
 these settings and ignores older extracted copies.
 
+## Fourth transcendence
+
+`fourth-transcendence.json` sets the price and partner count for the first
+post-awakening step on hunters with partner recipes. The server publishes the
+same settings in GetCardAwaken. Material-only hunters and later steps keep
+their existing costs. A substitute ticket must match the natural star rank.
+
 ## Fight Club invitations
 
 [Fight Club settings](../config/balance/fight-club.json) set the regeneration

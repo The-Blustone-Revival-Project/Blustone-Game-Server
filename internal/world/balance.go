@@ -125,6 +125,13 @@ func (s *Server) readBalance(source fs.FS) error {
 	if err := s.applyItemIcons(icons); err != nil {
 		return err
 	}
+	var fourth fourthTranscendence
+	if err := read("fourth-transcendence.json", &fourth); err != nil {
+		return err
+	}
+	if err := fourth.apply(s); err != nil {
+		return err
+	}
 	var invites inviteRules
 	if err := read("fight-club.json", &invites); err != nil {
 		return err

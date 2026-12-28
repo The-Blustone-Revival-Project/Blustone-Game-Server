@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rupees",
+    "partners",
+    "metron_crystals",
+    "metron_fragments"
+  ],
+  "properties": {
+    "rupees": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000000
+    },
+    "partners": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "metron_crystals": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "metron_fragments": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    }
+  }
+}

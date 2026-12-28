@@ -93,12 +93,26 @@ func TestAdvancedTraining(t *testing.T) {
 		step(i, 2001)
 	}
 	step(4, 2001)
+	edit(func(p *Player, now int64) {
+		p.Gold += 35000
+		p.grantStack("local_metron_crystal", 35)
+		p.grantStack("local_metron_fragment", 400)
+		partners = append(partners, p.issue("017", 3, 0, now))
+	})
+	last(1, 2001, partners[6], partners[6])
+	last(1, 2001, partners[6], wrong)
 	last(1, 2001)
 	last(1, 2001, wrong)
 	last(2, 2001, partners[6])
 	for i := 1; i <= 3; i++ {
-		r := last(i, 1, partners[5+i])
-		if len(r["removed_item"].([]any)) != 1 || r["user"].(Object)["gold"].(Object)["cur"] != float64(30000-2500*i*(i+1)) {
+		ids := []int{partners[5+i]}
+		materials := 1
+		if i == 1 {
+			ids = append(ids, partners[9])
+			materials = 2
+		}
+		r := last(i, 1, ids...)
+		if len(r["removed_item"].([]any)) != materials || r["user"].(Object)["gold"].(Object)["cur"] != float64(30000-2500*i*(i+1)) {
 			t.Fatal("awakened receipt")
 		}
 		last(i, 2001, partners[5+i])
@@ -222,4 +236,44 @@ func TestTranscendDuringDispatch(t *testing.T) {
 	if after.card(target).Overcome != 1 || after.card(awakened).AwakeOvercome != 1 || after.Gold != pending.Gold+2*before.Dispatch.Terms.Gold {
 		t.Fatal("settlement changed training or rewards")
 	}
+}
+
+func TestVincentAwakenedTickets(t *testing.T) {
+	s := server(t, filepath.Join(t.TempDir(), "vincent.db"))
+	const uid = 108
+	trainedParty(t, s, uid)
+	for n := 6; n <= 8; n++ {
+		winStage(t, s, uid, n)
+	}
+	var id, partner, wrong, ticket int
+	check := func(fn func(*Player, int64)) {
+		t.Helper()
+		_, err := s.Store.apply(t.Context(), uid, func(p *Player, now int64) Reply { fn(p, now); return ok(Object{}) })
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	check(func(p *Player, now int64) {
+		p.Gold = 40000
+		p.Items = nil
+		p.grantStack("local_metron_crystal", 40)
+		p.grantStack("local_metron_fragment", 400)
+		id = p.issue("010", 5, 2900, now)
+		p.card(id).Overcome = 3
+		p.card(id).Awake = 3
+		partner = p.issue("010", 4, 0, now)
+		wrong = p.issue("913", 3, 0, now)
+		ticket = p.issue("914", 4, 0, now)
+	})
+	attempt := func(other, code int) {
+		call(t, s, "/gym/AwakenOvercome", uid, code, "target_inst_id", fmt.Sprint(id), "target_cnt", "1", "src_inst_id_list", fmt.Sprintf("[%d,%d]", partner, other))
+	}
+	attempt(wrong, 2001)
+	attempt(ticket, 1)
+	attempt(ticket, 2001)
+	check(func(p *Player, _ int64) {
+		if p.Gold != 0 || len(p.Items) != 0 || p.card(id).AwakeOvercome != 1 || p.card(wrong) == nil || p.card(ticket) != nil || p.card(partner) != nil {
+			t.Fatal("incorrect fourth transcendence charge")
+		}
+	})
 }

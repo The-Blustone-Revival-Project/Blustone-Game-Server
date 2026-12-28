@@ -9,6 +9,48 @@ import (
 	"strconv"
 )
 
+type fourthTranscendence struct {
+	Rupees    int `json:"rupees"`
+	Partners  int `json:"partners"`
+	Crystals  int `json:"metron_crystals"`
+	Fragments int `json:"metron_fragments"`
+}
+
+// Patch the client reference before the training validator reads the same recipes.
+func (c fourthTranscendence) apply(s *Server) error {
+	if c.Rupees < 1 || c.Rupees > 10000000 || c.Partners < 1 || c.Partners > 5 || c.Crystals < 1 || c.Crystals > 100000 || c.Fragments < 1 || c.Fragments > 100000 {
+		return errors.New("invalid fourth-transcendence.json costs")
+	}
+	const key = "/reference/GetCardAwaken"
+	if s.refs[key] == nil {
+		return nil
+	}
+	var data map[string]json.RawMessage
+	var rows []Object
+	if json.Unmarshal(s.refs[key], &data) != nil || json.Unmarshal(data["overcome_src_list"], &rows) != nil {
+		return errors.New("invalid awakened transcendence reference")
+	}
+	for _, r := range rows {
+		// Preserve special material-only recipes.
+		if r["cnt"] != float64(1) || r["src_card_cnt"] == float64(0) {
+			continue
+		}
+		r["gold"], r["src_card_cnt"] = c.Rupees, c.Partners
+		r["item_list"] = []Object{{"ref_id": "local_metron_crystal", "qty": c.Crystals}, {"ref_id": "local_metron_fragment", "qty": c.Fragments}}
+	}
+	raw, err := json.Marshal(rows)
+	if err != nil {
+		return err
+	}
+	data["overcome_src_list"] = raw
+	out, err := json.Marshal(data)
+	if err != nil {
+		return err
+	}
+	s.refs[key] = out
+	return nil
+}
+
 type trainingEffects struct {
 	partial            [6]int
 	ordinary, awakened [4]map[string]float32
@@ -201,7 +243,7 @@ func (s *Server) advancedTraining(p *Player, path string, f url.Values) Reply {
 			}
 			h := p.card(id)
 			// Special transcendence trainers are distinct from level and rank trainers.
-			special := path == "/gym/Overcome" && s.birth[c.Ref] >= 2 && h.Rank == s.birth[c.Ref] && h.Ref == strconv.Itoa(910+s.birth[c.Ref])
+			special := s.birth[c.Ref] >= 2 && s.birth[c.Ref] <= 4 && h.Rank == s.birth[c.Ref] && h.Ref == strconv.Itoa(910+s.birth[c.Ref])
 			if !special && (family == "" || s.training.hunters[h.Ref].family != family || h.Rank < recipe.MinRank || s.strength[hunterRank{h.Ref, h.Rank}] == nil) {
 				return reject("wrong partner family or rank")
 			}
