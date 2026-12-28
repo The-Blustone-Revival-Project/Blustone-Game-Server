@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
 
 // One campaign per broker job. No recipient expansion, save scans or remote
@@ -17,23 +19,82 @@ const supplySchema = `
 CREATE TABLE IF NOT EXISTS supply_campaigns(
  id INTEGER PRIMARY KEY AUTOINCREMENT, job TEXT UNIQUE NOT NULL,
  created_ms INTEGER NOT NULL, expires INTEGER NOT NULL, target INTEGER NOT NULL,
-  fuel INTEGER NOT NULL,manda INTEGER NOT NULL);
+ fuel INTEGER NOT NULL,manda INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS supply_reset_blocks(
+ pvid INTEGER NOT NULL, campaign INTEGER NOT NULL, PRIMARY KEY(pvid,campaign));
+CREATE INDEX IF NOT EXISTS supply_block_campaign ON supply_reset_blocks(campaign);
+CREATE TRIGGER IF NOT EXISTS supply_remove_blocks AFTER DELETE ON supply_campaigns
+ BEGIN DELETE FROM supply_reset_blocks WHERE campaign=OLD.id; END;
 CREATE INDEX IF NOT EXISTS supply_expiry ON supply_campaigns(expires);
 CREATE INDEX IF NOT EXISTS supply_target ON supply_campaigns(target,expires);`
 
+// Upgrade existing offers in place. Their stored absolute deadlines stay valid.
+func installSupplySchema(db *sql.DB) error {
+	if _, err := db.Exec(supplySchema); err != nil {
+		return err
+	}
+	for _, name := range []string{"starts", "login_end", "lifetime", "message"} {
+		var missing bool
+		if err := db.QueryRow("SELECT NOT EXISTS(SELECT 1 FROM pragma_table_info('supply_campaigns') WHERE name=?)", name).Scan(&missing); err != nil {
+			return err
+		}
+		if missing {
+			spec := " INTEGER NOT NULL DEFAULT 0"
+			if name == "message" {
+				spec = " TEXT NOT NULL DEFAULT ''"
+			}
+			if _, err := db.Exec("ALTER TABLE supply_campaigns ADD COLUMN " + name + spec); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// Read once at startup. A campaign freezes the advertised claim period.
+func (s *Store) ConfigureSupplyTiming(lifetime, cleanup string) error {
+	parse := func(raw string, fallback, limit time.Duration) (time.Duration, error) {
+		if raw == "" {
+			return fallback, nil
+		}
+		d, err := time.ParseDuration(raw)
+		if err != nil || d < time.Minute || d > limit || d%time.Second != 0 {
+			return 0, fmt.Errorf("invalid supply duration")
+		}
+		return d, nil
+	}
+	d, err := parse(lifetime, 7*24*time.Hour, 365*24*time.Hour)
+	if err != nil {
+		return err
+	}
+	interval, err := parse(cleanup, time.Hour, 24*time.Hour)
+	if err != nil {
+		return err
+	}
+	s.supplyLifetime = int64(d / time.Second)
+	s.supplyCleanup = interval
+	return nil
+}
+
 type supplyReceipt struct {
-	ID      int  `json:"id"`
-	Claimed bool `json:"claimed"`
+	Deadline int64 `json:"deadline,omitempty"`
+	ID       int   `json:"id"`
+	Claimed  bool  `json:"claimed"`
 }
 type supplyOffer struct {
+	title             string
 	campaign, expires int64
 	fuel, manda       int
 }
 
-func (p *Player) loadOffers(ctx context.Context, tx *sql.Tx, now int64, listing bool) error {
-	// A new or reset save cannot inherit an older offer.
-	rows, err := tx.QueryContext(ctx, `SELECT id,expires,fuel,manda FROM supply_campaigns c
- WHERE target IN(0,?) AND expires>? AND created_ms>? ORDER BY id`, p.PVID, now, p.SupplyBornMS)
+func (p *Player) loadOffers(ctx context.Context, tx *sql.Tx, now int64, path string) error {
+	// Event rewards require lobby entry. An inbox refresh can only redisplay
+	// an existing event receipt. Scheduled broadcasts snapshot saves at opening.
+	rows, err := tx.QueryContext(ctx, `SELECT id,expires,fuel,manda,login_end,lifetime,message FROM supply_campaigns c
+ WHERE target IN(0,?) AND expires>? AND starts<=?
+ AND (login_end>0 OR (CASE WHEN target=0 AND starts>0 THEN starts*1000 ELSE created_ms END)>?)
+ AND NOT EXISTS(SELECT 1 FROM supply_reset_blocks WHERE pvid=? AND campaign=c.id)
+ ORDER BY id`, p.PVID, now, now, p.SupplyBornMS, p.PVID)
 	if err != nil {
 		return err
 	}
@@ -41,11 +102,29 @@ func (p *Player) loadOffers(ctx context.Context, tx *sql.Tx, now int64, listing 
 	current := map[int64]supplyReceipt{}
 	for rows.Next() {
 		var o supplyOffer
-		if err := rows.Scan(&o.campaign, &o.expires, &o.fuel, &o.manda); err != nil {
+		var end, lifetime int64
+		if err := rows.Scan(&o.campaign, &o.expires, &o.fuel, &o.manda, &end, &lifetime, &o.title); err != nil {
 			return err
 		}
+		if o.title == "" {
+			o.title = "World supplies"
+		}
 		r, ok := p.Inbox[o.campaign]
-		if !ok && !listing {
+		if end > 0 {
+			if !ok {
+				if path != "/lobby/Enter" || now >= end {
+					continue
+				}
+				r.Deadline = now + lifetime
+			}
+			// Keep expired receipts until campaign cleanup to prevent requalification.
+			if r.Deadline <= now {
+				current[o.campaign] = r
+				continue
+			}
+			o.expires = r.Deadline
+		}
+		if !ok && path == "/supply/SpecialListReward" {
 			continue
 		}
 		if !ok {
@@ -65,7 +144,7 @@ func (p *Player) inboxRows(now int64) []Object {
 	rows := p.Supply.specials(now)
 	for _, o := range p.offers {
 		r := p.Inbox[o.campaign]
-		rows = append(rows, Object{"id": r.ID, "expire_date": o.expires, "npc_id": "N001", "title": "World supplies",
+		rows = append(rows, Object{"id": r.ID, "expire_date": o.expires, "npc_id": "N001", "title": o.title,
 			"gold": 0, "ap": o.fuel, "free_iap": o.manda, "iap": 0, "bp": 0, "honor": 0, "user_exp": 0, "vip_exp": 0,
 			"is_skin_duplicate": 0, "str_id": "", "str_param": "", "item_list": "[]", "card_list": "[]", "gem_list": "[]", "skin_list": "[]"})
 	}
@@ -94,7 +173,9 @@ func (p *Player) claimInbox(ids []int, now int64) Reply {
 		delete(byID, id)
 		total.ap += o.fuel
 		total.free += o.manda
-		p.Inbox[o.campaign] = supplyReceipt{ID: id, Claimed: true}
+		r := p.Inbox[o.campaign]
+		r.Claimed = true
+		p.Inbox[o.campaign] = r
 	}
 	if p.AP > 2147483647-total.ap || p.Free > 2147483647-total.free || p.Gold > 2147483647-total.gold {
 		return reject("wallet full")
@@ -118,7 +199,7 @@ func (w *ErasureWorker) RunSupplies(ctx context.Context, log *slog.Logger, pv *I
 			if _, err := q.store.db.ExecContext(ctx, "DELETE FROM supply_campaigns WHERE expires<=?", now.Unix()); err != nil {
 				log.Warn("supply_cleanup_pending")
 			}
-			next = now.Add(time.Hour)
+			next = now.Add(q.store.supplyCleanup)
 		}
 		delay := 2 * time.Second
 		if err := q.consumeJob(ctx, pv.installSupply); err != nil {
@@ -135,11 +216,11 @@ func (w *ErasureWorker) RunSupplies(ctx context.Context, log *slog.Logger, pv *I
 
 func (i *Integration) installSupply(ctx context.Context, j delivery) error {
 	p := j.Payload
-	if len(p) != 7 || !jobToken.MatchString(j.ID) || p["type"] != "world.supply.v1" || p["server_id"] != fmt.Sprint(i.world) || p["authority"] == "" {
+	if len(p) != 11 || !validSupplyMessage(p["message"]) || !jobToken.MatchString(j.ID) || p["type"] != "world.supply.v1" || p["server_id"] != fmt.Sprint(i.world) || p["authority"] == "" {
 		return invalidJob
 	}
-	var target, fuel, manda int64
-	for key, dest := range map[string]*int64{"pvid": &target, "fuel": &fuel, "free_manda": &manda} {
+	var target, fuel, manda, start, end, lifetime int64
+	for key, dest := range map[string]*int64{"starts_at": &start, "ends_at": &end, "claim_seconds": &lifetime, "pvid": &target, "fuel": &fuel, "free_manda": &manda} {
 		n, e := strconv.ParseInt(p[key], 10, 64)
 		if e != nil || n < 0 || fmt.Sprint(n) != p[key] {
 			return invalidJob
@@ -149,7 +230,14 @@ func (i *Integration) installSupply(ctx context.Context, j delivery) error {
 	if fuel > 100000 || manda > 100000 || fuel+manda == 0 || target > 4294967295 {
 		return invalidJob
 	}
+	if lifetime != i.store.supplyLifetime || start > 2147483647-lifetime || end > 2147483647-lifetime || (p["audience"] != "login" && end != 0) {
+		return invalidJob
+	}
 	switch p["audience"] {
+	case "login":
+		if target != 0 || end <= start || end <= i.store.now().Unix() {
+			return invalidJob
+		}
 	case "all":
 		if target != 0 {
 			return invalidJob
@@ -180,12 +268,27 @@ func (i *Integration) installSupply(ctx context.Context, j delivery) error {
 	if !i.store.SuppliesEnabled || j.Scheduled <= 0 || j.Scheduled > now || j.Expires <= now || j.Until <= now || j.Expires-j.Scheduled > 300000 {
 		return invalidJob
 	}
+	expires := max(j.Scheduled/1000, start, end) + lifetime
 	// An erased person's delayed job must not recreate a personal record.
-	_, err = tx.ExecContext(ctx, `INSERT INTO supply_campaigns(job,created_ms,expires,target,fuel,manda)
- SELECT ?,?,?,?,?,? WHERE ?=0 OR EXISTS(SELECT 1 FROM players WHERE pvid=?)
- ON CONFLICT(job) DO NOTHING`, j.ID, j.Scheduled, j.Scheduled/1000+7*daySeconds, target, fuel, manda, target, target)
+	_, err = tx.ExecContext(ctx, `INSERT INTO supply_campaigns(job,created_ms,expires,target,fuel,manda,starts,login_end,lifetime,message)
+ SELECT ?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR EXISTS(SELECT 1 FROM players WHERE pvid=?)
+ ON CONFLICT(job) DO NOTHING`, j.ID, j.Scheduled, expires, target, fuel, manda, start, end, lifetime, p["message"], target, target)
 	if err != nil {
 		return err
 	}
 	return tx.Commit()
+}
+
+// The native supply title is a single line. Exclude markup, format
+// placeholders and invisible control characters.
+func validSupplyMessage(text string) bool {
+	if !utf8.ValidString(text) || utf8.RuneCountInString(text) > 48 || text != strings.TrimSpace(text) || strings.ContainsAny(text, "<>%") {
+		return false
+	}
+	for _, r := range text {
+		if !unicode.IsPrint(r) {
+			return false
+		}
+	}
+	return true
 }

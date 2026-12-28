@@ -78,11 +78,25 @@ Configure the private summary endpoint in PV for the current owner. Test in
 Natara with one player before selecting all players.
 
 Each job creates one row in supply_campaigns after checking current PV
-authorization. The queue submission time determines eligibility and starts
-the seven-day claim period. Keep broker and world clocks synchronized.
-Older saves without a creation timestamp count as existing. New saves
-and resets at or after submission are excluded. Lobby entry and Supply
-Inbox refresh assign local parcel IDs. A successful claim commits the
-receipt and wallet together. A repeat delivery cannot duplicate the offer.
-Reset and deletion remove individual grants. Expired campaigns are cleaned
-hourly while the worker runs. Keep the worker enabled through claim expiry.
+authorization. Keep broker and world clocks synchronized. The worker
+installs scheduled offers immediately. Lobby entry and Supply Inbox refresh
+assign local parcel IDs. A successful claim commits the receipt and wallet
+together. A repeat delivery cannot duplicate the offer.
+
+| Audience | Qualification | Collection period begins |
+| --- | --- | --- |
+| All | Existing saves at opening, including older saves without a creation timestamp | Distribution start |
+| One player | The named save at submission. Reset and deletion remove the grant | Distribution start |
+| Login event | First successful /lobby/Enter from opening up to but excluding the deadline, including new players | That player's qualifying entry |
+
+A refresh alone cannot qualify a player for a login event. Returning or
+resetting a save cannot restart a collection period. A reset during an
+open event stores a temporary exclusion only for already qualified saves.
+Account deletion removes it. No general login history is needed.
+
+Set WORLD_SUPPLY_CLAIM_LIFETIME (default 168h, maximum 8760h) and
+WORLD_SUPPLY_CLEANUP_INTERVAL (default 1h, maximum 24h) as Go durations,
+at least 1m and in whole seconds. Restart to apply. The collection period
+is fixed when an offer is installed. A change invalidates outstanding previews.
+Keep the worker active through the final login deadline plus the collection
+period. Expired rewards disappear immediately, independently of cleanup.

@@ -71,6 +71,10 @@ func main() {
 		log.Error("invalid_supplies_configuration")
 		os.Exit(1)
 	}
+	if err := store.ConfigureSupplyTiming(os.Getenv("WORLD_SUPPLY_CLAIM_LIFETIME"), os.Getenv("WORLD_SUPPLY_CLEANUP_INTERVAL")); err != nil {
+		log.Error("invalid_supply_timing")
+		os.Exit(1)
+	}
 	store.SuppliesEnabled = supplies == "1"
 	reset := os.Getenv("WORLD_RESET_ENABLED")
 	if reset != "" && reset != "0" && (reset != "1" || pv == nil || os.Getenv("WORLD_QUEUE_ORIGIN") == "") {

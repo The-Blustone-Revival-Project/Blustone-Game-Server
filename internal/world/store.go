@@ -254,6 +254,8 @@ func (p *Player) valid(id uint32) bool {
 
 type Store struct {
 	SuppliesEnabled bool
+	supplyLifetime  int64
+	supplyCleanup   time.Duration
 	fuelPerHelp     int
 	guildChat       bool
 	track           bool
@@ -288,7 +290,7 @@ func Open(path string, now func() time.Time) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	if _, err = db.Exec(supplySchema); err != nil {
+	if err = installSupplySchema(db); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -296,7 +298,8 @@ func Open(path string, now func() time.Time) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	return &Store{db: db, now: now}, nil
+	s := &Store{db: db, now: now}
+	return s, s.ConfigureSupplyTiming("", "")
 }
 func (s *Store) Close() error { return s.db.Close() }
 
@@ -338,7 +341,7 @@ func (s *Store) apply(ctx context.Context, id uint32, run func(*Player, int64) R
 	previous := p.chatMembership()
 	a, _ := ctx.Value(actionKey{}).(action)
 	if s.SuppliesEnabled && (a.path == "/lobby/Enter" || a.path == "/supply/RefreshSpecialList" || a.path == "/supply/SpecialListReward") {
-		if err = p.loadOffers(ctx, tx, now, a.path != "/supply/SpecialListReward"); err != nil {
+		if err = p.loadOffers(ctx, tx, now, a.path); err != nil {
 			return Reply{}, err
 		}
 	}

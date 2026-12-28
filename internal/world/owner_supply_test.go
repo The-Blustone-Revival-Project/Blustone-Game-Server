@@ -47,7 +47,7 @@ func TestSupplyDistribution(t *testing.T) {
 	before := state()
 	now = now.Add(time.Second)
 	ms := now.UnixMilli()
-	job := delivery{ID: "bulk", Scheduled: ms, Until: ms + 300000, Expires: ms + 300000, Payload: map[string]string{"type": "world.supply.v1", "server_id": "4", "authority": "previous", "audience": "all", "pvid": "0", "fuel": "50", "free_manda": "0"}}
+	job := delivery{ID: "bulk", Scheduled: ms, Until: ms + 300000, Expires: ms + 300000, Payload: map[string]string{"message": "", "starts_at": "0", "ends_at": "0", "claim_seconds": "604800", "type": "world.supply.v1", "server_id": "4", "authority": "previous", "audience": "all", "pvid": "0", "fuel": "50", "free_manda": "0"}}
 	if i.installSupply(ctx, job) != invalidJob {
 		t.Fatal("stale authority")
 	}
@@ -97,4 +97,81 @@ func TestSupplyDistribution(t *testing.T) {
 	if len(list(15)) != 0 {
 		t.Fatal("expired")
 	}
+}
+
+func TestLoginEvent(t *testing.T) {
+	s := server(t, ":memory:")
+	ctx := context.Background()
+	s.Store.SuppliesEnabled = true
+	now := s.Store.now()
+	s.Store.now = func() time.Time { return now }
+	auth := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/internal/accounts/v1/world-ready" {
+			t.Error(r.URL.Path)
+		}
+		fmt.Fprint(w, `{"world_id":4,"supply_authority":"current"}`)
+	}))
+	defer auth.Close()
+	i := Integration{store: s.Store, world: 4, client: auth.Client(), origin: auth.URL}
+
+	if s.Store.ConfigureSupplyTiming("0s", "1h") == nil || s.Store.ConfigureSupplyTiming("2h", "-1s") == nil {
+		t.Fatal("bad timing")
+	}
+	if err := s.Store.ConfigureSupplyTiming("1h", "10m"); err != nil || s.Store.supplyCleanup != 10*time.Minute {
+		t.Fatal(err)
+	}
+	start := now.Unix() + 60
+	end := start + 7200
+	ms := now.UnixMilli()
+	job := delivery{ID: "login", Scheduled: ms, Until: ms + 300000, Expires: ms + 300000, Payload: map[string]string{
+		"message": "Thank you for testing!", "starts_at": fmt.Sprint(start), "ends_at": fmt.Sprint(end), "claim_seconds": "3600", "type": "world.supply.v1", "server_id": "4", "authority": "current", "audience": "login", "pvid": "0", "fuel": "45", "free_manda": "0"}}
+	if err := i.installSupply(ctx, job); err != nil {
+		t.Fatal(err)
+	}
+	check := func(uid int, login bool, deadline int64) int {
+		t.Helper()
+		path := "/supply/RefreshSpecialList"
+		if login {
+			path = "/lobby/Enter"
+		}
+		for _, raw := range call(t, s, path, uid, 1).(Object)["special"].([]any) {
+			row := raw.(Object)
+			if row["title"] == "Thank you for testing!" {
+				if int64(row["expire_date"].(float64)) != deadline {
+					t.Fatal(uid, row)
+				}
+				return int(row["id"].(float64))
+			}
+		}
+		if deadline != 0 {
+			t.Fatal("missing event", uid)
+		}
+		return 0
+	}
+	check(14, true, 0)
+	now = time.Unix(start, 0)
+	check(14, false, 0)
+	check(14, true, start+3600)
+	check(15, true, start+3600)
+	q := ErasureWorker{store: s.Store, base: "https://queue.invalid/v1/account-delete-world-4/"}
+	reset, err := q.Resetter("4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ms = now.UnixMilli()
+	if err = reset.reset(ctx, delivery{ID: "reset", Scheduled: ms, Until: ms + 60000, Expires: ms + 300000, Payload: map[string]string{"type": "fixture.reset.v1", "server_id": "4", "pvid": "15"}}); err != nil {
+		t.Fatal(err)
+	}
+	check(15, true, 0)
+	now = now.Add(30 * time.Minute)
+	check(14, true, start+3600)
+	now = now.Add(30 * time.Minute)
+	check(14, true, 0)
+	now = time.Unix(end-1, 0)
+	id := check(16, true, end-1+3600)
+	now = time.Unix(end, 0)
+	check(17, true, 0)
+	check(16, false, end-1+3600)
+	call(t, s, "/supply/SpecialListReward", 16, 1, "id_list", fmt.Sprintf("[%d]", id))
+	check(16, true, 0)
 }

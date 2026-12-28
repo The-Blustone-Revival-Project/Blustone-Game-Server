@@ -140,6 +140,9 @@ func (w *ErasureWorker) erase(ctx context.Context, p map[string]string) error {
 		return e
 	}
 	defer tx.Rollback()
+	if _, e = tx.ExecContext(ctx, "DELETE FROM supply_reset_blocks WHERE pvid=?", id); e != nil {
+		return e
+	}
 	if _, e = tx.ExecContext(ctx, "DELETE FROM journeys WHERE pvid=?", id); e != nil {
 		return e
 	}

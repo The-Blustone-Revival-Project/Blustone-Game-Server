@@ -93,6 +93,13 @@ func (w *ResetWorker) reset(ctx context.Context, job delivery) error {
 				return err
 			}
 		}
+		// Only reset saves need a separate once-per-event marker. No login log.
+		if _, err = tx.ExecContext(ctx, `INSERT OR IGNORE INTO supply_reset_blocks
+ SELECT p.pvid,c.id FROM players p,json_each(CAST(p.state AS TEXT),'$.supply_receipts') r
+ JOIN supply_campaigns c ON c.id=CAST(r.key AS INTEGER)
+ WHERE p.pvid=? AND c.login_end>?`, id, now/1000); err != nil {
+			return err
+		}
 		if err = deletePlayer(ctx, tx, id); err != nil {
 			return err
 		}
