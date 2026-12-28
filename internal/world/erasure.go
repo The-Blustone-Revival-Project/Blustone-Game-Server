@@ -156,7 +156,7 @@ func (w *ErasureWorker) erase(ctx context.Context, p map[string]string) error {
 }
 
 func deletePlayer(ctx context.Context, tx *sql.Tx, id uint64) error {
-	for _, q := range []string{"DELETE FROM pv_mail_grants WHERE pvid=?", "DELETE FROM players WHERE pvid=?"} {
+	for _, q := range []string{"DELETE FROM supply_campaigns WHERE target=?", "DELETE FROM pv_mail_grants WHERE pvid=?", "DELETE FROM players WHERE pvid=?"} {
 		if _, e := tx.ExecContext(ctx, q, id); e != nil {
 			return e
 		}

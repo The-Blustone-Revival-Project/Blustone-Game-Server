@@ -328,13 +328,31 @@ func (i *Integration) summary(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		World      int32    `json:"world_id"`
-		PVID       uint32   `json:"pvid"`
-		Candidates []uint32 `json:"candidate_ids"`
+		World         int32    `json:"world_id"`
+		PVID          uint32   `json:"pvid"`
+		Candidates    []uint32 `json:"candidate_ids"`
+		SupplyPreview bool     `json:"supply_preview"`
 	}
 	raw, e := io.ReadAll(http.MaxBytesReader(w, r.Body, 4096))
-	if e != nil || json.Unmarshal(raw, &in) != nil || in.World != i.world || (in.PVID == 0) == (in.Candidates == nil) {
+	if e != nil || json.Unmarshal(raw, &in) != nil || in.World != i.world || (!in.SupplyPreview && (in.PVID == 0) == (in.Candidates == nil)) {
 		w.WriteHeader(400)
+		return
+	}
+	if in.SupplyPreview {
+		if !i.store.SuppliesEnabled || in.Candidates != nil {
+			w.WriteHeader(409)
+			return
+		}
+		var exists bool
+		if in.PVID != 0 {
+			if err := i.store.db.QueryRowContext(r.Context(), "SELECT EXISTS(SELECT 1 FROM players WHERE pvid=?)", in.PVID).Scan(&exists); err != nil {
+				w.WriteHeader(503)
+				return
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		json.NewEncoder(w).Encode(Object{"world_id": i.world, "enabled": true, "exists": exists})
 		return
 	}
 	if in.Candidates != nil {

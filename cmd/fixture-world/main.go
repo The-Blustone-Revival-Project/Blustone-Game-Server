@@ -66,6 +66,12 @@ func main() {
 		log.Error("invalid_statistics_configuration")
 		os.Exit(1)
 	}
+	supplies := os.Getenv("WORLD_SUPPLIES_ENABLED")
+	if supplies != "" && supplies != "0" && (supplies != "1" || os.Getenv("WORLD_QUEUE_ORIGIN") == "" || os.Getenv("WORLD_QUEUE_ID") != os.Getenv("WORLD_ID") || pv == nil) {
+		log.Error("invalid_supplies_configuration")
+		os.Exit(1)
+	}
+	store.SuppliesEnabled = supplies == "1"
 	reset := os.Getenv("WORLD_RESET_ENABLED")
 	if reset != "" && reset != "0" && (reset != "1" || pv == nil || os.Getenv("WORLD_QUEUE_ORIGIN") == "") {
 		log.Error("invalid_world_reset_configuration")
@@ -93,6 +99,9 @@ func main() {
 			}
 		}
 		go worker.Run(ctx, log)
+		if store.SuppliesEnabled {
+			go worker.RunSupplies(ctx, log, pv)
+		}
 		if reset == "1" {
 			resets, err := worker.Resetter(os.Getenv("WORLD_ID"))
 			if err != nil {

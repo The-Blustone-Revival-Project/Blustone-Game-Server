@@ -17,6 +17,7 @@ services:
       WORLD_QUEUE_ID: "${WORLD_QUEUE_ID:-}"
       WORLD_QUEUE_CERT_DIR: /certs/queue
       WORLD_RESET_ENABLED: "${WORLD_RESET_ENABLED:-0}"
+      WORLD_SUPPLIES_ENABLED: "${WORLD_SUPPLIES_ENABLED:-0}"
       WORLD_STATISTICS_ENABLED: "${WORLD_STATISTICS_ENABLED:-0}"
       WORLD_BLITZ_MODE: "${WORLD_BLITZ_MODE:-weekly}"
       # Enable only after provisioning the frozen PV roster (docs/production).

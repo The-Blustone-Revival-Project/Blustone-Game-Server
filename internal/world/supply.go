@@ -243,16 +243,13 @@ func (s *Server) supply(p *Player, path string, f url.Values, now int64) Reply {
 	case "/supply/Refresh":
 		return ok(c.activities(now))
 	case "/supply/RefreshSpecialList":
-		return ok(Object{"special": c.specials(now), "gacha_specific": s.recruitPool(3)})
+		return ok(Object{"special": p.inboxRows(now), "gacha_specific": s.recruitPool(3)})
 	case "/supply/SpecialListReward":
 		var ids []int
-		if json.Unmarshal([]byte(f.Get("id_list")), &ids) != nil || len(ids) != 1 || ids[0] != c.ParcelID || len(c.welcomeParcel(now)) != 1 {
+		if json.Unmarshal([]byte(f.Get("id_list")), &ids) != nil {
 			return reject("invalid parcel list")
 		}
-		c.Collected = true
-		out := p.collect(gift{gold: 250}, now)
-		out["target_inst_id"], out["gem"], out["skin"] = ids, []Object{}, []Object{}
-		return ok(out)
+		return p.claimInbox(ids, now)
 	case "/supply/ActivityReward":
 		return s.fuel.claim(p, f.Get("id"), now)
 	}

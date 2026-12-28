@@ -38,6 +38,9 @@ type Tutorial struct {
 	Done int `json:"is_cleared"`
 }
 type Player struct {
+	SupplyBornMS       int64                   `json:"supply_born_ms,omitempty"`
+	Inbox              map[int64]supplyReceipt `json:"supply_receipts,omitempty"`
+	offers             []supplyOffer
 	fuel               *fuelAction // Only set for a live guild request during this transaction.
 	ProfileCountry     string      `json:"-"`
 	APAnchor, BPAnchor int64
@@ -250,12 +253,13 @@ func (p *Player) valid(id uint32) bool {
 }
 
 type Store struct {
-	fuelPerHelp int
-	guildChat   bool
-	track       bool
-	sessions    sync.RWMutex
-	db          *sql.DB
-	now         func() time.Time
+	SuppliesEnabled bool
+	fuelPerHelp     int
+	guildChat       bool
+	track           bool
+	sessions        sync.RWMutex
+	db              *sql.DB
+	now             func() time.Time
 }
 
 func Open(path string, now func() time.Time) (*Store, error) {
@@ -281,6 +285,10 @@ func Open(path string, now func() time.Time) (*Store, error) {
 		return nil, fmt.Errorf("migrate player instance namespaces: %w", err)
 	}
 	if _, err = db.Exec("CREATE TABLE IF NOT EXISTS journeys(pvid INTEGER PRIMARY KEY,revision INTEGER NOT NULL,body BLOB NOT NULL,due INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS journeys_due ON journeys(due)"); err != nil {
+		db.Close()
+		return nil, err
+	}
+	if _, err = db.Exec(supplySchema); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -310,12 +318,14 @@ func (s *Store) apply(ctx context.Context, id uint32, run func(*Player, int64) R
 	}
 	defer tx.Rollback()
 	var before []byte
-	now := s.now().UTC().Unix()
+	instant := s.now().UTC()
+	now := instant.Unix()
 	var p Player
 	err = tx.QueryRowContext(ctx, "SELECT state FROM players WHERE pvid=?", id).Scan(&before)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		p = *fresh(id, now)
+		p.SupplyBornMS = instant.UnixMilli()
 	case err != nil:
 		return Reply{}, err
 	case json.Unmarshal(before, &p) != nil || !p.valid(id):
@@ -327,6 +337,11 @@ func (s *Store) apply(ctx context.Context, id uint32, run func(*Player, int64) R
 	}
 	previous := p.chatMembership()
 	a, _ := ctx.Value(actionKey{}).(action)
+	if s.SuppliesEnabled && (a.path == "/lobby/Enter" || a.path == "/supply/RefreshSpecialList" || a.path == "/supply/SpecialListReward") {
+		if err = p.loadOffers(ctx, tx, now, a.path != "/supply/SpecialListReward"); err != nil {
+			return Reply{}, err
+		}
+	}
 	if s.guildChat && (a.path == "/guild/GetFuelRequests" || a.path == "/guild/SupportFuel") {
 		p.fuel = &fuelAction{ctx: ctx, tx: tx, store: s}
 	}

@@ -69,3 +69,20 @@ reaches World, including retries.
 
 The authored software uses the [GNU General Public License, version 3 only](LICENSE)
 (`GPL-3.0-only`). See [Notices](NOTICE.md) for attribution and third-party material.
+
+## World supplies
+
+Set WORLD_SUPPLIES_ENABLED=1 with integrated PV and a matching WORLD_QUEUE_ID
+and WORLD_ID. Grant the world worker consume access to supply-world-<id>.
+Configure the private summary endpoint in PV for the current owner. Test in
+Natara with one player before selecting all players.
+
+Each job creates one row in supply_campaigns after checking current PV
+authorization. The queue submission time determines eligibility and starts
+the seven-day claim period. Keep broker and world clocks synchronized.
+Older saves without a creation timestamp count as existing. New saves
+and resets at or after submission are excluded. Lobby entry and Supply
+Inbox refresh assign local parcel IDs. A successful claim commits the
+receipt and wallet together. A repeat delivery cannot duplicate the offer.
+Reset and deletion remove individual grants. Expired campaigns are cleaned
+hourly while the worker runs. Keep the worker enabled through claim expiry.

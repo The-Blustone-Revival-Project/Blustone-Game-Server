@@ -534,7 +534,7 @@ func (s *Server) handle(r *http.Request) Reply {
 			if p.ReviewPrompt == "none" && now >= p.ReviewAfter {
 				out["reviewed"] = 0
 			}
-			out["special"] = p.Supply.specials(now)
+			out["special"] = p.inboxRows(now)
 			// Supply requires RECT_GOLD/TX_QUIZ_T2 in every supported layout.
 			// Enter has no locale parameter. Never open a missing view.
 			out["pm_key"] = ""

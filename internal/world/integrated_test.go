@@ -155,6 +155,13 @@ func TestPrivateWorldCallbacks(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	const preview = `{"world_id":1,"pvid":42,"supply_preview":true}`
+	post(i.identity, summary, preview, 409)
+	s.SuppliesEnabled = true
+	post(i.transport, summary, preview, 403)
+	if got := post(i.identity, summary, preview, 200); !strings.Contains(got, `"enabled":true`) || !strings.Contains(got, `"exists":true`) {
+		t.Fatal(got)
+	}
 	const batch = `{"world_id":1,"candidate_ids":[42,43,42]}`
 	post(i.transport, summary, batch, 403)
 	post(i.identity, summary, `{"world_id":2,"candidate_ids":[42]}`, 400)
