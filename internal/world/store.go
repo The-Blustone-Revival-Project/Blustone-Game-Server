@@ -38,6 +38,7 @@ type Tutorial struct {
 	Done int `json:"is_cleared"`
 }
 type Player struct {
+	invites            inviteRules
 	clubResult         *clubRecord             // Only populated on a newly settled ranked attack.
 	statEvents         map[string]int64        // Transient settlement counters for this transaction.
 	SupplyBornMS       int64                   `json:"supply_born_ms,omitempty"`
@@ -115,7 +116,7 @@ func fresh(id uint32, now int64) *Player {
 	return &Player{Version: 1, Scenario: "tutorial-fresh", PVID: id, Cards: []Card{
 		{ID: 1, Ref: "009", Rank: 1, Lock: 1, Registered: now - 1},
 		{ID: 2, Ref: "004", Rank: 1, Lock: 1, Registered: now}},
-		Book: map[string]int{"009": 1, "004": 1}, NextID: 3, Leader: 1, Deck: [5]int{1, 2}, Gold: 10000, AP: 50, MaxAP: 50, BP: 10, Updated: now,
+		Book: map[string]int{"009": 1, "004": 1}, NextID: 3, Leader: 1, Deck: [5]int{1, 2}, Gold: 10000, AP: 50, MaxAP: 50, BP: inviteRules{}.withDefaults().Cap, Updated: now,
 		Tutorial: []Tutorial{}, Stars: map[string]int{}}
 }
 
@@ -255,6 +256,7 @@ func (p *Player) valid(id uint32) bool {
 }
 
 type Store struct {
+	invites         inviteRules
 	hunterNames     map[string]string
 	SuppliesEnabled bool
 	supplyLifetime  int64
@@ -331,12 +333,14 @@ func (s *Store) apply(ctx context.Context, id uint32, run func(*Player, int64) R
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		p = *fresh(id, now)
+		p.BP = s.invites.withDefaults().Cap
 		p.SupplyBornMS = instant.UnixMilli()
 	case err != nil:
 		return Reply{}, err
 	case json.Unmarshal(before, &p) != nil || !p.valid(id):
 		return Reply{}, fmt.Errorf("unsupported or inconsistent player")
 	}
+	p.invites = s.invites.withDefaults()
 	// Include players who finished before the temporary loop was added.
 	if p.Battle == nil {
 		p.loopCruise()

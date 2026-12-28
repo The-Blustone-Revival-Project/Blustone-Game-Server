@@ -44,7 +44,7 @@ func TestDailySignInCalendar(t *testing.T) {
 	}
 	stock := map[string]int{}
 	instances := map[string]any{}
-	wallet := map[string]int{"RP1": 10000, "FMD1": 0, "AP1": 50, "BP1": 10}
+	wallet := map[string]int{"RP1": 10000, "FMD1": 0, "AP1": 50, "BP1": 6}
 	fields := map[string]string{"RP1": "gold", "FMD1": "free_iap", "AP1": "ap", "BP1": "bp"}
 	for i, expected := range want {
 		day := i + 1
@@ -104,7 +104,7 @@ func TestDailySignInCalendar(t *testing.T) {
 		now = now.Add(24 * time.Hour)
 	}
 	user := call(t, s, "/lobby/Enter", uid, 1).(Object)["user"].(Object)
-	if user["gold"] != float64(50000) || user["free_iap_qty"] != float64(220) || user["ap"] != float64(650) || user["bp"] != float64(16) || user["vip_exp"] != float64(560) {
+	if user["gold"] != float64(50000) || user["free_iap_qty"] != float64(220) || user["ap"] != float64(650) || user["bp"] != float64(12) || user["vip_exp"] != float64(560) {
 		t.Fatal("incorrect cycle totals", user)
 	}
 	for _, raw := range call(t, s, "/lobby/GetItemInven", uid, 1).(Object)["item"].([]any) {

@@ -10,6 +10,16 @@ thresholds and minimum costs and logs a SHA-256 digest of the settings. [JSON sc
 support editor validation. The server builds the corresponding reference responses from
 these settings and ignores older extracted copies.
 
+## Fight Club invitations
+
+[Fight Club settings](../config/balance/fight-club.json) set the regeneration
+cap and seconds per invitation. New saves start full. By default, one invitation
+returns every four hours up to six, independently of player level and daily
+reset. Extra invitations from purchases and rewards remain spendable. At or
+above the cap, no recharge time accumulates. Spending below the cap starts
+a new interval. Existing saves below the cap retain their interval start when
+the settings change. Both the lobby and GetExtra use the same cap.
+
 ## Market schedules
 
 [Market settings](../config/balance/markets.json) control the Rupee and Mirage

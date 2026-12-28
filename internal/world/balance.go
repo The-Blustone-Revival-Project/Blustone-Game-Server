@@ -125,6 +125,13 @@ func (s *Server) readBalance(source fs.FS) error {
 	if err := s.applyItemIcons(icons); err != nil {
 		return err
 	}
+	var invites inviteRules
+	if err := read("fight-club.json", &invites); err != nil {
+		return err
+	}
+	if invites.Cap < 1 || invites.Cap > 2147483647 || invites.Seconds < 1 || invites.Seconds > daySeconds {
+		return fmt.Errorf("fight-club.json: invalid invite regeneration settings")
+	}
 	var markets []marketSchedule
 	if err := read("markets.json", &markets); err != nil {
 		return err
@@ -170,6 +177,9 @@ func (s *Server) readBalance(source fs.FS) error {
 			row["ap"] = *g.Fuel
 		}
 		benefits = append(benefits, row)
+	}
+	if s.Store != nil {
+		s.Store.invites = invites
 	}
 	s.balance = cfg
 	s.refs["/reference/GetGemLevelUpPrice"], _ = json.Marshal(prices)

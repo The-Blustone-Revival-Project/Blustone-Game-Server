@@ -26,7 +26,7 @@ func TestFightClubLastInvite(t *testing.T) {
 	start := func(target string, code int) any {
 		return call(t, s, "/arena/BattleStart", 2, code, "target_pvid", target, "is_friendship", "0", "is_revenge", "0", "bid", "0")
 	}
-	due := now.Unix() + bpInterval
+	due := now.Unix() + 14400
 	now = now.Add(time.Minute)
 	first := start("4", 1)
 	user := first.(Object)["user"].(Object)
@@ -39,7 +39,7 @@ func TestFightClubLastInvite(t *testing.T) {
 	start("3", 2001)
 	now = time.Unix(due, 0)
 	user = start("3", 1).(Object)["user"].(Object)
-	if user["bp"] != float64(0) || user["bp_charge_time"] != float64(due+bpInterval) {
+	if user["bp"] != float64(0) || user["bp_charge_time"] != float64(due+14400) {
 		t.Fatal("regenerated invite", user)
 	}
 }
@@ -83,7 +83,7 @@ func TestFightClub(t *testing.T) {
 	if len(wave["wave_list"].([]any)) != 0 || r.(Object)["arena"].(Object)["combat_info"].(Object)["deck"].(Object)["inst_1"].(Object)["ref_id"] != "004" {
 		t.Fatal("Fight Club must load Birch, not an expedition monster")
 	}
-	if r.(Object)["user"].(Object)["bp"] != float64(9) || !reflect.DeepEqual(r, start("3", 1)) {
+	if r.(Object)["user"].(Object)["bp"] != float64(5) || !reflect.DeepEqual(r, start("3", 1)) {
 		t.Fatal("double charge")
 	}
 	arena("RefreshRival", 2001, "price", "100", "price_type", "2")
@@ -146,7 +146,7 @@ func TestFightClub(t *testing.T) {
 		t.Fatal("practice repeated or changed")
 	}
 	lobby := func() Object { return call(t, s, "/lobby/Enter", 2, 1).(Object)["user"].(Object) }
-	if u := lobby(); u["gold"] != float64(9900) || u["honor"] != float64(25) || u["bp"] != float64(9) {
+	if u := lobby(); u["gold"] != float64(9900) || u["honor"] != float64(25) || u["bp"] != float64(5) {
 		t.Fatal("wallet")
 	}
 	s.Store.now = func() time.Time { return time.Unix(1800000000+7*daySeconds, 0) }

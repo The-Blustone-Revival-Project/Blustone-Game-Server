@@ -44,7 +44,7 @@ func (p *Player) lobby(who Identity) Object {
 	// Repair older saves before serializing either tutorial list.
 	p.finishFishingNotice()
 	progress := p.progress()
-	user := Object{"ap": p.AP, "bp": p.BP, "gdp": 0, "max_ap": p.MaxAP, "max_bp": 10, "max_gdp": 100,
+	user := Object{"ap": p.AP, "bp": p.BP, "gdp": 0, "max_ap": p.MaxAP, "max_bp": p.invites.withDefaults().Cap, "max_gdp": 100,
 		"gold": p.Gold, "iap_qty": 0, "free_iap_qty": p.Free, "honor": 0, "group_exp": p.XP, "vip_exp": p.Supply.veteranXP(), "card_inven_max": 100, "ap_charge_time": p.chargeTime("ap"), "bp_charge_time": p.chargeTime("bp"),
 		"leader_inst_id": p.Leader, "is_newbiew": 1, "is_dailyquest_newbie": 1, "is_shared": 0, "tuto": p.Tutorial}
 	out := Object{"pvid": p.PVID, "country_code": who.Country, "nick_name": who.Name, "nickname": who.Name, "group_exp": p.XP, "vip_exp": p.Supply.veteranXP(), "league_level": 0,

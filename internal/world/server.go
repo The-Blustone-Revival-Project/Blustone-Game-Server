@@ -718,7 +718,7 @@ func (p *Player) route(path string, f url.Values, who Identity, now int64) Reply
 	case "/mission/EndEntrust", "/mission/RefreshEntrust", "/mission/SkipEntrust":
 		return p.dispatchAction(path, f, now)
 	case "/reference/GetExtra":
-		return ok(Object{"max_ap": p.MaxAP, "max_bp": 10, "ap_refresh_interval": apInterval, "bp_refresh_interval": bpInterval,
+		return ok(Object{"max_ap": p.MaxAP, "max_bp": p.invites.withDefaults().Cap, "ap_refresh_interval": apInterval, "bp_refresh_interval": p.invites.withDefaults().Seconds,
 			"game_deco_ref": decorations(true), "pm_pass_reward": quizManda,
 			"local_time": p.Supply.localTime(now), "server_utc": now, "utc_0": now, "server_timestamp": now, "iap_bonus": []any{}, "client_option": []any{}, "card_sell_profit": releaseTerms,
 			"maintenance": 0, "battle_server_maintenance": 0, "server_maintenance": 0})

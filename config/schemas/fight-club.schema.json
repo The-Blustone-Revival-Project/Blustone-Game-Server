@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["invite_regeneration_cap", "seconds_per_invite"],
+  "properties": {
+    "invite_regeneration_cap": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+    "seconds_per_invite": {"type": "integer", "minimum": 1, "maximum": 86400}
+  }
+}

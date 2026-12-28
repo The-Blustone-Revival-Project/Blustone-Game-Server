@@ -225,6 +225,17 @@ for 2018-08-19 and 2019-04-03.
   do not prove these IDs or odds. Evaluation Request has no redemption flow,
   so its historical bundle stays disabled.
 
+## Fight Club invitations
+
+- **Confirmed by player review of multiple historical screenshots** across
+  dates and team levels. Natural regeneration caps at six invitations.
+  Additional invitations can take the balance above six. The player reports
+  six regenerated invitations per 24 hours.
+- **Derived timing.** 86,400 seconds divided by six gives 14,400 seconds
+  per invitation. The client uses a single interval and the next recharge time.
+- **Operator choice.** New saves start at the regeneration cap. The historical
+  starting gift is unknown. No existing balance is reduced on upgrade.
+
 ## Pending reward and inventory evidence
 
 - Two contribution reward receipts show individual milestones worth 60 fuel,

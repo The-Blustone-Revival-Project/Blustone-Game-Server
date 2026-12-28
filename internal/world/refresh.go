@@ -6,10 +6,20 @@ import (
 	"strconv"
 )
 
-const (
-	apInterval = 360
-	bpInterval = 1800
-)
+const apInterval = 360
+
+type inviteRules struct {
+	Cap     int   `json:"invite_regeneration_cap"`
+	Seconds int64 `json:"seconds_per_invite"`
+}
+
+// Standalone stores without a loaded world use the same rules as Test.
+func (r inviteRules) withDefaults() inviteRules {
+	if r.Cap == 0 {
+		return inviteRules{Cap: 6, Seconds: 4 * 3600}
+	}
+	return r
+}
 
 // Anchors record the beginning of the incomplete charging interval. Unspent
 // time at or above the cap cannot be banked for a subsequent battle.
@@ -37,7 +47,8 @@ func (p *Player) advanceEnergy(now int64) {
 		*anchor += ticks * interval
 	}
 	accrue(&p.AP, p.MaxAP, &p.APAnchor, apInterval)
-	accrue(&p.BP, 10, &p.BPAnchor, bpInterval)
+	r := p.invites.withDefaults()
+	accrue(&p.BP, r.Cap, &p.BPAnchor, r.Seconds)
 }
 
 // The client adds (now + interval - chargeTime) / interval to the balance.
@@ -45,7 +56,8 @@ func (p *Player) advanceEnergy(now int64) {
 func (p *Player) chargeTime(resource string) int64 {
 	amount, capacity, anchor, interval := p.AP, p.MaxAP, p.APAnchor, int64(apInterval)
 	if resource == "bp" {
-		amount, capacity, anchor, interval = p.BP, 10, p.BPAnchor, bpInterval
+		r := p.invites.withDefaults()
+		amount, capacity, anchor, interval = p.BP, r.Cap, p.BPAnchor, r.Seconds
 	}
 	if amount >= capacity {
 		return 0

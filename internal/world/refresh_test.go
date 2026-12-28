@@ -29,7 +29,7 @@ func TestHomeRefresh(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	set(40, 8)
+	set(40, 4)
 	now += 359
 	if vals := fuel(); vals["ap"] != float64(40) || vals["ap_charge_time"] != float64(base+apInterval) {
 		t.Fatal("early tick", vals)
@@ -43,11 +43,11 @@ func TestHomeRefresh(t *testing.T) {
 	s.Store.now = clock
 	now = base + 1800
 	snapshot := fuel()
-	if snapshot["ap"] != float64(45) || snapshot["bp"] != float64(9) || snapshot["bp_charge_time"] != float64(now+bpInterval) || !reflect.DeepEqual(snapshot, fuel()) {
+	if snapshot["ap"] != float64(45) || snapshot["bp"] != float64(4) || snapshot["bp_charge_time"] != float64(base+14400) || !reflect.DeepEqual(snapshot, fuel()) {
 		t.Fatal("restart or retry", snapshot)
 	}
-	now += 1801
-	if vals := fuel(); vals["ap"] != float64(50) || vals["bp"] != float64(10) || vals["bp_charge_time"] != float64(0) {
+	now = base + 28800
+	if vals := fuel(); vals["ap"] != float64(50) || vals["bp"] != float64(6) || vals["bp_charge_time"] != float64(0) {
 		t.Fatal("caps")
 	}
 	set(82, 12)
@@ -100,4 +100,51 @@ func TestHomeNotices(t *testing.T) {
 	if flags["complete"] != 1 || flags["defense_records"] != 0 || flags["supply_special"] != 0 {
 		t.Fatal(flags)
 	}
+}
+
+func TestInviteDayAndOverflow(t *testing.T) {
+	s := server(t, ":memory:")
+	const id = 604
+	const base = int64(1800000000)
+	now := base
+	s.Store.now = func() time.Time { return time.Unix(now, 0) }
+	extra := call(t, s, "/reference/GetExtra", id, 1).(Object)
+	user := call(t, s, "/lobby/Enter", id, 1).(Object)["user"].(Object)
+	if extra["bp_refresh_interval"] != float64(14400) || extra["max_bp"] != float64(6) || user["max_bp"] != float64(6) || user["bp"] != float64(6) {
+		t.Fatal("invite settings", extra, user)
+	}
+	set := func(n int) {
+		t.Helper()
+		if _, err := s.Store.apply(t.Context(), id, func(p *Player, _ int64) Reply { p.BP = n; return ok(nil) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(n int, due int64) {
+		t.Helper()
+		values := call(t, s, "/scheduler/RefreshFuel", id, 1).(Object)
+		if values["bp"] != float64(n) || values["bp_charge_time"] != float64(due) {
+			t.Fatal(now, values)
+		}
+	}
+	set(0)
+	for n := 1; n <= 6; n++ {
+		now = base + int64(n)*14400 - 1
+		check(n-1, now+1)
+		now++
+		if n < 6 {
+			check(n, now+14400)
+		} else {
+			check(n, 0)
+		}
+	}
+	set(10)
+	now += daySeconds
+	check(10, 0)
+	set(6)
+	now += daySeconds
+	check(6, 0)
+	set(5)
+	check(5, now+14400)
+	now += 14400
+	check(6, 0)
 }

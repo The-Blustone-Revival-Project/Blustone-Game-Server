@@ -47,7 +47,7 @@ func TestFriendProgress(t *testing.T) {
 	}
 	for i := 0; i < 2; i++ {
 		reply := spar(1).(Object)
-		if reply["user"].(Object)["bp"] != float64(10) || reply["arena"].(Object)["combat_info"].(Object)["nickname"] != "[NPC]Birch" {
+		if reply["user"].(Object)["bp"] != float64(6) || reply["arena"].(Object)["combat_info"].(Object)["nickname"] != "[NPC]Birch" {
 			t.Fatal("friendly match charged or wrong target")
 		}
 	}
