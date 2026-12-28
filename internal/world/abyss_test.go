@@ -169,8 +169,8 @@ func TestAbyssCustomEntries(t *testing.T) {
 	start(2001)
 	setFuel(200)
 	lose(2, 0)
-	if got := call(t, s, "/lobby/Enter", id, 1).(Object)["user"].(Object)["ap"]; got != 183.0 {
-		t.Fatal("defeat must spend fuel exactly once", got)
+	if got := call(t, s, "/lobby/Enter", id, 1).(Object)["user"].(Object)["ap"]; got != 200.0 {
+		t.Fatal("defeat must refund fuel exactly once", got)
 	}
 	play()
 	reset(2001)

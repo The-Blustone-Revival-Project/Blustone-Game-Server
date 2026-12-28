@@ -49,7 +49,7 @@ func TestStagePreviewAndReplay(t *testing.T) {
 	p.AP -= st.Cost
 	changed := st
 	changed.Cost, changed.Gold = 12, 111
-	result := p.start([]Stage{changed}, url.Values{"stage_id": {st.ID}}, 100)
+	result := p.start([]Stage{changed}, url.Values{"stage_id": {st.ID}}, 100, true)
 	data := result.Data.(Object)
 	if result.Code != 1 || data["idempotent"] != true || p.AP != 44 || data["battle"].(Object)["ap_spent"] != 6 || !reflect.DeepEqual(data["mission"], Object{"item": "[]", "gold": 56, "group_exp": 100, "character_exp": 100}) {
 		t.Fatal(result)
@@ -64,7 +64,7 @@ func TestMissionPreviewEveryStage(t *testing.T) {
 		p.AP = 1000
 		form := url.Values{"stage_id": {st.ID}, "play_info": {`{"clear":1}`}}
 		before, _ := json.Marshal(p.Items)
-		r := p.start(s.stages[:stageCount], form, 100)
+		r := p.start(s.stages[:stageCount], form, 100, true)
 		if r.Code != 1 {
 			t.Fatal(st.ID, r)
 		}
@@ -74,7 +74,7 @@ func TestMissionPreviewEveryStage(t *testing.T) {
 		if json.Unmarshal([]byte(m["item"].(string)), &drops) != nil || drops == nil || m["gold"] != st.Gold || m["character_exp"] != st.Hunter || m["group_exp"] != st.Team || data["user"].(Object)["bp"] != p.BP || data["achievement"] == nil {
 			t.Fatal(st.ID, m)
 		}
-		replay := p.start(s.stages[:stageCount], form, 102)
+		replay := p.start(s.stages[:stageCount], form, 102, true)
 		after, _ := json.Marshal(p.Items)
 		if !reflect.DeepEqual(m, replay.Data.(Object)["mission"]) || p.AP != 1000-st.Cost || string(before) != string(after) {
 			t.Fatal("reservation drift", st.ID)

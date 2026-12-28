@@ -158,7 +158,7 @@ which value was chosen. Keep private screenshots and client files outside Git.
 | One free entry and zero purchases per open map per day | Operator choice | Requested defaults for this server. |
 | Displayed cost of 30 Fuel | Confirmed | A player’s 2019 battle preparation screenshot shows 30 beside the Fuel icon on Begin Battle. The map and stage number are outside the frame. |
 | Flat 30 Fuel across all 40 stages | Operator choice | The screenshot supports one price. Applying it across all difficulties is a balance choice. Each map can override fuel_cost. |
-| Keeping the fuel charge on defeat | Operator choice | A failed attempt still has a cost. The 2019 screenshot does not establish the original refund behavior. |
-| Returning an entry on defeat | Operator choice | Matches a player’s recollection of the original service. Applies to free and purchased entries. Fuel remains spent. |
+| Refunding fuel on defeat in Cruise and Abyss | Operator choice | Full refunds match player recollection. The screenshot confirms a displayed cost only. Both modes have independent switches. |
+| Returning an entry on defeat | Operator choice | Matches a player’s recollection of the original service. Applies to free and purchased entries independently of fuel reimbursement. |
 | 500 Rupees per extra entry | Unconfirmed | Retains the earlier test refill price. The server now grants one entry per purchase. The original price and whether it escalated are unknown. |
 | Multiple purchase prices | Unconfirmed | One numbered price row per permitted purchase. Covered by server tests. Verify in the stock client before enabling paid entries. |

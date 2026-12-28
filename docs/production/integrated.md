@@ -341,8 +341,9 @@ These are test settings. A win grants two of each distinct material.
 Metron's three preview slots produce one fragment stack. Golden also
 credits 100 Rupees per stage number directly to the balance. Each map
 defaults to one free entry per open day with purchases disabled.
-Every battle costs 30 Fuel by default. A defeat returns the entry for
-another attempt that day. The fuel stays spent.
+Every battle costs 30 Fuel by default. A defeat returns both fuel and the entry
+by default. Include defeat-refunds.json in any mounted balance directory.
+It also controls the separate Cruise fuel refund.
 Configure the [schedule, fuel cost, entry limits and Rupee price](../balance.md#abyss-excavation)
 per map. Include abyss.json when mounting an external balance directory. Chests
 still require 3, 6 and 9 stars. The Sunday schedule is inferred from the

@@ -563,7 +563,7 @@ func (s *Server) handle(r *http.Request) Reply {
 			if p.Club.Active != 0 || p.Search.Active != nil {
 				return reject("another battle active")
 			}
-			return p.start(s.stages[:stageCount], f, now)
+			return p.start(s.stages[:stageCount], f, now, s.balance.refunds.cruiseFuel)
 		case "/mission/Complete":
 			return p.complete(f)
 		case "/episode/Read", "/episode/Reward":

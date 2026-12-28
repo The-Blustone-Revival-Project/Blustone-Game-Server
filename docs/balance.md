@@ -133,6 +133,23 @@ exclude the Captain, awakened display variants and training materials.
 The odds are provisional operator choices in `internal/world/recruit.go`.
 Rank-specific tickets retain their guarantees. The tutorial has its own reward.
 
+## Defeat refunds
+
+[defeat-refunds.json](../config/balance/defeat-refunds.json) sets three
+independent switches per server. All default to true. Set all three to
+false for a hardcore world. Include the file in any external balance directory.
+
+| Switch | What a confirmed defeat returns |
+| --- | --- |
+| cruise_fuel | The Fuel charged at the start of a Cruise battle |
+| abyss_fuel | The Fuel charged at the start of an Abyss battle |
+| abyss_entry | One free or purchased Abyss entry, usable that same UTC day |
+
+The server saves the policy when a battle starts. Older reservations without
+policy fields receive full refunds. Victory consumes the reserved resources.
+A duplicate result cannot issue another refund. Dispatch cancellation has
+separate rules.
+
 ## Abyss Excavation
 
 Edit [abyss.json](../config/balance/abyss.json) and restart the server.
@@ -149,8 +166,8 @@ does not require regenerating local map data.
 | entry_price_rupees | Positive whole Rupees per extra attempt, up to 2,147,483,647. Default 500. |
 
 A player can purchase one entry when out of attempts and outside a battle.
-A defeat returns the entry for another try that day, including a purchased
-entry. Fuel stays spent. A purchase still counts toward the daily limit.
+A defeat returns both the entry and Fuel by default. Refunding a purchased
+entry keeps the purchase against the daily limit and does not reimburse Rupees.
 Unused entries expire at midnight UTC, even if a battle finishes later.
 The server tracks each Abyss separately. Midday edits preserve free attempts
 spent and purchased entries already granted. A battle in progress keeps its

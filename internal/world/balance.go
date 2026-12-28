@@ -39,7 +39,11 @@ type guildTier struct {
 	Training  *percent `json:"training_discount_percent"`
 	Dispatch  *percent `json:"dispatch_time_reduction_percent"`
 }
+type defeatRefunds struct {
+	cruiseFuel, abyssFuel, abyssEntry bool
+}
 type economy struct {
+	refunds     defeatRefunds
 	abyss       [abyssCount]abyssRules
 	searchRoute []searchNode
 	calendar    loginCalendar
@@ -87,6 +91,19 @@ func (s *Server) readBalance(source fs.FS) error {
 	if err := read("hunter-search.json", &cfg.searchRoute); err != nil {
 		return err
 	}
+	// Require explicit settings so a missing key cannot silently disable a refund.
+	var refunds struct {
+		CruiseFuel *bool `json:"cruise_fuel"`
+		AbyssFuel  *bool `json:"abyss_fuel"`
+		AbyssEntry *bool `json:"abyss_entry"`
+	}
+	if err := read("defeat-refunds.json", &refunds); err != nil {
+		return err
+	}
+	if refunds.CruiseFuel == nil || refunds.AbyssFuel == nil || refunds.AbyssEntry == nil {
+		return fmt.Errorf("defeat-refunds.json: specify cruise_fuel, abyss_fuel and abyss_entry")
+	}
+	cfg.refunds = defeatRefunds{cruiseFuel: *refunds.CruiseFuel, abyssFuel: *refunds.AbyssFuel, abyssEntry: *refunds.AbyssEntry}
 	var schedules []abyssSetting
 	if err := read("abyss.json", &schedules); err != nil {
 		return err

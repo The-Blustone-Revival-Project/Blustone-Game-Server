@@ -17,10 +17,13 @@ type Stage struct {
 	Hunter int      `json:"character_exp"`
 }
 type Battle struct {
-	ID      int    `json:"battle_id"`
-	Stage   Stage  `json:"terms"`
-	Deck    [5]int `json:"deck_inst_ids"`
-	Started int64  `json:"started_at"`
+	// Lock the policy at reservation. Earlier saves default to full refunds.
+	ForfeitFuel  bool   `json:"forfeit_fuel,omitempty"`
+	ForfeitEntry bool   `json:"forfeit_entry,omitempty"`
+	ID           int    `json:"battle_id"`
+	Stage        Stage  `json:"terms"`
+	Deck         [5]int `json:"deck_inst_ids"`
+	Started      int64  `json:"started_at"`
 }
 type Settlement struct {
 	Stage   string
@@ -41,7 +44,7 @@ type Dispatch struct {
 	Receipt  json.RawMessage `json:",omitempty"`
 }
 
-func (p *Player) start(stages []Stage, f url.Values, now int64) Reply {
+func (p *Player) start(stages []Stage, f url.Values, now int64, refundFuel bool) Reply {
 	var st Stage
 	stage := cruiseStage(f.Get("stage_id"))
 	for i, v := range stages {
@@ -78,7 +81,7 @@ func (p *Player) start(stages []Stage, f url.Values, now int64) Reply {
 		}
 		p.AP -= st.Cost
 		p.Attempt++
-		p.Battle = &Battle{p.Attempt, st, deck, now}
+		p.Battle = &Battle{ID: p.Attempt, Stage: st, Deck: deck, Started: now, ForfeitFuel: !refundFuel}
 	}
 	b := p.Battle
 	// The client writes mission.item to LevelDB before entering combat.
@@ -197,7 +200,7 @@ func (p *Player) complete(f url.Values) Reply {
 		return reject("stage mismatch")
 	}
 	st := b.Stage
-	earned, gold, exp, refund := 0, 0, 0, st.Cost
+	var earned, gold, exp, refund int
 	cards := Object{}
 	var drops []missionDrop
 	if win == 1 {
@@ -206,9 +209,11 @@ func (p *Player) complete(f url.Values) Reply {
 			earned = 3
 			p.Stars[stage] = 3
 		}
-		gold, exp, refund = st.Gold, st.Team, 0
+		gold, exp = st.Gold, st.Team
 		p.Journal.WonToday = true
 		cards = p.hunterXP(b.Deck, st.Hunter)
+	} else if !b.ForfeitFuel {
+		refund = st.Cost
 	}
 	user := p.rewardUser(gold, exp, refund)
 	out := p.quests()

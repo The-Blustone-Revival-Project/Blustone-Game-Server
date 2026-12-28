@@ -174,7 +174,7 @@ func (s *Server) excavate(p *Player, path string, f url.Values, now int64, who I
 			x.Helper = helper
 			p.Search.useHelper(helper)
 			p.AP -= terms.Cost
-			x.Active = &Battle{ID: x.Log, Deck: p.Deck, Stage: terms, Started: now}
+			x.Active = &Battle{ID: x.Log, Deck: p.Deck, Stage: terms, Started: now, ForfeitFuel: !s.balance.refunds.abyssFuel, ForfeitEntry: !s.balance.refunds.abyssEntry}
 		}
 		row := a.row(id)
 		row["log_id"], row["reward"] = x.Log, []Object{}
@@ -211,10 +211,13 @@ func (s *Server) excavate(p *Player, path string, f url.Values, now int64, who I
 		}
 		b := x.Active
 		x.Active = nil
-		// Return the reserved entry only on the first settled defeat. The
-		// purchase count and fuel charge stand. Old saves infer free usage
-		// from Remaining, so restore that counter before rolling the day.
-		if win == 0 {
+		refund := 0
+		if win == 0 && !b.ForfeitFuel {
+			refund = b.Stage.Cost
+		}
+		// A returned entry does not undo the purchase. Legacy saves infer
+		// free usage from Remaining, so restore it before rolling the day.
+		if win == 0 && !b.ForfeitEntry {
 			a.Remaining++
 			if a.Reset == 0 && a.FreeSpent != nil && *a.FreeSpent > 0 {
 				(*a.FreeSpent)--
@@ -237,7 +240,7 @@ func (s *Server) excavate(p *Player, path string, f url.Values, now int64, who I
 		}
 		out := p.quests()
 		out["achievement"], out["achieve"], out["stage_id"] = p.goals(), stars(win*3), stage
-		out["abyss"], out["user"] = a.row(id), p.rewardUser(gold, 0, 0)
+		out["abyss"], out["user"] = a.row(id), p.rewardUser(gold, 0, refund)
 		out["card"], out["item"], out["scenario"], out["consumed_inst_list"] = cards, items, []Object{}, []Object{}
 		receipt, err := json.Marshal(out)
 		if err != nil {
