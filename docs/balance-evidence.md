@@ -378,3 +378,18 @@ The recovered HUNTER_SHOP and HUNTER_SALE layouts use IT_RC_S and the
 [client currency trace](https://github.com/The-Blustone-Revival-Project/Blustone-Server/blob/main/docs/episode-reward-item-join-boundary-2026-10-23.md)
 links that counter to LCOIN (Chu-Coin). The screenshot does not name the
 currency or establish refresh times, purchase limits or stock rotation.
+
+## Hunter trace recruitment
+
+| Hunter rarity | Traces | Evidence |
+| --- | ---: | --- |
+| 4 stars | 160 | Confirmed for Anemone. The supplied collection screenshot shows 0/160 and archived capture 699 shows 4/160. |
+| 3 stars | 80 | Confirmed for Lantern (80/80, capture 586) and Dino (0/80, capture 3383). |
+| 2 stars | 40 | Inferred by halving the three-star requirement. |
+| 1 star | 20 | Inferred by halving the proposed two-star requirement. |
+
+The [archived search captures](https://github.com/The-Blustone-Revival-Project/Blustone-Server/blob/main/docs/search-original-help-art-2026-11-19.md#L151-L153)
+confirm the named examples. Applying one threshold to every hunter of the
+same rarity remains an assumption. Some local item records match the 20,
+40, 80, 160 progression, but others contain placeholder quantities.
+Keep the tutorial's 10-trace Lapis recruitment separate from this progression.
