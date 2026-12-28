@@ -150,6 +150,27 @@ which value was chosen. Keep private screenshots and client files outside Git.
   14 by 17 shop glyph and IT_RK_VIP is an empty frame. After deployment, check
   the emblem's size and alignment in the stock client's reward popup.
 
+### Guru 3 benefits
+
+The historical Guru 3 Current Level screenshot confirms the five labels and
+amounts below. The recovered client explains how it consumes benefit parameters.
+The screenshot alone does not establish the original server's parameter values,
+lower ranks, prices, or reset schedule.
+
+| Displayed benefit | Client evidence and confidence |
+| --- | --- |
+| Get Hidden Hunter | Label confirmed. The veteran screen renders supplied titles. No separate unlock, reward, or hunter identity confirmed. |
+| Abyss Reset +1 | High confidence. The retry popup adds `UPGRADE_NUMBER_ABYSS_RESET` (type 5) to the reset limit. Missing Hunter Search reads the same key for retry capacity and remaining attempts. |
+| Fuel Recharge +16 | High confidence. The fuel shop adds `UPGRADE_NUMBER_AP_CHARGE` to the purchase limit. |
+| Rupee Exchange +16 | High confidence. The gold shop adds `UPGRADE_NUMBER_GOLD_EXCHANGE` to the purchase limit. |
+| Invitations Recharge +16 | High confidence. The Fight Club shop checks the base buy limit plus `UPGRADE_NUMBER_BP_CHARGE` against purchases across payment methods. |
+
+The three shop lookups use type 5 and the current rank. Activity Supply uses
+a separate `UPGRADE_REWARD_ACTIVITY_SUPPLY_AP` benefit. Its observed Guru 3
+bonus remains +15 fuel. Keep these historical observations separate from live
+settings. Before advertising higher limits, cover the extra price tiers and
+server checks, including both modes that read the Abyss key.
+
 ## Abyss Excavation
 
 | Setting | Assessment | Evidence |
