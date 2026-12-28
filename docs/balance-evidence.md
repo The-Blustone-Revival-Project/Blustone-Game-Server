@@ -265,8 +265,13 @@ suggest Metron Crystals and Metron Fragments respectively. The numerators
 
 The server addresses this step as AwakenOvercome count 1 following three
 ordinary steps. The current reference has multiple recipes at that count.
-The screenshot does not establish the hunter reference ID, which other
-hunters share this cost, or whether the visible ticket replaces a partner.
+The player identified Vincent (base reference 010) and the green substitute
+as a 4-star Transcendence Ticket (914). The current Vincent recipe at count 1
+requires one partner, 5,000 rupees and five crystals. The server only makes
+the special trainer exception for ordinary transcendence. The player recalls
+that natural star rank did not change this cost. Treat a shared recipe as
+provisional until another hunter is observed. The screenshot shows no
+partners selected, so it cannot establish how many tickets can be used at once.
 
 ## Challenge Invitation purchases
 
