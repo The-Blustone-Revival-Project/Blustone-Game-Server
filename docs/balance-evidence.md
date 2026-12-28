@@ -77,8 +77,8 @@ advancement and 10,000,000 for rewards.
 |---:|---:|---|---|
 | 0 | 0 | Strong inference | A newly created guild shows level 0 at 3,150 points. Zero is the assumed starting floor. |
 | 1 | 20,000 | Confirmed | Legends level 0, 3,150 / 20,000. |
-| 2 | 120,000 | Moderate inference | Assumes a 100,000 step followed by 500,000. The level 2 screenshot places 185,500 inside this tier. |
-| 3 | 620,000 | Confirmed | Legends level 2, 185,500 / 620,000. |
+| 2 | 120,000 | Moderate inference | Assumes a 100,000 step followed by 500,000. Legends was already level 2 at 150,775, so the entry threshold can be no higher than that. |
+| 3 | 620,000 | Confirmed | Two Legends level 2 screenshots show 150,775 / 620,000 and 185,500 / 620,000. |
 | 4 | 3,120,000 | Moderate inference | Assumes a 2,500,000 step followed by 12,500,000. Level 4 is visible at 9,994,250. |
 | 5 | 15,620,000 | Confirmed | Legends level 4, 9,994,250 / 15,620,000. |
 | 6 | 35,620,000 | Confirmed | Legends level 5, 32,319,276 / 35,620,000. |
@@ -240,7 +240,9 @@ for 2018-08-19 and 2019-04-03.
 
 - Two contribution reward receipts show individual milestones worth 60 fuel,
   5,000 rupees and one ticket, or 120 fuel, 10,000 rupees and two tickets.
-  Their order and ticket ID remain unknown. The four stars suggest 750,000,
+  Their order and ticket ID remain unknown. Both Legends level 2 screenshots
+  show a separate contribution reward target of 750,000 at 150,775 and
+  185,500 progress. The four stars suggest 750,000,
   2,250,000, 5,000,000 and 10,000,000. Only the second lacks a matching
   observed denominator. The reported repeating ten-million cycle fits
   32,319,276 lifetime with 2,319,276 progress and about 100,331,034 with
