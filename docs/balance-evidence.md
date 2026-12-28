@@ -339,3 +339,25 @@ reads veteran benefits and sets the selectable limit separately from the
 slider range. It takes the smaller of the applicable count and whole runs
 affordable with current fuel. The previous GetLevel data supplied 20 for
 `UNLOCK_ENTRUST_RELAY` at every rank and the server enforced 20 independently.
+
+## Mirage Ruins floor 250, last stage
+
+**Confirmed observation.** The player identifies this Received screen as
+the last stage of floor 250. The visible quantities and icons match the
+following recovered UI_ITEM sprites. The item names are catalog inferences.
+
+| Qty | Reward | Evidence |
+| ---: | --- | --- |
+| 1 | Metron Crystal | Strong match to sprite 197, UI_ITM_41 |
+| 16 | Advanced Toolboxes | Strong match to sprite 236, UI_ITM_96 |
+| 2 | Red boxes with a flame emblem | Sprite 240, resource ID 58d2749c. Exact item name and reference unconfirmed. |
+| 1 | Level 1 gem | Purple square gem in this sample. Player reports random rarity and slot. |
+
+One result cannot establish guaranteed quantities, gem weights, or which
+other floors share this table. The popup does not establish whether separate
+rupee or fragment payouts occurred. The current floor 250 stage 9 claim
+pays 900 rupees and 1,745 Mirage Fragments with no gem or other items.
+
+The earlier dispatch image also matches UI_ITEM sprites 205 and 206,
+identified in the local catalog as Burning Flamestone (27) and Scorching
+Flamestone (11). These are visual matches, not verified drop rates.
