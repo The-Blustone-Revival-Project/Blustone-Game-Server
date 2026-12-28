@@ -42,7 +42,12 @@ type guildTier struct {
 type defeatRefunds struct {
 	cruiseFuel, abyssFuel, abyssEntry bool
 }
+type dispatchRules struct {
+	MaxRuns int `json:"max_runs"`
+}
+
 type economy struct {
+	dispatch    dispatchRules
 	refunds     defeatRefunds
 	abyss       [abyssCount]abyssRules
 	searchRoute []searchNode
@@ -115,7 +120,10 @@ func (s *Server) readBalance(source fs.FS) error {
 	if err := read("veteran-days.json", &days); err != nil {
 		return err
 	}
-	if err := s.publishVeteranDays(days); err != nil {
+	if err := read("dispatch.json", &cfg.dispatch); err != nil {
+		return err
+	}
+	if err := s.publishVeteranLevels(days, cfg.dispatch.MaxRuns); err != nil {
 		return err
 	}
 	var icons map[string]string
@@ -218,7 +226,10 @@ func (e economy) guild(p *Player) guildTier {
 
 // Preserve the native titles, benefits and unrelated level tables. The
 // configured days describe baseline progress, not an attendance requirement.
-func (s *Server) publishVeteranDays(days []int) error {
+func (s *Server) publishVeteranLevels(days []int, maxRuns int) error {
+	if maxRuns < 1 || maxRuns > 50 {
+		return fmt.Errorf("dispatch.json: max_runs must be between 1 and 50")
+	}
 	if len(days) != 15 {
 		return fmt.Errorf("expected fifteen Veteran thresholds")
 	}
@@ -248,6 +259,22 @@ func (s *Server) publishVeteranDays(days []int) error {
 			xp = days[index-1] * dailyVeteranXP
 		}
 		row["min_exp"], _ = json.Marshal(xp)
+		// The stock slider reads the current rank's relay benefit before applying the fuel limit.
+		var benefits []Object
+		if json.Unmarshal(row["benefit"], &benefits) != nil {
+			return fmt.Errorf("invalid benefits for rank %d", index)
+		}
+		matches := 0
+		for _, b := range benefits {
+			if b["benefit_id"] == "UNLOCK_ENTRUST_RELAY" {
+				b["param"] = fmt.Sprint(maxRuns)
+				matches++
+			}
+		}
+		if matches != 1 {
+			return fmt.Errorf("expected one dispatch benefit for rank %d", index)
+		}
+		row["benefit"], _ = json.Marshal(benefits)
 	}
 	tables["vip"], _ = json.Marshal(ranks)
 	s.refs[path], _ = json.Marshal(tables)

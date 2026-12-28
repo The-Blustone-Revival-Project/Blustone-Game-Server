@@ -12,7 +12,7 @@ import (
 func (s *Server) ordinaryDispatch(p *Player, f url.Values, now int64, instant bool) Reply {
 	n, valid := number(f, "cnt")
 	stage := f.Get("stage_id")
-	if !valid || n < 1 || n > runs || len(p.Stars) < 5 || p.Stars[stage] != 3 ||
+	if !valid || n < 1 || n > s.balance.dispatch.MaxRuns || len(p.Stars) < 5 || p.Stars[stage] != 3 ||
 		f.Get("deck_type") != "2" || !p.formation(p.Preset) ||
 		p.Battle != nil || p.Search.Active != nil || p.Abyss.Active != nil || p.Club.Active != 0 {
 		return reject("dispatch unavailable")

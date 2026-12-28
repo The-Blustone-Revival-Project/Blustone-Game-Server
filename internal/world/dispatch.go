@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	runs       = 20
-	runSeconds = 150
+	tutorialRuns = 20
+	runSeconds   = 150
 )
 
 func (p *Player) dispatchActive() bool { return p.Dispatch != nil && p.Dispatch.Receipt == nil }
@@ -49,9 +49,9 @@ func (j *Dispatch) view(now int64) Object {
 	if j.Count > 0 {
 		return j.timedView(now)
 	}
-	rows := make([]Object, 0, runs)
-	for i := 0; i < runs; i++ {
-		start := j.Ends - int64((runs-i)*runSeconds)
+	rows := make([]Object, 0, tutorialRuns)
+	for i := 0; i < tutorialRuns; i++ {
+		start := j.Ends - int64((tutorialRuns-i)*runSeconds)
 		end := start + runSeconds
 		if start > now {
 			start, end = 0, 0
@@ -62,7 +62,7 @@ func (j *Dispatch) view(now int64) Object {
 		}
 		rows = append(rows, Object{"serial": i, "gold": gold, "user_exp": 0, "card_exp": 100, "item": "[]", "begin_utc": start, "end_utc": end})
 	}
-	return Object{"entrust_id": j.ID, "stage_id": j.Stage, "cnt": runs, "complete_second": runSeconds,
+	return Object{"entrust_id": j.ID, "stage_id": j.Stage, "cnt": tutorialRuns, "complete_second": runSeconds,
 		"skip_price": 0, "entrust_second_per_cost": runSeconds, "list": rows}
 }
 func (p *Player) dispatchStart(f url.Values, now int64) Reply {
@@ -83,7 +83,7 @@ func (p *Player) dispatchStart(f url.Values, now int64) Reply {
 	}
 	if p.Dispatch == nil {
 		// The opening lesson costs no fuel. The identifier is local to this PVID.
-		p.Dispatch = &Dispatch{ID: p.Attempt + 1, Stage: stage, Deck: deck, Ends: now + runs*runSeconds}
+		p.Dispatch = &Dispatch{ID: p.Attempt + 1, Stage: stage, Deck: deck, Ends: now + tutorialRuns*runSeconds}
 	} else if !p.dispatchActive() || deck != p.Dispatch.Deck {
 		return reject("lesson already used")
 	}
@@ -113,7 +113,7 @@ func (p *Player) dispatchAction(path string, f url.Values, now int64) Reply {
 	case "/mission/SkipEntrust":
 		// The Android client submits a time estimate even when displaying free.
 		estimate, v := number(f, "use_iap_qty")
-		if !v || estimate > runs+1 || f.Get("is_iap_pass") != "0" || f.Get("is_tuto") != "1" || f.Get("serial") != "-1" {
+		if !v || estimate > tutorialRuns+1 || f.Get("is_iap_pass") != "0" || f.Get("is_tuto") != "1" || f.Get("serial") != "-1" {
 			return reject("invalid tutorial quote")
 		}
 		j.Ends = min(j.Ends, now)

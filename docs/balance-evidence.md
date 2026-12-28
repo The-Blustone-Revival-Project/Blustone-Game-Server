@@ -314,9 +314,28 @@ the original reward tables.
 | Purchase | Possible rare bonus from player recollection |
 | --- | --- |
 | Ornithopter fuel | Fuel ticket or veteran ticket |
-| Rupees | Rupee ticket in place of the fuel ticket |
-| Fight Club invitations | Possibly a Fight Club ticket for more entries |
+| Rupees | Rupee ticket in place of the fuel ticket, or possibly a veteran ticket |
+| Fight Club invitations | Possibly a Fight Club ticket for more entries or a veteran ticket |
 
-These recollections are unverified. Whether veteran tickets applied to other
-shops, exact ticket IDs, quantities, odds and eligibility by payment method
-remain unknown. The server currently grants no bonus items on direct refills.
+These recollections are unverified. Exact ticket IDs, quantities, odds and
+eligibility by payment method remain unknown. The server currently grants no bonus items on direct refills.
+
+## Cruise dispatch batches
+
+**Confirmed observation.** The Team Level 109 completion screenshot shows
+50 dispatches, 7,757 rupees and four visible item quantities of 12, 27, 11
+and 4. The player identifies the first and fourth as helium and gold
+tickets and remembers four tickets as exceptionally lucky. The two ore
+icons remain unidentified. The left edge of the item row is cropped.
+One batch does not establish drop rates, stage, or guaranteed quantities.
+Ordinary dispatch settlement currently awards rupees and experience only.
+
+**Player-reported maximum.** The player recalls 50 as the cap. The image
+confirms a completed batch of that size. Applying this to every veteran
+rank is a server choice. Historical limits by rank remain unknown.
+
+**Confirmed client behavior.** `CSRSceneMStageEntrust::SetSlideView`
+reads veteran benefits and sets the selectable limit separately from the
+slider range. It takes the smaller of the applicable count and whole runs
+affordable with current fuel. The previous GetLevel data supplied 20 for
+`UNLOCK_ENTRUST_RELAY` at every rank and the server enforced 20 independently.

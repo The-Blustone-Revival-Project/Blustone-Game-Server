@@ -196,7 +196,7 @@ func TestVeteranDaysRejectInvalidSchedule(t *testing.T) {
 	var s Server
 	days := []int{1, 7, 14, 30, 60, 90, 120, 180, 270, 365, 548, 730, 1095, 1460, 1825}
 	for _, invalid := range [][]int{days[:14], append([]int{0}, days[1:]...), append([]int{7}, days[1:]...), append(days[:14:14], 1<<30)} {
-		if s.publishVeteranDays(invalid) == nil {
+		if s.publishVeteranLevels(invalid, 50) == nil {
 			t.Fatal("accepted invalid progression", invalid)
 		}
 	}

@@ -113,7 +113,7 @@ func TestOrdinaryDispatch(t *testing.T) {
 	begin(stageID(4), "2", 2001)
 	trainedParty(t, s, uid)
 	begin(stageID(6), "2", 2001)
-	begin(stageID(4), "21", 2001)
+	begin(stageID(4), "51", 2001)
 	instant(2001)
 	if _, err := s.Store.apply(context.Background(), uid, func(p *Player, _ int64) Reply {
 		p.Free = 3
@@ -246,5 +246,48 @@ func TestCancelCruiseDispatch(t *testing.T) {
 			call(t, s, "/world/SetDeck", uid, 1, "deck_info", `[{"type":2,"list":[1]}]`)
 			call(t, s, startPath, uid, 1, "stage_id", stageID(6))
 		})
+	}
+}
+
+func TestDispatchSliderLimit(t *testing.T) {
+	s := server(t, filepath.Join(t.TempDir(), "slider.db"))
+	const uid = 107
+	trainedParty(t, s, uid)
+	vip := call(t, s, "/reference/GetLevel", uid, 1).(Object)["vip"].([]any)
+	for i, row := range vip {
+		found := false
+		for _, raw := range row.(Object)["benefit"].([]any) {
+			b := raw.(Object)
+			if b["benefit_id"] == "UNLOCK_ENTRUST_RELAY" {
+				found = b["param"] == "50"
+			}
+		}
+		if !found {
+			t.Fatalf("rank %d missing 50-run limit", i)
+		}
+	}
+	cost := s.stages[3].Cost
+	fuel := func(amount int) {
+		if _, err := s.Store.apply(t.Context(), uid, func(p *Player, _ int64) Reply { p.AP = amount; return ok(Object{}) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	begin := func(n, code int) Object {
+		return call(t, s, "/mission/Entrust", uid, code, "stage_id", stageID(4), "cnt", fmt.Sprint(n), "is_tuto", "0", "deck_type", "2").(Object)
+	}
+	fuel(49 * cost)
+	begin(50, 2001)
+	fuel(51 * cost)
+	begin(51, 2001)
+	start := begin(50, 1)
+	if len(start["list"].([]any)) != 50 || start["user"].(Object)["ap"] != float64(cost) {
+		t.Fatal("incorrect run count or fuel charge")
+	}
+	finish := s.Store.now().Add(24 * time.Hour)
+	s.Store.now = func() time.Time { return finish }
+	end := call(t, s, "/mission/EndEntrust", uid, 1, "entrust_id", fmt.Sprint(start["entrust_id"])).(Object)
+	gold := end["result"].(Object)["gold"].(Object)
+	if gold["cur"].(float64)-gold["prev"].(float64) != float64(50*s.stages[3].Gold) {
+		t.Fatal("incorrect 50-run payout")
 	}
 }

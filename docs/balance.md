@@ -10,6 +10,13 @@ thresholds and minimum costs and logs a SHA-256 digest of the settings. [JSON sc
 support editor validation. The server builds the corresponding reference responses from
 these settings and ignores older extracted copies.
 
+## Cruise dispatches
+
+`dispatch.json` sets `max_runs` from 1 to 50 for timed and instant dispatches.
+The default is 50. Every veteran rank receives the same limit through
+GetLevel. Fuel must cover the entire batch. Active jobs keep their booked
+counts and the guided tutorial retains its fixed 20 runs.
+
 ## Fourth transcendence
 
 `fourth-transcendence.json` sets the price and partner count for the first
