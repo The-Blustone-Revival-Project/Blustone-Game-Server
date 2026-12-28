@@ -9,6 +9,41 @@ import (
 	"time"
 )
 
+func TestFightClubLastInvite(t *testing.T) {
+	s := server(t, ":memory:")
+	now := s.Store.now()
+	s.Store.now = func() time.Time { return now }
+	opening(t, s, 2)
+	call(t, s, "/tuto/Clear", 2, 1, "type", "3", "step", "0")
+	call(t, s, "/arena/Enter", 2, 1)
+	call(t, s, "/arena/FindRival", 2, 1)
+	if _, err := s.Store.apply(t.Context(), 2, func(p *Player, _ int64) Reply {
+		p.BP = 1
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	start := func(target string, code int) any {
+		return call(t, s, "/arena/BattleStart", 2, code, "target_pvid", target, "is_friendship", "0", "is_revenge", "0", "bid", "0")
+	}
+	due := now.Unix() + bpInterval
+	now = now.Add(time.Minute)
+	first := start("4", 1)
+	user := first.(Object)["user"].(Object)
+	if user["bp"] != float64(0) || user["bp_charge_time"] != float64(due) || !reflect.DeepEqual(first, start("4", 1)) {
+		t.Fatal("last invite or retry", user)
+	}
+	call(t, s, "/arena/BattleComplete", 2, 1, "target_pvid", "4", "is_revenge", "0", "play_info", `{"is_win":1,"clear_time":9,"dead_cnt":0,"player_total_hp":51,"player_total_hp_max":60,"enemy_total_hp":0,"enemy_total_hp_max":15,"atk_max":5,"atk_total":15,"atk_cnt":3}`)
+	call(t, s, "/arena/FindRival", 2, 1)
+	now = time.Unix(due-1, 0)
+	start("3", 2001)
+	now = time.Unix(due, 0)
+	user = start("3", 1).(Object)["user"].(Object)
+	if user["bp"] != float64(0) || user["bp_charge_time"] != float64(due+bpInterval) {
+		t.Fatal("regenerated invite", user)
+	}
+}
+
 func TestFightClub(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "club.db")
 	s := server(t, db)

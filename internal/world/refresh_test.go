@@ -31,7 +31,7 @@ func TestHomeRefresh(t *testing.T) {
 	}
 	set(40, 8)
 	now += 359
-	if vals := fuel(); vals["ap"] != float64(40) || vals["ap_charge_time"] != float64(base) {
+	if vals := fuel(); vals["ap"] != float64(40) || vals["ap_charge_time"] != float64(base+apInterval) {
 		t.Fatal("early tick", vals)
 	}
 	now += 2
@@ -43,7 +43,7 @@ func TestHomeRefresh(t *testing.T) {
 	s.Store.now = clock
 	now = base + 1800
 	snapshot := fuel()
-	if snapshot["ap"] != float64(45) || snapshot["bp"] != float64(9) || snapshot["bp_charge_time"] != float64(now) || !reflect.DeepEqual(snapshot, fuel()) {
+	if snapshot["ap"] != float64(45) || snapshot["bp"] != float64(9) || snapshot["bp_charge_time"] != float64(now+bpInterval) || !reflect.DeepEqual(snapshot, fuel()) {
 		t.Fatal("restart or retry", snapshot)
 	}
 	now += 1801
@@ -59,7 +59,7 @@ func TestHomeRefresh(t *testing.T) {
 		t.Fatal("shared balances")
 	}
 	set(49, 9)
-	if fuel()["ap_charge_time"] != float64(now) {
+	if fuel()["ap_charge_time"] != float64(now+apInterval) {
 		t.Fatal("banked overflow")
 	}
 }

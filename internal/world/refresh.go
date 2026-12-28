@@ -40,18 +40,20 @@ func (p *Player) advanceEnergy(now int64) {
 	accrue(&p.BP, 10, &p.BPAnchor, bpInterval)
 }
 
+// The client adds (now + interval - chargeTime) / interval to the balance.
+// Send the next tick. Sending the stored interval start invents one unit.
 func (p *Player) chargeTime(resource string) int64 {
-	amount, capacity, anchor := p.AP, p.MaxAP, p.APAnchor
+	amount, capacity, anchor, interval := p.AP, p.MaxAP, p.APAnchor, int64(apInterval)
 	if resource == "bp" {
-		amount, capacity, anchor = p.BP, 10, p.BPAnchor
+		amount, capacity, anchor, interval = p.BP, 10, p.BPAnchor, bpInterval
 	}
 	if amount >= capacity {
 		return 0
 	}
 	if anchor == 0 {
-		return p.clock
+		anchor = p.clock
 	}
-	return anchor
+	return anchor + interval
 }
 
 // CSRPlayData::ParseNotiEvent reads four one-byte flags. The defense cursor
