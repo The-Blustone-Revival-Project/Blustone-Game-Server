@@ -104,10 +104,25 @@ func TestSupplyDistribution(t *testing.T) {
 	}
 	install()
 	install()
+	job.ID = "inventory-only"
+	job.Payload["fuel"] = "0"
+	job.Payload["items"] = "GC2:1"
+	job.Payload["message"] = "Separate inventory drop"
+	install()
+	job.Payload["fuel"] = "50"
+	job.Payload["message"] = ""
+	delete(job.Payload, "items")
 	job.ID = "personal"
 	job.Payload["audience"] = "player"
 	job.Payload["pvid"] = "14"
 	job.Payload["free_manda"] = "20"
+	for _, bad := range []string{"", "VIP1:1", "914:1", "GC6:1", "LOCAL_PRACTICE_FISH:1", "local_summit_box:1", "missing:1", "GC2:1,GC2:2", "GC2:0", "GC2:100001"} {
+		job.Payload["items"] = bad
+		if i.installSupply(ctx, job) != invalidJob {
+			t.Fatal("accepted invalid items", bad)
+		}
+	}
+	job.Payload["items"] = "GC2:3,AIRSHIP_TICKET:8,RP1:50,BP1:2,FC1:5"
 	install()
 	if state() != before {
 		t.Fatal("distribution modified save")
@@ -120,16 +135,47 @@ func TestSupplyDistribution(t *testing.T) {
 	claim := func(a, b, want int) {
 		call(t, s, "/supply/SpecialListReward", 14, want, "id_list", fmt.Sprintf("[%d,%d]", a, b))
 	}
+	var preview bool
+	for _, raw := range call(t, s, "/supply/RefreshSpecialList", 14, 1).(Object)["special"].([]any) {
+		row := raw.(Object)
+		if row["honor"] == float64(5) {
+			preview = row["bp"] == float64(2) && row["gold"] == float64(50) && row["item_list"] == `[{"id":"AIRSHIP_TICKET","qty":8},{"id":"GC2","qty":3}]`
+		}
+	}
+	if !preview {
+		t.Fatal("missing bundle preview")
+	}
 	shown := state()
 	claim(ids[0], ids[0], 2001)
 	if state() != shown {
 		t.Fatal("partial credit")
 	}
-	claim(ids[0], ids[1], 1)
+	claimed := call(t, s, "/supply/SpecialListReward", 14, 1, "id_list", fmt.Sprintf("[%d,%d]", ids[0], ids[1])).(Object)
+	if len(claimed["item"].([]any)) != 2 {
+		t.Fatal(claimed)
+	}
 	claim(ids[0], ids[1], 2001)
 	var old, newPlayer Player
 	if json.Unmarshal([]byte(before), &old) != nil || json.Unmarshal([]byte(state()), &newPlayer) != nil || newPlayer.Free-old.Free != 20 || newPlayer.AP-old.AP != 100 || len(list(14)) != 0 {
 		t.Fatal("claim totals")
+	}
+	if newPlayer.BP-old.BP != 2 || newPlayer.Gold-old.Gold != 50 || newPlayer.Club.Honor-old.Club.Honor != 5 {
+		t.Fatal("wallet credits")
+	}
+	for ref, want := range map[string]int{"GC2": 3, "AIRSHIP_TICKET": 8} {
+		for _, item := range old.Items {
+			if item.Ref == ref {
+				want += item.Qty
+			}
+		}
+		for _, item := range newPlayer.Items {
+			if item.Ref == ref {
+				want -= item.Qty
+			}
+		}
+		if want != 0 {
+			t.Fatal("stack credit", ref, want)
+		}
 	}
 	tx, err := s.Store.db.Begin()
 	if err != nil || deletePlayer(ctx, tx, 14) != nil || tx.Commit() != nil {

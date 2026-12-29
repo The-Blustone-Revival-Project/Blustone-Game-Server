@@ -260,6 +260,7 @@ type Store struct {
 	invites         inviteRules
 	hunterNames     map[string]string
 	SuppliesEnabled bool
+	supplyItems     map[string]string
 	supplyLifetime  int64
 	supplyCleanup   time.Duration
 	fuelPerHelp     int

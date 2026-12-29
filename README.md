@@ -77,6 +77,16 @@ and WORLD_ID. Grant the world worker consume access to supply-world-<id>.
 Configure the private summary endpoint in PV for the current owner. Test in
 Natara with one player before selecting all players.
 
+The owner preview reads eligible item names from the loaded GetItem table
+over the existing private summary connection. The optional `items` field
+on a supply job contains up to 20 comma-separated `ID:quantity` pairs.
+The worker validates unique IDs and positive quantities up to 100000.
+RP1, BP1 and FC1 credit rupees, invitations and Fight Chips. Other eligible
+items use unlocked inventory stacks. AP1 and FMD1 use the original Fuel
+and Manda fields. Shop controls, platform XP, special boxes, trainers,
+quest-only veteran gifts and fish require other workflows. Older campaign
+rows migrate with an empty list. Claims commit the entire bundle together.
+
 Each job creates one row in supply_campaigns after checking current PV
 authorization. Keep broker and world clocks synchronized. The worker
 installs scheduled offers immediately. Lobby entry and Supply Inbox refresh

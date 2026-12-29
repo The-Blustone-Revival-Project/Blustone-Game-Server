@@ -4,8 +4,10 @@ package world
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -33,14 +35,14 @@ func installSupplySchema(db *sql.DB) error {
 	if _, err := db.Exec(supplySchema); err != nil {
 		return err
 	}
-	for _, name := range []string{"starts", "login_end", "lifetime", "message"} {
+	for _, name := range []string{"starts", "login_end", "lifetime", "message", "items"} {
 		var missing bool
 		if err := db.QueryRow("SELECT NOT EXISTS(SELECT 1 FROM pragma_table_info('supply_campaigns') WHERE name=?)", name).Scan(&missing); err != nil {
 			return err
 		}
 		if missing {
 			spec := " INTEGER NOT NULL DEFAULT 0"
-			if name == "message" {
+			if name == "message" || name == "items" {
 				spec = " TEXT NOT NULL DEFAULT ''"
 			}
 			if _, err := db.Exec("ALTER TABLE supply_campaigns ADD COLUMN " + name + spec); err != nil {
@@ -76,6 +78,33 @@ func (s *Store) ConfigureSupplyTiming(lifetime, cleanup string) error {
 	return nil
 }
 
+// The worker checks the catalog at installation. Existing offers retain
+// the exact ID/quantity pairs approved at that time.
+func decodeBundle(raw string, catalog map[string]string) (map[string]int, bool) {
+	values := map[string]int{}
+	if raw == "" {
+		return values, true
+	}
+	for _, part := range strings.Split(raw, ",") {
+		id, s, ok := strings.Cut(part, ":")
+		n, err := strconv.Atoi(s)
+		if !ok || err != nil || n <= 0 || n > 100000 || strconv.Itoa(n) != s || id == "" || values[id] != 0 || len(values) >= 20 || (catalog != nil && catalog[id] == "") {
+			return nil, false
+		}
+		values[id] = n
+	}
+	return values, true
+}
+
+func sortedRefs(values map[string]int) []string {
+	keys := make([]string, 0, len(values))
+	for k := range values {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
+}
+
 type supplyReceipt struct {
 	Deadline int64 `json:"deadline,omitempty"`
 	ID       int   `json:"id"`
@@ -85,12 +114,13 @@ type supplyOffer struct {
 	title             string
 	campaign, expires int64
 	fuel, manda       int
+	items             string
 }
 
 func (p *Player) loadOffers(ctx context.Context, tx *sql.Tx, now int64, path string) error {
 	// Event rewards require lobby entry. An inbox refresh can only redisplay
 	// an existing event receipt. Scheduled broadcasts snapshot saves at opening.
-	rows, err := tx.QueryContext(ctx, `SELECT id,expires,fuel,manda,login_end,lifetime,message FROM supply_campaigns c
+	rows, err := tx.QueryContext(ctx, `SELECT id,expires,fuel,manda,login_end,lifetime,message,items FROM supply_campaigns c
  WHERE target IN(0,?) AND expires>? AND starts<=?
  AND (login_end>0 OR (CASE WHEN target=0 AND starts>0 THEN starts*1000 ELSE created_ms END)>?)
  AND NOT EXISTS(SELECT 1 FROM supply_reset_blocks WHERE pvid=? AND campaign=c.id)
@@ -103,7 +133,7 @@ func (p *Player) loadOffers(ctx context.Context, tx *sql.Tx, now int64, path str
 	for rows.Next() {
 		var o supplyOffer
 		var end, lifetime int64
-		if err := rows.Scan(&o.campaign, &o.expires, &o.fuel, &o.manda, &end, &lifetime, &o.title); err != nil {
+		if err := rows.Scan(&o.campaign, &o.expires, &o.fuel, &o.manda, &end, &lifetime, &o.title, &o.items); err != nil {
 			return err
 		}
 		if o.title == "" {
@@ -146,9 +176,17 @@ func (p *Player) inboxRows(now int64) []Object {
 	rows := p.Supply.specials(now)
 	for _, o := range p.offers {
 		r := p.Inbox[o.campaign]
+		bundle, _ := decodeBundle(o.items, nil)
+		stack := []Object{}
+		for _, ref := range sortedRefs(bundle) {
+			if ref != "RP1" && ref != "FC1" && ref != "BP1" {
+				stack = append(stack, Object{"id": ref, "qty": bundle[ref]})
+			}
+		}
+		encoded, _ := json.Marshal(stack)
 		rows = append(rows, Object{"id": r.ID, "expire_date": o.expires, "npc_id": "N001", "title": o.title,
-			"gold": 0, "ap": o.fuel, "free_iap": o.manda, "iap": 0, "bp": 0, "honor": 0, "user_exp": 0, "vip_exp": 0,
-			"is_skin_duplicate": 0, "str_id": "", "str_param": "", "item_list": "[]", "card_list": "[]", "gem_list": []Object{}, "skin_list": "[]"})
+			"gold": bundle["RP1"], "ap": o.fuel, "free_iap": o.manda, "iap": 0, "bp": bundle["BP1"], "honor": bundle["FC1"], "user_exp": 0, "vip_exp": 0,
+			"is_skin_duplicate": 0, "str_id": "", "str_param": "", "item_list": string(encoded), "card_list": "[]", "gem_list": []Object{}, "skin_list": "[]"})
 	}
 	return rows
 }
@@ -162,6 +200,7 @@ func (p *Player) claimInbox(ids []int, now int64) Reply {
 		byID[p.Inbox[o.campaign].ID] = o
 	}
 	var total gift
+	stacks := map[string]int{}
 	for _, id := range ids {
 		if id == p.Supply.ParcelID && len(p.Supply.welcomeParcel(now)) == 1 {
 			p.Supply.Collected = true
@@ -173,16 +212,48 @@ func (p *Player) claimInbox(ids []int, now int64) Reply {
 			return reject("invalid parcel list")
 		}
 		delete(byID, id)
+		bundle, valid := decodeBundle(o.items, nil)
+		if !valid {
+			return reject("invalid parcel contents")
+		}
+		for ref, n := range bundle {
+			stacks[ref] += n
+		}
 		total.ap += o.fuel
 		total.free += o.manda
 		r := p.Inbox[o.campaign]
 		r.Claimed = true
 		p.Inbox[o.campaign] = r
 	}
-	if p.AP > 2147483647-total.ap || p.Free > 2147483647-total.free || p.Gold > 2147483647-total.gold {
+	total.gold += stacks["RP1"]
+	bp, honor := stacks["BP1"], stacks["FC1"]
+	for _, key := range []string{"RP1", "BP1", "FC1"} {
+		delete(stacks, key)
+	}
+	for _, item := range p.Items {
+		if item.Lock == 0 && item.Qty > 2147483647-stacks[item.Ref] {
+			return reject("item capacity")
+		}
+	}
+	if p.BP > 2147483647-bp || p.Club.Honor > 2147483647-honor || p.AP > 2147483647-total.ap || p.Free > 2147483647-total.free || p.Gold > 2147483647-total.gold {
 		return reject("wallet full")
 	}
 	out := p.collect(total, now)
+	user := out["user"].(Object)
+	if bp > 0 {
+		user["bp"] = pair(p.BP, p.BP+bp)
+		p.BP += bp
+		user["bp_charge_time"] = p.chargeTime("bp")
+	}
+	if honor > 0 {
+		user["honor"] = pair(p.Club.Honor, p.Club.Honor+honor)
+		p.Club.Honor += honor
+	}
+	items := []Object{}
+	for _, ref := range sortedRefs(stacks) {
+		items = append(items, p.grantStack(ref, stacks[ref]))
+	}
+	out["item"] = items
 	out["target_inst_id"], out["gem"], out["skin"] = ids, []Object{}, []Object{}
 	return ok(out)
 }
@@ -218,7 +289,9 @@ func (w *ErasureWorker) RunSupplies(ctx context.Context, log *slog.Logger, pv *I
 
 func (i *Integration) installSupply(ctx context.Context, j delivery) error {
 	p := j.Payload
-	if len(p) != 11 || !validSupplyMessage(p["message"]) || !jobToken.MatchString(j.ID) || p["type"] != "world.supply.v1" || p["server_id"] != fmt.Sprint(i.world) || p["authority"] == "" {
+	raw, hasItems := p["items"]
+	bundle, valid := decodeBundle(raw, i.store.supplyItems)
+	if !valid || (hasItems && (raw == "" || i.store.supplyItems == nil || len(p) != 12)) || (!hasItems && len(p) != 11) || !validSupplyMessage(p["message"]) || !jobToken.MatchString(j.ID) || p["type"] != "world.supply.v1" || p["server_id"] != fmt.Sprint(i.world) || p["authority"] == "" {
 		return invalidJob
 	}
 	var target, fuel, manda, start, end, lifetime int64
@@ -229,7 +302,7 @@ func (i *Integration) installSupply(ctx context.Context, j delivery) error {
 		}
 		*dest = n
 	}
-	if fuel > 100000 || manda > 100000 || fuel+manda == 0 || target > 4294967295 {
+	if fuel > 100000 || manda > 100000 || (fuel+manda == 0 && len(bundle) == 0) || target > 4294967295 {
 		return invalidJob
 	}
 	fixedDeadline := p["audience"] == "all" && end != 0
@@ -281,9 +354,9 @@ func (i *Integration) installSupply(ctx context.Context, j delivery) error {
 		expires, loginEnd = end, 0
 	}
 	// An erased person's delayed job must not recreate a personal record.
-	_, err = tx.ExecContext(ctx, `INSERT INTO supply_campaigns(job,created_ms,expires,target,fuel,manda,starts,login_end,lifetime,message)
- SELECT ?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR EXISTS(SELECT 1 FROM players WHERE pvid=?)
- ON CONFLICT(job) DO NOTHING`, j.ID, j.Scheduled, expires, target, fuel, manda, start, loginEnd, lifetime, p["message"], target, target)
+	_, err = tx.ExecContext(ctx, `INSERT INTO supply_campaigns(job,created_ms,expires,target,fuel,manda,starts,login_end,lifetime,message,items)
+ SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR EXISTS(SELECT 1 FROM players WHERE pvid=?)
+ ON CONFLICT(job) DO NOTHING`, j.ID, j.Scheduled, expires, target, fuel, manda, start, loginEnd, lifetime, p["message"], raw, target, target)
 	if err != nil {
 		return err
 	}

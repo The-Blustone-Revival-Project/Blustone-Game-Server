@@ -85,6 +85,15 @@ func main() {
 		log.Error("world_export_requires_queue")
 		os.Exit(1)
 	}
+	game := &world.Server{Store: store, Validate: validate, Log: log}
+	if err = game.SetBlitzMode(os.Getenv("WORLD_BLITZ_MODE")); err != nil {
+		log.Error("invalid_blitz_mode", "reason", err)
+		os.Exit(1)
+	}
+	if err = game.Load("/contracts.json", "/reference"); err != nil {
+		log.Error("reference_load_failed", "reason", err)
+		os.Exit(1)
+	}
 	if origin := os.Getenv("WORLD_QUEUE_ORIGIN"); origin != "" {
 		worker, err := world.NewErasureWorker(store, origin, os.Getenv("WORLD_QUEUE_ID"), os.Getenv("WORLD_QUEUE_CERT_DIR"))
 		if err != nil {
@@ -122,15 +131,6 @@ func main() {
 			}
 			go export.Run(ctx, log)
 		}
-	}
-	game := &world.Server{Store: store, Validate: validate, Log: log}
-	if err = game.SetBlitzMode(os.Getenv("WORLD_BLITZ_MODE")); err != nil {
-		log.Error("invalid_blitz_mode", "reason", err)
-		os.Exit(1)
-	}
-	if err = game.Load("/contracts.json", "/reference"); err != nil {
-		log.Error("reference_load_failed", "reason", err)
-		os.Exit(1)
 	}
 	mux := http.NewServeMux()
 	content.RegisterManifest(mux)

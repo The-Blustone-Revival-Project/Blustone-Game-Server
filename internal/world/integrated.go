@@ -352,7 +352,7 @@ func (i *Integration) summary(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
-		json.NewEncoder(w).Encode(Object{"world_id": i.world, "enabled": true, "claim_seconds": i.store.supplyLifetime, "exists": exists})
+		json.NewEncoder(w).Encode(Object{"world_id": i.world, "enabled": true, "claim_seconds": i.store.supplyLifetime, "exists": exists, "items": i.store.supplyItems})
 		return
 	}
 	if in.Candidates != nil {

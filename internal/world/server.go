@@ -162,19 +162,34 @@ func (s *Server) Load(catalog, root string) error {
 				}
 				var catalog struct {
 					Item []struct {
-						ID    string
-						Price int `json:"sell_price"`
+						ID      string
+						Price   int `json:"sell_price"`
+						Name    string
+						UseType int `json:"use_type"`
 					}
 				}
 				if json.Unmarshal(data, &catalog) != nil || len(catalog.Item) == 0 {
 					return errors.New("invalid item catalog")
 				}
 				s.itemPrices = make(map[string]int, len(catalog.Item))
+				eligible := map[string]string{}
 				for _, r := range catalog.Item {
 					if _, dup := s.itemPrices[r.ID]; dup || r.ID == "" || r.Price < 0 {
 						return errors.New("invalid item price")
 					}
 					s.itemPrices[r.ID] = r.Price
+					// Shop buttons, PV XP and separately opened boxes cannot be stacked.
+					switch r.ID {
+					case "local_ap", "local_bp", "VIP1", "AP1", "FMD1", "GC6":
+						continue
+					}
+					// Fish need catch records, trainers are cards, and GC6 is a single quest gift.
+					if !isTrainer(r.ID) && r.UseType != 17 && r.UseType != 30 && r.Name != "" {
+						eligible[r.ID] = r.Name
+					}
+				}
+				if s.Store != nil {
+					s.Store.supplyItems = eligible
 				}
 			}
 			if name == "GetArea" {
