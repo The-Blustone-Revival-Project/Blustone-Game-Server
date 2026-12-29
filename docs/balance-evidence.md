@@ -467,3 +467,18 @@ whether either amount varies by tier, opponent, or streak.
 At the time of review, the win branch in `internal/world/arena_match.go`
 adds 10 rating points and 25 Fight Chips (`Honor`). Both differ from
 this observation. No loss or defense payout is established by this image.
+
+### Silver Tier progress toward the next rank reward
+
+The player confirms the paired Silver Tier captures span one +15 Victory
+Point win. The cyan fill measures approximately 143 px before and 190 px
+after, relative to each bar's own start. The 47 px increase is consistent
+with 3/6 to 4/6 on a roughly 285 px gauge. Six wins per reward is a strong
+inference for Silver, not a measurement for other tiers.
+
+The client tracks league_win separately from rating_point. SetLeagueInfo
+divides the prior and current progress by the league target. The server
+currently supplies max_win 6 and advances league_win once per victory.
+Six identical +15 wins would earn 90 points. This does not establish a
+90-point threshold. A different scoring win or a defeat would help
+distinguish the two counters.
