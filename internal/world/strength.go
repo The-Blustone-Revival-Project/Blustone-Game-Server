@@ -119,7 +119,8 @@ func (h hunterStats) projectHunter(c Card, skin string, owned []jewel, book map[
 		multiplier["hp"] += 0.01
 	}
 	level := 1 + min(29, c.XP/100)
-	skills, _ := json.Marshal(c.skillLevels())
+	levels := c.skillLevels()
+	skills, _ := json.Marshal(levels)
 	data := Object{"ref_id": c.Ref, "skin_id": skin, "rank": c.Rank, "level": level, "skill_level": string(skills), "overcome_cnt": c.Overcome, "awk_step": c.Awake, "awk_overcome": c.AwakeOvercome}
 	for key, v := range row {
 		data[key] = strconv.FormatFloat(float64(v), 'f', -1, 32)
@@ -139,7 +140,12 @@ func (h hunterStats) projectHunter(c Card, skin string, owned []jewel, book map[
 	extra := max(0, (row["crt_dmg"]-100)*row["crt_chance"]*0.01)
 	attack := (100 + extra) * (float32(c.Rank*2+8) * atk) * 0.006
 	guard := (hp + 100) * def * (row["block_chance"] + 100) * (row["block_dec_dmg"] + 200) * 2e-7
-	power := max(0, int(float32(math.Sqrt(float64(attack*guard)))+10-335))
+	// Weight the same five skill levels sent to the client, in slot order.
+	skillPower := 0
+	for i, weight := range [...]int{10, 10, 15, 20, 25} {
+		skillPower += weight * levels[i]
+	}
+	power := max(0, int(float32(math.Sqrt(float64(attack*guard)))+float32(skillPower)-335))
 	data["cp"] = power
 	return data, power
 }
