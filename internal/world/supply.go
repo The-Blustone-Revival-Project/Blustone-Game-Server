@@ -13,11 +13,14 @@ const dailyVeteranXP = 20
 
 // Counters advance on an actual supply visit. Missing a day never invents a claim.
 type Calendar struct {
+	LastVisitUTC                                    int64          `json:",omitempty"`
+	LastOffset                                      int64          `json:",omitempty"` // Last PV offset for queued guild requests without a live session.
 	Clock                                           *activityClock `json:"-"`
 	FuelDay                                         int64          `json:",omitempty"`
 	PlatformVIP                                     *uint32        `json:"-"`
 	QuizPage                                        int
 	QuizClaimed                                     bool
+	GoalXP                                          int
 	GiftXP                                          int `json:"-"` // Local captain projection only.
 	BoxID                                           int
 	BoxExpires                                      int64
@@ -37,7 +40,7 @@ func (c Calendar) veteranXP() int {
 	if c.PlatformVIP != nil {
 		return int(*c.PlatformVIP)
 	}
-	return (c.CompletedLoginDays+c.Login)*dailyVeteranXP + c.GiftXP
+	return (c.CompletedLoginDays+c.Login)*dailyVeteranXP + c.GiftXP + c.GoalXP
 }
 func (c Calendar) valid() bool {
 	if c.QuizPage < 0 || c.QuizPage > 9999 {
@@ -91,7 +94,7 @@ func (c *Calendar) visit(now int64) {
 		c.FuelDay = localDay
 		c.Fuel = [len(fuelWindows)]int64{}
 	}
-	day := now / daySeconds
+	day := c.rewardDay(now)
 	if c.Visits == 0 || day > c.Day {
 		if c.Visits > 0 && c.Visits%28 == 0 {
 			c.CompletedLoginDays += c.Login
@@ -231,10 +234,11 @@ func (p *Player) collect(g gift, now int64) Object {
 
 func (s *Server) supply(p *Player, path string, f url.Values, now int64) Reply {
 	c := &p.Supply
-	c.visit(now)
-	if now/daySeconds < c.Day {
+	if now/daySeconds < c.LastVisitUTC {
 		return reject("supply clock moved backwards")
 	}
+	c.LastVisitUTC = now / daySeconds
+	c.visit(now)
 	switch path {
 	case "/lobby/V2_GetSupplyInst":
 		out := c.activities(now)

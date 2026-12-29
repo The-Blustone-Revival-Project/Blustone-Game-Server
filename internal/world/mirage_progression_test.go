@@ -74,7 +74,14 @@ func TestMirageAllEncounters(t *testing.T) {
 			items := out["item"].([]Object)
 			if stage%3 == 0 {
 				want := 500 + 5*(floor-1)
-				if len(items) != 1 || items[0]["ref_id"] != "EM02" || items[0]["added"] != want {
+				wantItems := 1
+				if floor == 250 && stage == count {
+					wantItems = 3
+					if len(items) != 3 || items[1]["ref_id"] != "local_metron_crystal" || items[1]["added"] != 1 || items[2]["ref_id"] != "local_toolbox_advanced" || items[2]["added"] != 16 || len(out["gem"].([]Object)) != 1 {
+						t.Fatal("summit rewards", items)
+					}
+				}
+				if len(items) != wantItems || items[0]["ref_id"] != "EM02" || items[0]["added"] != want {
 					t.Fatalf("chest %d/%d", floor, stage)
 				}
 				chests++
@@ -90,7 +97,7 @@ func TestMirageAllEncounters(t *testing.T) {
 			t.Fatalf("floor %d incomplete", floor)
 		}
 	}
-	if victories != 2070 || chests != 690 || p.Gold != gold || len(p.Items) != 1 || p.Items[0].Qty != fragments {
+	if victories != 2070 || chests != 690 || p.Gold != gold || len(p.Items) != 3 || len(p.Mine.Owned) != 1 || p.Items[0].Qty != fragments {
 		t.Fatal("wrong aggregate payout")
 	}
 }
@@ -112,7 +119,7 @@ func TestMirageFloorOffer(t *testing.T) {
 	if len(best) != 3 || best["046"] != 3 {
 		t.Fatal("wrong strongest-copy enrollment")
 	}
-	now := ruinsNow
+	now := ruinsNow + 200
 	p.Mirage = Mirage{Floor: 1, Highest: 1, Stair: 3, Began: now - 100, Completed: now - 1}
 	next := func() int {
 		return s.ruins.handle(p, "/mirage/GetNextFloor", nil, now, s.strength).Data.(Object)["next_floor"].(int)
@@ -123,9 +130,9 @@ func TestMirageFloorOffer(t *testing.T) {
 	gold := p.Gold
 	offer := next()
 	if offer < 3 || offer != next() || reset("0") == 1 {
-		t.Fatal("expected a stable jump offer, locked until midnight")
+		t.Fatal("expected a stable jump offer, locked until the local reset")
 	}
-	now = (now/daySeconds + 1) * daySeconds
+	now = (now/daySeconds+1)*daySeconds + resetHour
 	if reset("0") != 1 || p.Mirage.Floor != offer || p.Mirage.Highest != 1 || p.Gold != gold || len(p.Items) != 0 || reset("1") == 1 {
 		t.Fatal("jump, quota or unearned rewards")
 	}
@@ -154,12 +161,12 @@ func TestMirageFloorOffer(t *testing.T) {
 	}
 }
 
-func TestMirageMidnightRotationAndCarry(t *testing.T) {
+func TestMirageLocalResetRotationAndCarry(t *testing.T) {
 	s := server(t, ":memory:")
 	p := ruinsPlayer()
 	const offset = 9 * 3600
 	start := monday(ruinsNow) + mirageWeek
-	midnight := start - offset
+	boundary := start - offset + resetHour - daySeconds
 	// The first availability boundary arrives one minute after enrollment.
 	clock := &activityClock{Offset: offset}
 	p.Supply.Clock = clock
@@ -168,22 +175,22 @@ func TestMirageMidnightRotationAndCarry(t *testing.T) {
 			clock.Ends[i] = end - int64(4-i)*4*3600
 		}
 	}
-	setDay(midnight)
+	setDay(boundary + 16*3600)
 	info := func(now int64, reset string) Reply {
 		return s.ruins.info(p, url.Values{"reset": {reset}, "stay": {"1"}}, now, false, s.strength)
 	}
-	received := info(midnight-60, "0").Data.(Object)
+	received := info(boundary-60, "0").Data.(Object)
 	base := received["inst_base"].(Object)
-	if base["begin_ltime"].(int64)+daySeconds+1 != midnight+offset || info(midnight-1, "1").Code == 1 {
+	if base["begin_ltime"].(int64)+daySeconds+1 != boundary+offset || info(boundary-1, "1").Code == 1 {
 		t.Fatal("incorrect countdown")
 	}
-	setDay(midnight + daySeconds)
-	if info(midnight, "1").Code != 1 || info(midnight, "1").Code == 1 {
+	setDay(boundary + 16*3600)
+	if info(boundary, "1").Code != 1 || info(boundary, "1").Code == 1 {
 		t.Fatal("reset must be available exactly once")
 	}
-	before := info(start-1, "0").Data.(Object)
+	before := info(boundary+daySeconds-1, "0").Data.(Object)
 	bonus := before["ref_hero"].(Object)
-	if bonus["end_ltime"] != start+offset || bonus["bonus"] != 1500 {
+	if bonus["end_ltime"] != start+resetHour || bonus["bonus"] != 1500 {
 		t.Fatal("incorrect rotation deadline or bonus")
 	}
 	loss := url.Values{"remain_deck_hp": {`[{"inst_id":1,"hp_percent":0},{"inst_id":2,"hp_percent":0}]`}}
@@ -206,23 +213,23 @@ func TestMirageMidnightRotationAndCarry(t *testing.T) {
 		t.Fatal(err)
 	}
 	p.Mirage = restored
-	after := info(start, "0").Data.(Object)
-	if !reflect.DeepEqual(bonus["next"], after["ref_hero"].(Object)["cur"]) || p.Mirage.Began != midnight || !p.validMirage() {
+	after := info(boundary+daySeconds, "0").Data.(Object)
+	if !reflect.DeepEqual(bonus["next"], after["ref_hero"].(Object)["cur"]) || p.Mirage.Began != boundary || !p.validMirage() {
 		t.Fatal("weekly refresh reset the run")
 	}
 	for i, expected := range []int{0, 100, 5000, 7500, 10000} {
 		old := before["inst_enemy"].([]Object)[i]
 		enemy := after["inst_enemy"].([]Object)[i]
 		if enemy["ref_id"] != old["ref_id"] || enemy["hp_percent"] != expected {
-			t.Fatalf("enemy %d changed across midnight", i)
+			t.Fatalf("enemy %d changed across boundary", i)
 		}
 	}
 	if p.finishRuins(loss).Code != 1 {
 		t.Fatal("lost retry after reload")
 	}
 	first := p.Mirage.team()
-	setDay(midnight + 2*daySeconds)
-	restarted := info(midnight+daySeconds, "1")
+	setDay(boundary + daySeconds + 16*3600)
+	restarted := info(boundary+daySeconds, "1")
 	if restarted.Code != 1 || p.Mirage.team() == first || p.Mirage.EnemyHP[0] != 10000 {
 		t.Fatal("new attempt did not rotate")
 	}

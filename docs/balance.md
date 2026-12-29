@@ -37,20 +37,20 @@ the settings change. Both the lobby and GetExtra use the same cap.
 ## Market schedules
 
 [Market settings](../config/balance/markets.json) control the Rupee and Mirage
-shops. All players share refresh deadlines. Set `refresh_hours` to a divisor
-of 24 and `first_hour_utc` to the first refresh hour of the day, starting
+shops. Refresh deadlines follow each player's clock. Set `refresh_hours` to a divisor
+of 24 and `first_hour_local` to the first refresh hour of the day, starting
 at zero and below the interval. Changes apply on restart. Include this file
 in any mounted balance directory.
 
-- Rupee refreshes at 00:00, 08:00 and 16:00 UTC. Each player draws
+- Rupee refreshes at 00:00, 08:00 and 16:00 local time. Each player draws
   `random_count` distinct offers with equal probability. Reopening the shop
   or restarting with unchanged settings preserves the draw. A paid reset
   draws again without moving the next deadline. Draws can overlap.
-- Mirage refreshes at 00:00 UTC. Without a random count, all enabled rows
+- Mirage refreshes at 08:00 local time. Without a random count, all enabled rows
   appear in order. An optional `alternate` bundle replaces its row every
   other refresh. Avoid alternates in a random pool.
 - Each price buys the entire quantity once per issuance. Optional `daily`
-  and `shared` caps further limit purchases per UTC day within the shop and
+  and `shared` caps further limit purchases per player day within the shop and
   across participating shops. Fuel and invitations also share refill limits.
   Disabled bundles are excluded from both display and purchase.
 
@@ -154,11 +154,11 @@ keep their scheduled end time. Guild membership affects polishing cost only.
 
 The integrated game server credits **12 fuel immediately per helper**.
 Five distinct guildmates can help once each for **60 fuel total** at the
-default rate. Helpers spend no fuel. One request is available per UTC day.
+default rate. Helpers spend no fuel. One request is available per player day.
 
 The daily request, five-helper limit, 60 fuel total and free help are
 **confirmed** by the original client help. The uniform 12 fuel credit is
-a **strong inference**. Immediate payment and UTC midnight are **operator
+a **strong inference**. Immediate payment and local 08:00 are **operator
 choices**. See [fuel evidence](balance-evidence.md#guild-chat-fuel-requests).
 
 Set `WORLD_GUILD_FUEL_PER_HELP` (1–1000, default 12) in the integrated
@@ -191,7 +191,7 @@ false for a hardcore world. Include the file in any external balance directory.
 | --- | --- |
 | cruise_fuel | The Fuel charged at the start of a Cruise battle |
 | abyss_fuel | The Fuel charged at the start of an Abyss battle |
-| abyss_entry | One free or purchased Abyss entry, usable that same UTC day |
+| abyss_entry | One free or purchased Abyss entry, usable that same player day |
 
 The server saves the policy when a battle starts. Older reservations without
 policy fields receive full refunds. Victory consumes the reserved resources.
@@ -207,7 +207,7 @@ does not require regenerating local map data.
 | Field | Meaning |
 | --- | --- |
 | abyss | One row each for Cryogenic, Electric, Volcanic, Golden and Metron. Order does not matter. |
-| days | One or more distinct English weekday names, Sunday through Saturday. The day changes at midnight UTC. |
+| days | One or more distinct English weekday names, Sunday through Saturday. The day changes at 08:00 local time. |
 | fuel_cost | Fuel spent at battle start on every stage of this map, including retries after defeat. Positive whole number, default 30. |
 | free_entries | Free attempts on each open day, 0–99. Default 1. |
 | purchasable_entries | Extra attempts available per open day, 0–99. Default 0 disables purchases. |
@@ -216,7 +216,28 @@ does not require regenerating local map data.
 A player can purchase one entry when out of attempts and outside a battle.
 A defeat returns both the entry and Fuel by default. Refunding a purchased
 entry keeps the purchase against the daily limit and does not reimburse Rupees.
-Unused entries expire at midnight UTC, even if a battle finishes later.
+Unused entries expire at 08:00 local time, even if a battle finishes later.
 The server tracks each Abyss separately. Midday edits preserve free attempts
 spent and purchased entries already granted. A battle in progress keeps its
 reservation. Closed maps stay visible in the selector.
+
+
+## Daily goals and Ice Fishing
+
+Deploy Platform-V before enabling the new Game Server. The existing
+daily-veteran endpoint accepts an optional goals source. PV records one
+daily credit for each source independently across worlds. A failed PV
+call rolls back the local claim. Old sign-in requests keep their format.
+
+Include daily-goals.json and fishing.json in any WORLD_BALANCE_DIR
+override. The embedded defaults include both. The daily goal IDs are
+bound to gameplay events. Keep TODAY_QUEST last. Its target selects the
+number of completed goals needed for the bonus. Player days start at 08:00 local time. See the [deployment notes](production/integrated.md) for the coordinated UTC exceptions.
+
+Fishing prices are bronze, silver and gold in that order. The three
+distance rows run from near to far. Silver and gold are percentages,
+with the remainder bronze. Weight controls relative species frequency.
+Initial sets the starting gauge out of 100. Gain, drain and burn control
+the normal increase, decay and burn penalty. Keep existing species IDs
+when editing the pool to preserve saved catches. See balance-evidence.md
+for the observed values and assumptions.

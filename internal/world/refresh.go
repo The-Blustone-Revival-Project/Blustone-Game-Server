@@ -95,7 +95,7 @@ func (p *Player) villageNotices(f url.Values, now int64) Reply {
 		return 0
 	}
 	ready := p.dispatchActive() && (p.Dispatch.Finished > 0 || p.Dispatch.Ends <= now)
-	return ok(Object{"find": flag(p.Search.Retry != "" && p.Search.Day == now/daySeconds),
+	return ok(Object{"find": flag(p.Search.Retry != "" && p.Search.Day == p.Supply.rewardDay(now)),
 		"complete": flag(ready), "defense_records": flag(latest > after), "defense_endtime": latest,
 		"supply_special": flag(len(p.Supply.specials(now)) > 0), "notice": []Object{}, "popup": []Object{}})
 }

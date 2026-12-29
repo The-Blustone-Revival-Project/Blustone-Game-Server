@@ -42,7 +42,7 @@ type lotCount struct {
 }
 
 func (c lotCount) exhausted(period int64, max int) bool {
-	return max > 0 && c.Period == period && c.N >= max
+	return max > 0 && (c.Period > period || c.Period == period && c.N >= max)
 }
 func (c *lotCount) buy(period int64) {
 	if c.Period != period {
@@ -65,10 +65,14 @@ type window struct {
 }
 
 func (shop shelf) window(m MarketState, now int64) window {
-	utc := time.Unix(now, 0).UTC()
-	day := now / daySeconds
+	return shop.localWindow(m, now, Calendar{})
+}
+func (shop shelf) localWindow(m MarketState, now int64, clock Calendar) window {
+	shop.Offset -= clock.localTime(0)
+	day := clock.rewardDay(now)
+	utc := time.Unix(day*daySeconds, 0).UTC()
 	w := window{day: day, week: (day + 3) / 7, month: int64(utc.Year()*12 + int(utc.Month()))}
-	if shop.Reset == 0 || m.ResetShop != "" && m.ResetDay == day {
+	if shop.Reset == 0 || m.ResetShop != "" && m.ResetDay >= day {
 		w.used = 1
 	}
 	if shop.Interval > 0 {
@@ -89,7 +93,7 @@ func (shop shelf) quote(p *Player, w window, r marketOffer) (int, bool) {
 	l := m.Lots[shop.ID+"/"+r.Item]
 	sold := r.Sold || l.Day.exhausted(w.day, r.Daily) || l.Week.exhausted(w.week, r.Weekly) ||
 		l.Month.exhausted(w.month, r.Monthly) || m.Shared[r.Item].exhausted(w.day, r.Shared)
-	if i := slices.Index(refillNames[:], r.Item); i >= 0 && p.Refills[i].total() >= refillLimit {
+	if i := slices.Index(refillNames[:], r.Item); i >= 0 && p.Refills[i].total() >= max(refillLimit, p.refillAllowance) {
 		sold = true
 	}
 	seq := l.Sequence
@@ -115,7 +119,7 @@ func (shop shelf) offers(p *Player, w window) []marketOffer {
 }
 
 func (shop shelf) view(p *Player, now int64) Object {
-	w := shop.window(p.Market, now)
+	w := shop.localWindow(p.Market, now, p.Supply)
 	rows := []Object{}
 	for _, r := range shop.offers(p, w) {
 		serial, sold := shop.quote(p, w, r)
@@ -147,7 +151,7 @@ func (s *Server) market(p *Player, path string, f url.Values, now int64) Reply {
 	if !v || price < 1 {
 		return reject("invalid price")
 	}
-	w := shop.window(p.Market, now)
+	w := shop.localWindow(p.Market, now, p.Supply)
 	if path == "/shop/Reset" {
 		if w.used != 0 || price != shop.Reset || p.Free < price {
 			return reject("reset unavailable")

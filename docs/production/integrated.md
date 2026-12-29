@@ -170,7 +170,7 @@ Each protected gameplay request uses one PV validation call with world context. 
 extensions or local display socket are used. The lobby uses PV VIP and
 the local free balance. The lab purchase probe and local VIP tickets are
 disabled. Platform Manda stays off. Deploy PV with the daily-veteran endpoint before this world. A valid daily
-sign-in claim asks PV for 20 XP once per account per UTC day. Other worlds
+sign-in claim asks PV for 20 XP once per account per local reward day. The seven-goal bonus has its own independent 20 XP limit. Other worlds
 can grant their own calendar items with zero additional XP. World resets
 preserve PV XP and the last credited day. Existing balances are retained,
 with no retroactive XP. If PV is unavailable, the item claim rolls back.
@@ -228,7 +228,16 @@ Opening the world database assigns each existing save without a namespace a rand
 Players can collect 45 fuel once in each local window, from 08:00 to 12:00,
 12:00 to 16:00, 16:00 to 20:00 and 20:00 to midnight. The end time belongs
 to the next window. Missed deliveries expire. Each day starts with no
-delivery until 08:00. The 28-day sign-in calendar stays on UTC.
+delivery until 08:00. The 28-day sign-in calendar, goals, allowances, Abyss
+and Mirage resets follow that same local 08:00 boundary. Fight Club
+seasons and Guild Blitz phases stay synchronized in UTC.
+
+Deploy Platform-V first for the new `reward_day` field. Keep existing
+day markers as high-water marks. On migration or moving west, an already
+claimed date can delay the next claim until a later local date. Existing
+Mirage runs keep the deadline set at enrollment. For mounted balance files
+rename `first_hour_utc` to `first_hour_local` in markets.json, use 0 for
+Rupee and 8 for Mirage, and include daily-goals.json and fishing.json.
 
 An integrated world uses the current PV `world_context.activity_clock`.
 PV supplies the offset for the native `GetExtra.local_time` gauge and
@@ -327,7 +336,7 @@ to place the markers. Each map needs its own background and eight stage
 links numbered 1–8. The selector uses separate artwork. A wrong type or
 serial can close the app when the player opens a map.
 
-| Abyss | Opens on UTC days | Victory rewards |
+| Abyss | Opens on player days | Victory rewards |
 | --- | --- | --- |
 | Cryogenic | Sun, Mon, Thu | Broken Shell, Invincible Shell, Metron Crystal |
 | Electric | Sun, Tue, Fri | Rusty Metal Piece, Unusual Metal Piece, Metron Crystal |
@@ -339,7 +348,7 @@ After 17 expedition clears, the client displays all five maps from
 `/reference/GetAbyss`. Only open maps have counters in `/lobby/GetAbyss`.
 Zero attempts on an open map shows the refill control. Each map tracks
 its own attempts, stage clears and three chest claims. A battle started
-before midnight can finish afterward. The last settlement can be retried
+before the reset can finish afterward. The last settlement can be retried
 without granting its rewards again.
 
 These are test settings. A win grants two of each distinct material.
@@ -372,7 +381,7 @@ the current encounter and its five ordered health values. A battle
 issued by the older single-opponent fixture keeps that opponent through
 settlement. The next stage uses the new lineups.
 
-The retry button becomes available at the next player midnight supplied
+The retry button becomes available at the next local 08:00 using the offset supplied
 by PV, with UTC as the standalone fallback. The client counts 24 hours
 from `begin_ltime`, so World projects the deadline into the client clock
 and stores the actual start separately. An unfinished run survives the
@@ -388,7 +397,7 @@ record even after retreat.
 
 The provisional target is the mean combat power of the strongest five
 distinct eligible hunters (or all if fewer), divided by 75 and rounded
-down. Teams rotate on Monday UTC. Current Tips shows this week's and
+down. Teams rotate on Monday at 08:00 local time. Current Tips shows this week's and
 next week's boosted hunters on a separate four-week cycle. The roster
 order, 15% bonus, score conversion, opponent strength and rewards are
 fixture choices in `internal/world/mirage_catalog.go`. Regenerate the
@@ -477,7 +486,7 @@ have no sockets. Only NPCs can currently be banished through the charter UI.
 The membership removal path sends the old join token on departure and reset.
 Account erasure relies on the separate Game Chat deletion job.
 
-Fuel requests expire at UTC midnight. Each player may request once per UTC
+Fuel requests use the requester's last known PV offset and expire at local 08:00. Each player may request once per player
 day. Up to five distinct guildmates can help once each. Help costs zero
 fuel and grants 10 contribution. The requester receives
 `WORLD_GUILD_FUEL_PER_HELP` (default 12, range 1–1000) immediately in

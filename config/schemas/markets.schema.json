@@ -49,7 +49,7 @@
     "required": [
       "shop",
       "refresh_hours",
-      "first_hour_utc",
+      "first_hour_local",
       "offers"
     ],
     "properties": {
@@ -71,7 +71,7 @@
           24
         ]
       },
-      "first_hour_utc": {
+      "first_hour_local": {
         "type": "integer",
         "minimum": 0,
         "maximum": 23

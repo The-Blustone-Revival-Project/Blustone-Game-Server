@@ -35,7 +35,7 @@ func fuelReference() []Object {
 }
 
 type fuelStep struct{ minimum, amount int }
-type fuelBenefits struct{ veteran, guild []fuelStep }
+type fuelBenefits struct{ veteran, guild, purchases []fuelStep }
 
 // Read the same tables the client uses for the two bonus icons. A veteran
 // upgrade replaces the previous amount and carries across later sub-ranks.
@@ -59,6 +59,7 @@ func loadFuelBenefits(refs map[string]json.RawMessage) (fuelBenefits, error) {
 		if i == 0 && rank.Min != 0 || i > 0 && rank.Min <= levels.VIP[i-1].Min {
 			return fuelBenefits{}, errors.New("invalid veteran XP thresholds")
 		}
+		b.purchases = append(b.purchases, fuelStep{rank.Min, refillBonus(i)})
 		for _, perk := range rank.Benefit {
 			if perk.ID == "UPGRADE_REWARD_ACTIVITY_SUPPLY_AP" {
 				n, err := strconv.ParseUint(perk.Param, 10, 31)
@@ -112,6 +113,16 @@ func (c Calendar) localTime(now int64) int64 {
 		return now
 	}
 	return now + c.Clock.Offset
+}
+
+// Dates are monotonic keys for player rewards. Deadlines remain Unix seconds.
+const resetHour = 8 * 3600
+
+func (c Calendar) rewardDay(now int64) int64 {
+	return (c.localTime(now) - resetHour) / daySeconds
+}
+func (c Calendar) dayStart(day int64) int64 {
+	return day*daySeconds + resetHour - c.localTime(0)
 }
 func (c Calendar) boundaries(now int64) [5]int64 {
 	if c.Clock != nil {
@@ -171,6 +182,7 @@ func (b fuelBenefits) claim(p *Player, id string, now int64) Reply {
 			return reject("fuel balance capacity")
 		}
 		c.Fuel[i] = now
+		p.advanceDaily("fuel", 1)
 		out := p.collect(gift{ap: amount}, now)
 		user := out["user"].(Object)
 		user["ap"].(Object)["ap_charge_time"] = user["ap_charge_time"]

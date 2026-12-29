@@ -4,6 +4,7 @@ package world
 import (
 	"encoding/json"
 	"maps"
+	"math/rand/v2"
 	"net/url"
 	"slices"
 )
@@ -11,9 +12,10 @@ import (
 // State 1 accepts combat. State 2 has a victory waiting to be collected.
 // The final claim releases the roster. A completed floor is kept for reads.
 type Mirage struct {
+	Week                         int64 `json:",omitempty"` // Freeze the local rotation across retries and clock changes.
 	Began                        int64
 	Floor, Stair, State, Highest int
-	ResetAt                      int64 // UTC instant of the next local midnight, fixed at enrollment
+	ResetAt                      int64 // UTC instant of the next local reset, fixed at enrollment
 	Enemy                        int   `json:",omitempty"` // single opponent in pre-rotation saves
 	EnemyHP                      []int `json:",omitempty"`
 	HP                           map[int]int
@@ -86,12 +88,12 @@ func (m Mirage) resetTime(clock Calendar) int64 {
 		return m.ResetAt
 	}
 	// Older saves stored just the start time. Recover their next local midnight.
-	return m.Began + daySeconds - clock.localTime(m.Began)%daySeconds
+	return clock.dayStart(clock.rewardDay(m.Began) + 1)
 }
 
 func (p *Player) enterRuins(now int64, floor int, best map[string]int) {
 	m := Mirage{
-		Began: now, ResetAt: p.Supply.boundaries(now)[4],
+		Week: monday(p.Supply.rewardDay(now) * daySeconds), Began: now, ResetAt: p.Supply.dayStart(p.Supply.rewardDay(now) + 1),
 		Floor: floor, Highest: p.Mirage.Highest, Stair: 1, HP: map[int]int{},
 	}
 	m.startStage()
@@ -252,8 +254,21 @@ func (r mirageRef) handle(p *Player, path string, f url.Values, now int64, stats
 		if m.Stair%3 == 0 {
 			items = append(items, p.grantStack("EM02", fragmentsPerChest+(m.Floor-1)*fragmentsPerFloor))
 		}
+		gems := []Object{}
 		if m.Stair == mirageStairs(m.Floor) {
+			if m.Floor == 250 {
+				if p.Mine.spare() >= 300 {
+					return reject("make room for a Mirage jewel")
+				}
+				items = append(items, p.grantStack("local_metron_crystal", 1), p.grantStack("local_toolbox_advanced", 16))
+				j := jewel{ID: p.NextID, Part: 1 + rand.IntN(3), Family: 1 + rand.IntN(12), Rank: 1 + rand.IntN(5), Level: 1}
+				p.NextID++
+				p.Mine.Draws++
+				p.Mine.Owned = append(p.Mine.Owned, j)
+				gems = append(gems, j.view())
+			}
 			m.Highest = max(m.Highest, m.Floor)
+			p.advanceDaily("mirage", 1)
 			m.Completed = now
 			m.HP, m.Deck, m.State = nil, nil, 0
 			m.EnemyHP = nil
@@ -263,7 +278,7 @@ func (r mirageRef) handle(p *Player, path string, f url.Values, now int64, stats
 			m.Deck = slices.DeleteFunc(m.Deck, func(id int) bool { return m.HP[id] == 0 })
 		}
 		m.Last = nil
-		return ok(Object{"cur_stair": m.Stair, "state": m.State, "inst_enemy": m.enemies(), "user": Object{"gold": pair(p.Gold-gold, p.Gold)}, "item": items, "gem": []Object{}})
+		return ok(Object{"cur_stair": m.Stair, "state": m.State, "inst_enemy": m.enemies(), "user": Object{"gold": pair(p.Gold-gold, p.Gold)}, "item": items, "gem": gems})
 	}
 	return reject("unsupported Mirage request")
 }

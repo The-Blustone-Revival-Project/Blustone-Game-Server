@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "target",
+      "npc",
+      "title",
+      "desc"
+    ],
+    "properties": {
+      "id": {
+        "enum": [
+          "areas",
+          "challenge",
+          "recruit",
+          "skills",
+          "fish",
+          "mirage",
+          "abyss",
+          "search",
+          "fuel",
+          "TODAY_QUEST"
+        ]
+      },
+      "target": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10000
+      },
+      "npc": {
+        "type": "string",
+        "minLength": 1
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1
+      },
+      "desc": {
+        "type": "string",
+        "minLength": 1
+      },
+      "shortcut": {
+        "type": "string"
+      },
+      "item": {
+        "type": "string",
+        "minLength": 1
+      },
+      "qty": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000000
+      },
+      "gold": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000
+      },
+      "ap": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000
+      },
+      "honor": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000
+      },
+      "free": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000
+      }
+    },
+    "dependentRequired": {
+      "item": [
+        "qty"
+      ],
+      "qty": [
+        "item"
+      ]
+    }
+  },
+  "minItems": 10,
+  "maxItems": 10
+}

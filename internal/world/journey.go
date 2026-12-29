@@ -101,7 +101,7 @@ func observe(ctx context.Context, s *Store, p *Player, fresh bool) *observation 
 }
 func (b *observation) record(ctx context.Context, tx *sql.Tx, p *Player, now int64) error {
 	return updateJourney(ctx, tx, uint64(p.PVID), func(j *journey) {
-		today := time.Unix(now, 0).UTC()
+		today := time.Unix(p.Supply.rewardDay(now)*daySeconds, 0).UTC()
 		date := today.Format(time.DateOnly)
 		after := balances(p)
 		for _, t := range []*totals{&j.Lifetime, &j.Run} {
@@ -150,7 +150,7 @@ func (b *observation) record(ctx context.Context, tx *sql.Tx, p *Player, now int
 					continue
 				}
 				if _, seen := t.Hunters[ref]; !seen {
-					first := date
+					first := time.Unix(now, 0).UTC().Format(time.DateOnly)
 					if _, old := b.book[ref]; old && !b.newSave {
 						first = ""
 					}

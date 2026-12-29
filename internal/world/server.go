@@ -28,6 +28,7 @@ type Server struct {
 	blitz         blitzRules
 	gear          equipmentPrices
 	training      trainingCatalog
+	traces        map[string]searchOffer
 	searches      map[string]searchOffer
 	searchTargets map[string]bool
 	strength      hunterStats
@@ -110,7 +111,7 @@ func (s *Server) Load(catalog, root string) error {
 		}
 		name := filepath.Base(path)
 		switch name {
-		case "GetGemLevelUpPrice", "GetGuildLevelBenefits":
+		case "GetGemLevelUpPrice", "GetGuildLevelBenefits", "GetRefList":
 			continue // Published from the same settings as gameplay.
 		case "GetScenario", "GetDialog":
 			continue // Linked rows are generated from the same in-process catalog.
@@ -130,6 +131,11 @@ func (s *Server) Load(catalog, root string) error {
 		} else {
 			s.refs[path] = data
 			if name == "GetCard" {
+				data, err = teddyBaseline(data)
+				if err != nil {
+					return err
+				}
+				s.refs[path] = data
 				if s.Store != nil {
 					var cards []struct {
 						ID   string
@@ -233,9 +239,7 @@ func (s *Server) Load(catalog, root string) error {
 	if !s.gear.load(s.refs, s.itemPrices) {
 		return errors.New("invalid equipment prices")
 	}
-	if !s.village.validFishing(s.itemPrices) {
-		return errors.New("invalid fishing references")
-	}
+
 	if err := s.blitz.load(s); err != nil {
 		return err
 	}
@@ -328,8 +332,12 @@ func (s *Server) handle(r *http.Request) Reply {
 		}
 	}
 	switch r.URL.Path {
+	case "/dailyquest/RequestReward":
+		if f.Get("daily_quest_id") == "TODAY_QUEST" {
+			ctx = context.WithValue(ctx, veteranCreditSource{}, "goals")
+		}
 	case "/supply/LoginBonusReward":
-		ctx = context.WithValue(ctx, dailySignIn{}, true)
+		ctx = context.WithValue(ctx, veteranCreditSource{}, "login")
 	case "/world/GetIapMainIcon", "/shop/IAPAchieveReward":
 		if f.Get("market") == probeMarket {
 			mode := "status"
@@ -411,13 +419,28 @@ func (s *Server) handle(r *http.Request) Reply {
 	var draws recruitmentBatch
 	var polishing polishBatch
 	result, err := s.Store.apply(withAction(r.Context(), path, f), who.PVID, func(p *Player, now int64) Reply {
+		p.daily = s.balance.daily
 		p.Supply.PlatformVIP = who.VIP
+		p.refillAllowance = refillLimit + fuelBonus(s.fuel.purchases, p.Supply.veteranXP())
 		p.ProfileCountry = who.Country
 		p.Supply.Clock = who.Clock
+		p.Supply.LastOffset = p.Supply.localTime(0)
 		if who.Clock != nil && !who.Clock.valid(now) && (path == "/reference/GetExtra" || path == "/lobby/V2_GetSupplyInst" || strings.HasPrefix(path, "/supply/") || path == "/mirage/GetInfo") {
 			// A context fetched just before a day boundary may already be stale.
 			// Never fall back to a different clock for an authenticated claim.
 			return Reply{6, nil}
+		}
+		if today := p.Supply.rewardDay(now); today > p.Journal.Day {
+			p.Journal.Day = today
+			p.Journal.RecruitDraws = [3]bool{}
+			p.Journal.WheelDrawn = false
+			p.Journal.Ad = adVisit{}
+			p.Refills = refillCounts{}
+			p.Fishing.Purchases = 0
+			p.Journal.Wins = 0
+			p.Journal.Progress = nil
+			p.Journal.Paid = nil
+			p.Journal.SummaryClaimed = false
 		}
 		if len(p.Stars) >= 30 && p.Supply.BoxID == 0 {
 			p.Supply.BoxID = p.NextID
@@ -460,20 +483,6 @@ func (s *Server) handle(r *http.Request) Reply {
 		if strings.HasPrefix(path, "/gvg/") {
 			return s.blitzRequest(p, who.Name, path, f, now)
 		}
-		if today := now / daySeconds; today > p.Journal.Day {
-			p.Journal.Day = today
-			p.Journal.RecruitDraws = [3]bool{}
-			p.Journal.WheelDrawn = false
-			p.Journal.Ad = adVisit{}
-			p.Refills = refillCounts{}
-			p.Fishing.Purchases = 0
-			p.Journal.Wins = 0
-			p.Journal.WonToday = false
-			p.Journal.DailyClaimed = false
-			p.Journal.SummaryClaimed = false
-		} else if today < p.Journal.Day {
-			return reject("journal clock moved backwards")
-		}
 		if path == "/tuto/Clear" && s.Log != nil {
 			kind, k := number(f, "type")
 			step, n := number(f, "step")
@@ -483,7 +492,7 @@ func (s *Server) handle(r *http.Request) Reply {
 		}
 		switch path {
 		case "/gem/LevelUp":
-			if now/daySeconds < p.Mine.Day || !p.done(49, 0) {
+			if p.Supply.rewardDay(now) < p.Mine.Day || !p.done(49, 0) {
 				return reject("Jewel Mine unavailable")
 			}
 			return s.balance.polish(p, f, &polishing, rollPolish)
@@ -518,6 +527,25 @@ func (s *Server) handle(r *http.Request) Reply {
 					return Reply{6, nil}
 				}
 				reply.Data.(Object)["reward"].(Object)["user"].(Object)["vip_exp"] = receipt
+			}
+			return reply
+		case "/dailyquest/RequestReward":
+			paid := p.Journal.SummaryClaimed
+			reply := p.claimDaily(f)
+			if reply.Code == 1 && !paid && p.Journal.SummaryClaimed && who.VIP != nil {
+				if who.creditVeteran == nil {
+					return Reply{6, nil}
+				}
+				receipt, e := who.creditVeteran(ctx, now)
+				if errors.Is(e, invalidLogin) {
+					return Reply{3, nil}
+				}
+				if e != nil {
+					return Reply{6, nil}
+				}
+				reward := reply.Data.(Object)["reward"].(Object)
+				reward["vip_exp"] = receipt
+				reward["user"].(Object)["vip_exp"] = receipt
 			}
 			return reply
 		case "/shop/GachaSpecificList":
@@ -680,8 +708,8 @@ func (p *Player) route(path string, f url.Values, who Identity, now int64) Reply
 			p.ReviewPrompt = state
 			p.ReviewAfter = 0
 			if state == "none" {
-				// "Let's talk later" dismisses the local prompt for this UTC day.
-				p.ReviewAfter = (now/daySeconds + 1) * daySeconds
+				// "Let's talk later" dismisses the local prompt for this local day.
+				p.ReviewAfter = p.Supply.dayStart(p.Supply.rewardDay(now) + 1)
 			}
 			return ok(Object{"reviewed": 1})
 		default:
@@ -734,7 +762,7 @@ func (p *Player) route(path string, f url.Values, who Identity, now int64) Reply
 		return ok(Object{"read_log": rows, "reward_log": rewards})
 	case "/achievement/GetInstList":
 		return ok(p.goals())
-	case "/achievement/Reward", "/dailyquest/RequestReward", "/linearquest/Reward":
+	case "/achievement/Reward", "/linearquest/Reward":
 		return p.claimGoal(path, f)
 	case "/dailyquest/GetInstList":
 		return ok(p.quests()["daily_quest"])

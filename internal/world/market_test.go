@@ -19,7 +19,7 @@ func TestMarket(t *testing.T) {
 	// Exercise every purchase path without depending on a particular sample.
 	s.stock[0].RandomCount = 0
 	const uid = 42
-	start := time.Date(2026, 12, 23, 1, 0, 0, 0, time.UTC)
+	start := time.Date(2026, 12, 23, 9, 0, 0, 0, time.UTC)
 	at := func(hours int) { s.Store.now = func() time.Time { return start.Add(time.Duration(hours) * time.Hour) } }
 	at(0)
 	opening(t, s, uid)
@@ -153,10 +153,11 @@ func TestMarket(t *testing.T) {
 	if deadline != float64(start.Add(7*time.Hour).Unix()) {
 		t.Fatal(deadline)
 	}
-	at(7)
+	at(6)
 	if offerFor("mirage", "local_library_trace_046")["sold_out"] != true {
 		t.Fatal("early Mirage refresh")
 	}
+	at(7)
 	buy("rupee", stale, 2001)
 	if offerFor("rupee", metal)["sold_out"] != false {
 		t.Fatal("new rotation did not restock metal")

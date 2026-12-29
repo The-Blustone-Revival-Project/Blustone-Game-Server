@@ -22,6 +22,7 @@ func (s *Server) exchange(p *Player, f url.Values, now int64, lesson bool) Reply
 			return reject("finish Search first")
 		}
 		offer = s.searches[guideSearch]
+		offer.Collect = 10 // Guided Search always supplies ten Lapis traces.
 		index = slices.IndexFunc(p.Items, func(i Item) bool { return i.Ref == offer.TraceID && i.Lock == 0 && i.Qty >= offer.Collect })
 	} else {
 		id, k := number(f, "item_inst_id")
@@ -32,12 +33,7 @@ func (s *Server) exchange(p *Player, f url.Values, now int64, lesson bool) Reply
 		count = n
 		index = slices.IndexFunc(p.Items, func(i Item) bool { return i.ID == id && i.Lock == 0 })
 		if index >= 0 {
-			for _, row := range s.searches {
-				if row.TraceID == p.Items[index].Ref {
-					offer = row
-					break
-				}
-			}
+			offer = s.traces[p.Items[index].Ref]
 		}
 	}
 	if index < 0 || offer.Collect < 1 || len(p.Cards)+count > 100 || p.Search.Active != nil || p.Club.Active != 0 || p.Battle != nil {
@@ -58,6 +54,7 @@ func (s *Server) exchange(p *Player, f url.Values, now int64, lesson bool) Reply
 		id := p.issue(offer.CardID, offer.Rank, 0, now)
 		cards = append(cards, p.cardView(p.card(id)))
 	}
+	p.advanceDaily("recruit", count)
 	if lesson {
 		p.Tutorial = append(p.Tutorial, Tutorial{37, 1, 1})
 		return ok(Object{"type": 37, "step": 1, "card": cards, "consume_result": Object{"item": spent}, "achievement": p.goals()})

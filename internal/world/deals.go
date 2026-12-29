@@ -102,9 +102,10 @@ func (p *Player) hotDeal(path string, f url.Values, now int64) Reply {
 		}
 		return reply
 	case "/shop/GetHotDealSummaryList", "/shop/GetHotDealDetail", "/shop/BuyHotDealItem":
-		end := monday(now) + 7*daySeconds
+		weekKey := monday(p.Supply.rewardDay(now)*daySeconds) + 7*daySeconds
+		end := p.Supply.dayStart(weekKey / daySeconds)
 		id := "village-" + strconv.FormatInt(end, 10)
-		active := len(p.Stars) >= 10 && p.Deals.WeeklyEnd < end
+		active := len(p.Stars) >= 10 && p.Deals.WeeklyEnd < weekKey
 		if f.Has("type") {
 			return reject("wrong offer selector")
 		}
@@ -127,7 +128,7 @@ func (p *Player) hotDeal(path string, f url.Values, now int64) Reply {
 		}
 		reply := p.buyOffer(weeklyDeal)
 		if reply.Code == 1 {
-			p.Deals.WeeklyEnd = end
+			p.Deals.WeeklyEnd = weekKey
 		}
 		return reply
 	}

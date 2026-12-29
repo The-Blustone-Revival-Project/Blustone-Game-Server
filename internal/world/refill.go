@@ -12,7 +12,9 @@ const refillLimit = 3
 
 var refillNames = [...]string{"local_ap", "local_bp"}
 var refillAmounts = [...]int{60, 2}
-var refillPrices = [...]int{0, 5, 100}
+var refillPrices = [...]int{0, 5, 5000}
+
+const maxRefills = 19
 
 // Fail closed if a new export changes an offer, including a later purchase tier.
 func validRefillCatalog(raw []byte) bool {
@@ -64,7 +66,7 @@ func validRefillCatalog(raw []byte) bool {
 		}
 		seen := [3][refillLimit + 1]bool{}
 		for _, r := range offer.Prices {
-			if r.Type < 1 || r.Type > 2 || r.Count < 1 || r.Count > refillLimit || seen[r.Type][r.Count] || r.Price != refillPrices[r.Type] {
+			if r.Type < 1 || r.Type > 2 || r.Count < 1 || r.Count > refillLimit || seen[r.Type][r.Count] || r.Price != [...]int{0, 5, 100}[r.Type] {
 				return false
 			}
 			seen[r.Type][r.Count] = true
@@ -82,7 +84,7 @@ type refillCounts [2]purchases
 
 func (r refillCounts) valid() bool {
 	for _, c := range r {
-		if c.Manda < 0 || c.Gold < 0 || c.Coupon < 0 || c.Manda > refillLimit || c.Gold > refillLimit || c.Coupon > refillLimit || c.total() > refillLimit {
+		if c.Manda < 0 || c.Gold < 0 || c.Coupon < 0 || c.Manda > maxRefills || c.Gold > maxRefills || c.Coupon > maxRefills || c.total() > maxRefills {
 			return false
 		}
 	}
@@ -102,7 +104,7 @@ func (p *Player) buyRefill(f url.Values) Reply {
 	qty, q := number(f, "qty")
 	payment, m := number(f, "price_type")
 	id, o := number(f, "item_inst_id")
-	if idx < 0 || !q || qty != 1 || !m || !o || (payment == 4) != (id != 0) || p.Refills[idx].total() >= refillLimit {
+	if idx < 0 || !q || qty != 1 || !m || !o || (payment == 4) != (id != 0) || p.Refills[idx].total() >= p.refillAllowance {
 		return reject("invalid or exhausted refill")
 	}
 	resource, current := "ap", &p.AP
@@ -154,4 +156,19 @@ func (p *Player) buyRefill(f url.Values) Reply {
 	delta[resource+"_charge_time"] = p.chargeTime(resource)
 	user[resource] = delta
 	return ok(out)
+}
+
+// Guru 1 and 2 show totals of 15 and 17. Guru 3 advertises +16.
+// Leave earlier ranks unchanged until their limits are known.
+func refillBonus(rank int) int {
+	switch rank {
+	case 10:
+		return 12
+	case 11:
+		return 14
+	}
+	if rank >= 12 {
+		return 16
+	}
+	return 0
 }

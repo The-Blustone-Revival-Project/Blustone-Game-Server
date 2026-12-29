@@ -47,6 +47,7 @@ type dispatchRules struct {
 }
 
 type economy struct {
+	daily       []dailyGoal
 	dispatch    dispatchRules
 	refunds     defeatRefunds
 	abyss       [abyssCount]abyssRules
@@ -116,6 +117,19 @@ func (s *Server) readBalance(source fs.FS) error {
 	if err := cfg.configureAbysses(schedules); err != nil {
 		return err
 	}
+	if err := read("daily-goals.json", &cfg.daily); err != nil {
+		return err
+	}
+	if err := s.publishDaily(cfg.daily); err != nil {
+		return err
+	}
+	var fish fishingRules
+	if err := read("fishing.json", &fish); err != nil {
+		return err
+	}
+	if err := s.publishFish(fish); err != nil {
+		return err
+	}
 	var days []int
 	if err := read("veteran-days.json", &days); err != nil {
 		return err
@@ -149,6 +163,9 @@ func (s *Server) readBalance(source fs.FS) error {
 	}
 	var markets []marketSchedule
 	if err := read("markets.json", &markets); err != nil {
+		return err
+	}
+	if err := s.publishObservedRewards(); err != nil {
 		return err
 	}
 	if err := s.configureMarkets(markets); err != nil {
@@ -276,6 +293,11 @@ func (s *Server) publishVeteranLevels(days []int, maxRuns int) error {
 		}
 		if matches != 1 {
 			return fmt.Errorf("expected one dispatch benefit for rank %d", index)
+		}
+		for key, title := range []string{"Fuel Recharge", "Invitations Recharge"} {
+			if bonus := refillBonus(index); bonus > 0 {
+				benefits = append(benefits, Object{"benefit_id": []string{"UPGRADE_NUMBER_AP_CHARGE", "UPGRADE_NUMBER_BP_CHARGE"}[key], "type": 5, "title": title, "desc": "", "param": fmt.Sprint(bonus)})
+			}
 		}
 		row["benefit"], _ = json.Marshal(benefits)
 	}

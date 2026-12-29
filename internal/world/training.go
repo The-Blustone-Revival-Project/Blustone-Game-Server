@@ -207,6 +207,7 @@ func (g trainingCatalog) skill(p *Player, path string, f url.Values) Reply {
 		before := levels[i]
 		for range count {
 			levels[i]++
+			p.advanceDaily("skills", 1)
 			fee, available := g.skills[[2]int{h.role, levels[i]}]
 			if !available || fee.rank > c.Rank {
 				return reject("skill limit")

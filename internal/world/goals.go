@@ -9,15 +9,16 @@ import (
 )
 
 type Journal struct {
-	WheelDrawn             bool
-	Ad                     adVisit
-	RecruitDraws           [3]bool
-	SummaryClaimed         bool
-	Wins                   int
-	Day                    int64
-	WonToday, DailyClaimed bool
-	CruiseGoal             int
-	Claimed                map[string]bool
+	WheelDrawn     bool
+	Ad             adVisit
+	RecruitDraws   [3]bool
+	SummaryClaimed bool
+	Wins           int
+	Day            int64
+	Progress       map[string]int
+	Paid           map[string]bool
+	CruiseGoal     int
+	Claimed        map[string]bool
 }
 
 type goal struct {
@@ -54,21 +55,7 @@ func (p *Player) goals() []Object {
 }
 
 func (p *Player) quests() Object {
-	current, claimed := 0, 0
-	if p.Journal.WonToday {
-		current = 1
-	}
-	if p.Journal.DailyClaimed {
-		claimed = 1
-	}
-	summary, progress := 0, claimed
-	if p.Journal.SummaryClaimed {
-		// CSRCellAchieveBonus enables Receive on cur_val >= target_val
-		// independently of is_rewarded. Retire only the bonus counter.
-		summary, progress = 1, 0
-	}
-	daily := []Object{{"daily_quest_id": "fixture_expedition", "is_rewarded": claimed, "cur_val": current},
-		{"daily_quest_id": "TODAY_QUEST", "is_rewarded": summary, "cur_val": progress}}
+	daily := p.dailyRows()
 	linear := []Object{}
 	if len(p.Stars) > 0 || p.PreviousCruise != nil {
 		linear = append(linear, p.cruiseGoal())
@@ -112,26 +99,6 @@ func (p *Player) cruiseGoal() Object {
 func (p *Player) claimGoal(path string, f url.Values) Reply {
 	gold := 0
 	switch path {
-	case "/dailyquest/RequestReward":
-		if f.Get("daily_quest_id") == "TODAY_QUEST" {
-			if f.Get("target_val") != "1" || !p.Journal.DailyClaimed {
-				return reject("daily summary unavailable")
-			}
-			if p.Journal.SummaryClaimed {
-				// A later linear claim can trigger another summary request.
-				out := p.quests()
-				out["reward"] = Object{"gold": pair(p.Gold, p.Gold)}
-				return ok(out)
-			}
-			p.Journal.SummaryClaimed = true
-			gold = 100
-			break
-		}
-		if f.Get("daily_quest_id") != "fixture_expedition" || f.Get("target_val") != "1" || !p.Journal.WonToday || p.Journal.DailyClaimed {
-			return reject("daily quest unavailable")
-		}
-		p.Journal.DailyClaimed = true
-		gold = 50
 	case "/linearquest/Reward":
 		serial := p.Journal.CruiseGoal
 		if serial < 1 || serial > areaCount || f.Get("id") != "cruise_area" || f.Get("serial") != strconv.Itoa(serial) || f.Get("target_val") != strconv.Itoa(serial*10) || p.cruiseProgress() < serial*10 {

@@ -38,6 +38,8 @@ type Tutorial struct {
 	Done int `json:"is_cleared"`
 }
 type Player struct {
+	refillAllowance    int
+	daily              []dailyGoal
 	skillRules         map[string]skillRequirements
 	invites            inviteRules
 	clubResult         *clubRecord             // Only populated on a newly settled ranked attack.
@@ -170,7 +172,7 @@ func (p *Player) valid(id uint32) bool {
 		return false
 	}
 	ad := p.Journal.Ad
-	if ad.Start < 0 || ad.Paid && ad.Start == 0 || ad.Start != 0 && ad.Start/daySeconds != p.Journal.Day || len(p.Stars) < 8 && (ad.Start != 0 || p.Journal.WheelDrawn) {
+	if ad.Start < 0 || ad.Paid && ad.Start == 0 || ad.Start != 0 && (ad.Start/daySeconds < p.Journal.Day-1 || ad.Start/daySeconds > p.Journal.Day+1) || len(p.Stars) < 8 && (ad.Start != 0 || p.Journal.WheelDrawn) {
 		return false
 	}
 	if p.VeteranGiftTo != 0 && (!p.giftRecipient(p.VeteranGiftTo) || p.chestsFor(3)[1] != 1) {

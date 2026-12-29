@@ -37,7 +37,7 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 	list := path == "/shop/GetGachaEventRef2" || path == "/gacha_period/GetInst"
 	rows := []Object{}
 	periods := []Object{}
-	start := p.Journal.Day * daySeconds
+	start := p.Supply.dayStart(p.Journal.Day)
 	end := start + daySeconds
 	for i, c := range campaigns {
 		if len(p.Stars) < 8 || !p.done(2, 1) || p.Journal.RecruitDraws[i] {

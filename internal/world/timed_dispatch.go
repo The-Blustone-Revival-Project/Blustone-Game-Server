@@ -3,8 +3,11 @@ package world
 
 import (
 	"encoding/json"
+	"maps"
+	"math/rand/v2"
 	"net/url"
 	"slices"
+	"strings"
 )
 
 // Capture the complete terms when spending fuel. Existing jobs must still
@@ -37,6 +40,7 @@ func (s *Server) ordinaryDispatch(p *Player, f url.Values, now int64, instant bo
 		return reject("insufficient fuel")
 	}
 	terms := s.stages[i]
+	terms.Gold = min(terms.Gold, 155)
 	id := p.Attempt + 1
 	if p.Dispatch != nil {
 		id = max(id, p.Dispatch.ID+1)
@@ -44,6 +48,9 @@ func (s *Server) ordinaryDispatch(p *Player, f url.Values, now int64, instant bo
 	p.AP -= n * terms.Cost
 	seconds := s.balance.guild(p).Dispatch.cost(runSeconds)
 	p.Dispatch = &Dispatch{ID: id, Stage: stage, Deck: p.Preset, Started: now, Ends: now + int64(n*seconds), Count: n, Terms: terms}
+	for range n {
+		p.Dispatch.Drops = append(p.Dispatch.Drops, dispatchLoot(terms.Items, rand.IntN))
+	}
 	if !instant {
 		return ok(reply())
 	}
@@ -162,11 +169,51 @@ func (p *Player) settleDispatch(completed int) Reply {
 		c.XP = max(before, min(2900, before+completed*j.Terms.Hunter))
 		cards = append(cards, Object{"inst_id": id, "prev": before, "cur": c.XP})
 	}
-	receipt, err := json.Marshal(Object{"user": nil, "result": Object{"gold": user["gold"], "user_exp": xp, "card_exp": cards, "item": []Object{}}})
+	totals := map[string]int{}
+	for _, run := range j.Drops[:min(completed, len(j.Drops))] {
+		for _, ref := range run {
+			totals[ref]++
+		}
+	}
+	items := []Object{}
+	for _, ref := range slices.Sorted(maps.Keys(totals)) {
+		items = append(items, p.grantStack(ref, totals[ref]))
+	}
+	receipt, err := json.Marshal(Object{"user": nil, "result": Object{"gold": user["gold"], "user_exp": xp, "card_exp": cards, "item": items}})
 	if err != nil {
 		return Reply{14, nil}
 	}
 	j.Receipt = receipt
 	p.countEvent("dispatches", completed)
+	p.advanceDaily("areas", completed)
 	return ok(j.Receipt)
+}
+
+// Independent provisional rates per completed run. Store the rolls privately
+// until settlement so a cancelled run neither pays nor reveals its drops.
+func dispatchLoot(pool []string, roll func(int) int) []string {
+	out := []string{}
+	add := func(id string, perThousand int) {
+		if roll(1000) < perThousand {
+			out = append(out, id)
+		}
+	}
+	for _, ref := range pool {
+		if !strings.HasPrefix(ref, "local_skill_") {
+			continue
+		}
+		switch {
+		case strings.HasSuffix(ref, "_low"):
+			add(ref, 500)
+		case strings.HasSuffix(ref, "_mid"):
+			add(ref, 750)
+		case strings.HasSuffix(ref, "_high"):
+			add(ref, 60)
+		}
+	}
+	add("local_metron_fragment", 720)
+	add("STP1", 440)
+	add("AIRSHIP_TICKET", 280)
+	add("local_rupee_coupon", 10)
+	return out
 }

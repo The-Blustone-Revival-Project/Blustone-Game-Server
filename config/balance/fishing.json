@@ -1,0 +1,150 @@
+{
+  "species": [
+    {
+      "id": "FS001",
+      "name": "Calcium Smelt",
+      "min_cm": 10,
+      "max_cm": 30,
+      "prices": [
+        1000,
+        2000,
+        3000
+      ],
+      "weight": 30
+    },
+    {
+      "id": "FS003",
+      "name": "Whisker Catfish",
+      "min_cm": 25,
+      "max_cm": 90,
+      "prices": [
+        2000,
+        4000,
+        6000
+      ],
+      "weight": 18
+    },
+    {
+      "id": "FS004",
+      "name": "Pearl Scallop",
+      "min_cm": 10,
+      "max_cm": 40,
+      "prices": [
+        3000,
+        6000,
+        9000
+      ],
+      "weight": 10
+    },
+    {
+      "id": "FS005",
+      "name": "Blade Eel",
+      "min_cm": 40,
+      "max_cm": 120,
+      "prices": [
+        6000,
+        12000,
+        18000
+      ],
+      "weight": 9
+    },
+    {
+      "id": "FS006",
+      "name": "Metron Sweetfish",
+      "min_cm": 18,
+      "max_cm": 55,
+      "prices": [
+        4000,
+        8000,
+        12000
+      ],
+      "weight": 14
+    },
+    {
+      "id": "FS007",
+      "name": "Silver Flounder",
+      "min_cm": 30,
+      "max_cm": 100,
+      "prices": [
+        12000,
+        24000,
+        36000
+      ],
+      "weight": 4
+    },
+    {
+      "id": "FS008",
+      "name": "Midnight Ray",
+      "min_cm": 45,
+      "max_cm": 160,
+      "prices": [
+        8000,
+        16000,
+        24000
+      ],
+      "weight": 5
+    },
+    {
+      "id": "FS009",
+      "name": "Odd Claw Crab",
+      "min_cm": 40,
+      "max_cm": 85,
+      "prices": [
+        5000,
+        10000,
+        20000
+      ],
+      "weight": 6
+    },
+    {
+      "id": "FS010",
+      "name": "Golden Carp",
+      "min_cm": 40,
+      "max_cm": 120,
+      "prices": [
+        15000,
+        30000,
+        45000
+      ],
+      "weight": 3
+    },
+    {
+      "id": "FS011",
+      "name": "Frost Serpent",
+      "min_cm": 90,
+      "max_cm": 250,
+      "prices": [
+        20000,
+        40000,
+        60000
+      ],
+      "weight": 1
+    }
+  ],
+  "distances": [
+    {
+      "initial": 35,
+      "gain": 11,
+      "drain": 2,
+      "burn": 4,
+      "silver": 20,
+      "gold": 5
+    },
+    {
+      "initial": 30,
+      "gain": 9,
+      "drain": 3,
+      "burn": 6,
+      "silver": 30,
+      "gold": 10
+    },
+    {
+      "initial": 25,
+      "gain": 8,
+      "drain": 4,
+      "burn": 8,
+      "silver": 40,
+      "gold": 20
+    }
+  ]
+}

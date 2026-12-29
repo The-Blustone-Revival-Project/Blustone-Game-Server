@@ -45,7 +45,7 @@ contains the original server's item IDs.
 | 14 | 1 ten-plus-one coupon (GC10) | Quantity confirmed. Strong inference from bundled scrolls. |
 | 21, 28 | 1 three-star selection (GC9), 1 four-star selection (GC12) | Quantities confirmed. Strong inference from blue and pink selection art. |
 
-The 28-cell layout is confirmed. UTC timing and repeating after day 28
+The 28-cell layout is confirmed. Local 08:00 timing and repeating after day 28
 are operator choices. Source B shows smaller Manda and ticket artwork.
 The supplied UI_ITEM.jet confirms 150Ã—150 variants for all five icons.
 The same pack also contains 150Ã—150 versions of IT_HQ, IT_3HQ and IT_4HQ.
@@ -58,7 +58,7 @@ mileage bar is an operator choice. Client rendering awaits live verification.
 |---|---|---|
 | One request daily, up to five helpers, 60 total fuel, zero cost to helpers | Confirmed | Original in-game help in all five languages, article `CONTENTS13_4` (Fuel Requests and Helping), `HELP_DATA` in `UI_CSV.jet`. |
 | 12 fuel for each individual helper | Strong inference | The native guild constructor initializes `GetMaxSupportCount` and `GetSupportFuelCount` backing fields to 5 and 12. Five equal credits account for the documented 60. No original server transaction confirms how it split the total. |
-| Immediate credit, UTC midnight expiry and reset, credit beyond passive regeneration capacity | Operator choice | The help does not establish settlement timing, time zone, request lifetime or overflow behavior. |
+| Immediate credit, Local 08:00 expiry and reset, credit beyond passive regeneration capacity | Operator choice | The help does not establish settlement timing, time zone, request lifetime or overflow behavior. |
 
 The recovered client analysis is recorded in the community server notes
 `docs/guild-fuel-help-and-refresh-native-2026-10-23.md` and
@@ -183,7 +183,7 @@ server checks, including both modes that read the Abyss key.
 
 | Setting | Assessment | Evidence |
 | --- | --- | --- |
-| Weekly rotation | Moderate inference | The original gameplay recording around 03:03â€“03:12 informed the selector and weekday labels. Mapping the first weekday to Sunday and using UTC are working assumptions. |
+| Weekly rotation | Moderate inference | The original gameplay recording around 03:03â€“03:12 informed the selector and weekday labels. Mapping the first weekday to Sunday and using local 08:00 are working assumptions. |
 | One free entry and zero purchases per open map per day | Operator choice | Requested defaults for this server. |
 | Displayed cost of 30 Fuel | Confirmed | A playerâ€™s 2019 battle preparation screenshot shows 30 beside the Fuel icon on Begin Battle. The map and stage number are outside the frame. |
 | Flat 30 Fuel across all 40 stages | Operator choice | The screenshot supports one price. Applying it across all difficulties is a balance choice. Each map can override fuel_cost. |
@@ -221,7 +221,7 @@ for 2018-08-19 and 2019-04-03.
 - **Confirmed by player recollection.** Rupee stock was random and refreshed
   every eight hours. Mirage refreshed daily. The footage shows countdowns
   consistent with those intervals.
-- **Operator choices.** Midnight UTC alignment, 12 equal-weight Rupee draws
+- **Operator choices.** Local 08:00 alignment, 12 equal-weight Rupee draws
   per player without replacement, the six retained extra Rupee offers and
   alternating Mirage trace pairs are provisional. Historical stock size,
   probabilities, slot restrictions and per-player variation remain unknown.
@@ -568,11 +568,11 @@ fuel window at 08:00. The original time zone is unknown. An eight-hour
 shop cycle anchored there would also refresh at 16:00 and midnight on
 the same clock. This does not establish the paid refresh allowance reset.
 
-The current server rolls goals and sign-in over at midnight UTC and
-rotates Rupee stock at 00:00, 08:00 and 16:00 UTC. The first fuel window
-opens at 08:00 on the player's configured clock. A recording showing
-both sides of the rollover with a known UTC offset would help distinguish
-a shared server schedule from a player-local one.
+**Operator decision based on player recollection.** Goals, sign-in and daily
+allowances reset at 08:00 on the player's PV clock, alongside the first
+fuel window. Rupee stock rotates at 00:00, 08:00 and 16:00 local time.
+The exact historical reset remains unverified. Fight Club seasons and
+Guild Blitz phases stay coordinated in UTC.
 
 | Displayed goal | Progress | Requirement | Displayed reward | Evidence |
 | --- | --- | --- | --- | --- |
@@ -603,11 +603,15 @@ fishing bait. The local catalog calls the bait LU003. The bonus does
 not count toward the seven. The panel also states that major goals do
 not reset. Whether each daily reward must be claimed first is unknown.
 
-The current server offers one daily activity, First expedition
-(`fixture_expedition`, win a stage for 50 rupees), plus a summary
-(`TODAY_QUEST`, collect that reward for another 100 rupees). Those goals
-and amounts are provisional. The screenshots do not verify those values. The
-existing collection achievement for four distinct hunters is separate.
+All nine goals now appear together. Seven completed activities qualify
+even before claiming individual payouts. Working triggers are a ranked
+Fight Club result (win or loss), a recruitment draw or trace exchange,
+each skill level purchased, manual victories and completed dispatch runs,
+a successful non-tutorial catch, the last chest on any Mirage floor,
+a settled Abyss attempt, a Search win and one scheduled fuel collection.
+Treat these rules as provisional where the table above leaves them open.
+PV credits the 20 XP once per account per local reward day independently of
+login XP. Other rewards belong to the world save.
 
 The client enables the bonus Receive button when current progress reaches
 the target. After collection the server sets TODAY_QUEST progress to zero
@@ -622,7 +626,7 @@ CSRAchieve::ParseReference and CSRPopUpAchieve::SetQuestInfo confirm that
 (TX_Q_POP1), and the portrait (UI_MA_CHA) uses `npc_id` with `_TH` appended
 by the client. Send the bare ID and localized dialogue. No separate story
 file or image upload is needed for this popup. `desc_noti` is a separate
-field. The current reference generator uses N001 for both provisional rows.
+field. The runtime table uses the portraits below and N003 for Challenge. Shortcut names are provisional.
 
 | Goal | Portrait evidence | English dialogue evidence |
 | --- | --- | --- |
@@ -699,6 +703,52 @@ stats, while the projection using the observed stats remains 1,251.
 
 The screen shows “Odd” above “Claw Crab”. Whether “Odd” is a separate
 grade or part of the name is unconfirmed. This sale alone cannot establish
-a price for other sizes or grades. The server currently prices only
-LOCAL_PRACTICE_FISH by grade. The sale proceeds are separate from the
+a price for other sizes or grades. The practice fish remains available for tutorial settlement and older saves. The sale proceeds are separate from the
 1,000-rupee Fishing daily goal reward.
+
+
+## Implementation decisions after the evidence review
+
+These decisions supersede earlier descriptions of the placeholder economy.
+Only the matching observations above have direct historical support.
+
+- **Fishing.** FISH_LIST has eleven FS entries. FS001 and FS003 through
+  FS011 have visible sprites. FS002 has zero visible pixels and is excluded.
+  FS009 visually matches the crab. At 65.32 cm it falls in our middle band
+  and sells for 10,000. The mapping assumes hundredths of a cm. All other
+  prices, names, weights, size bands and reel settings are provisional.
+  Grades use successive thirds of each length range. Longer casts are
+  harder and improve silver and gold chances. Each species keeps its
+  longest catch and corresponding grade. Verify timing and units on device.
+- **Skill training.** Levels 2 through 5 cost 100 rupees and one Metron
+  Fragment per level for every role. Two-star Teddy Bomber now projects
+  HP 349, ATK 428 and DEF 289 at level one. Power computes to 1,251.
+  The residual 46 points and damage scaling remain open. Power alone
+  does not establish the other hunters' individual stats.
+- **Fight Club.** A ranked win grants 15 points and 10 chips. The weekly
+  payout uses placement only. Rank 1 pays 2,500 chips and 800 free Manda.
+  Ranks 2 through 200 use the 186 observation and later ranks use the
+  1,212 observation. The 200 boundary is a guess. The local standings
+  still contain only three contenders.
+- **Purchases.** 60 fuel or two invitations cost 5,000 rupees, five Manda
+  or one matching coupon. A shared base limit of three per resource plus
+  12, 14 or 16 at Guru 1, 2 or 3 reproduces the observed totals.
+  Legendary retains +16. Bait is unchanged. Ticket jackpots, rupee
+  exchange and extra paid Abyss resets remain deferred.
+- **Dispatch.** New jobs pay the lower of the stage rate and 155 rupees
+  per completed battle. Each run independently rolls listed low, middle
+  and high skill materials at 50%, 75% and 6%, plus Metron Fragments
+  at 72%, STP1 at 44%, helium at 28% and a rupee coupon at 1%.
+  All rates are estimates. No event stamps or uncertain branch drops.
+  Stage 465 lists the four observed materials. Existing jobs retain terms.
+- **Mirage.** The last floor adds a crystal, 16 Advanced Toolboxes and
+  a random level-one jewel to existing rewards. Rarity, slot and family
+  are uniform estimates. The two unidentified red boxes are deferred.
+- **Guilds.** Repeat at 750,000, 2,250,000, 5,000,000 and 10,000,000.
+  The first two pay the smaller bundle and the last two the larger.
+  The grouping and GC2 ticket are guesses. Paid steps persist within
+  the simulated membership. Contributions are still local.
+- **Traces and hearts.** Ordinary trace targets follow 20, 40, 80, 160
+  for base ranks 1 through 4. The guided Lapis exchange consumes ten.
+  Ordinary one-star traces sell for 50, excluding Captain pending identity
+  verification. All three Secret Shop hearts cost 799 LCOIN each.

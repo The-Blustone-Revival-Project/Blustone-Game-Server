@@ -9,6 +9,7 @@ import (
 
 type Village struct {
 	Fishing struct {
+		Rules  fishingRules
 		Casts  []castTerms
 		Pools  []Object
 		Prices []Object
@@ -62,7 +63,7 @@ func (v Village) arrival(p *Player, path string, f url.Values, who Identity, now
 		}
 		return ok(Object{"entry": []Object{}, "inst_base": Object{"bg_res": "", "dlg_begin": "", "dlg_end": "", "new_record": 0, "floor": 0, "stair": 0, "state": 0, "deck": []int{}, "tier_percent": 0, "highest": 0, "revive_price": 0, "begin_ltime": 0},
 			"inst_enemy": []Object{}, "ref_stair": Object{"res_prefix": "", "res_postfix_list": []string{}, "list": []Object{}},
-			"ref_hero": Object{"bonus": 0, "end_ltime": monday(now) + 604800, "cur": []Object{}, "next": []Object{}}})
+			"ref_hero": Object{"bonus": 0, "end_ltime": monday(p.Supply.rewardDay(now)*daySeconds) + 604800 + resetHour, "cur": []Object{}, "next": []Object{}}})
 	}
 	if strings.HasPrefix(path, "/guild/") || path == "/lobby/GetGuildInfo" {
 		return p.guild(path, f, now)

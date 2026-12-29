@@ -71,7 +71,7 @@ func TestGuildBar(t *testing.T) {
 	op("Donate", 2001, "amount", "999")
 	op("Donate", 1, "amount", "1000")
 	op("Donate", 2001, "amount", "1000")
-	if balance() != start-900 || balance() != start-900 || info(22)["contribution"] != float64(100) {
+	if balance() != start-1000 || balance() != start-1000 || info(22)["contribution"] != float64(100) {
 		t.Fatal("donation or duplicate reward")
 	}
 	if len(op("GetNotifications", 1).(Object)["guild_notifications"].([]any)) != 0 {
@@ -83,7 +83,7 @@ func TestGuildBar(t *testing.T) {
 		t.Fatal("still joined")
 	}
 	op("Apply", 1, "guild_id", "11")
-	if balance() != start-900 {
+	if balance() != start-1000 {
 		t.Fatal("rejoin granted duplicate")
 	}
 	capacity := func() float64 { return call(t, s, "/lobby/Enter", 22, 1).(Object)["user"].(Object)["max_ap"].(float64) }

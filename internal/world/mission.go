@@ -32,6 +32,7 @@ type Settlement struct {
 }
 type Dispatch struct {
 	// Zero Count identifies a guided dispatch, including existing version 1 jobs.
+	Drops    [][]string `json:",omitempty"`
 	Count    int
 	Terms    Stage
 	Started  int64
@@ -122,6 +123,12 @@ func (p *Player) victoryDrops(st Stage) []missionDrop {
 		cleared++
 	}
 	drops := []missionDrop{}
+	if st.ID == "n_47_05" {
+		// Keep replay previews and awards identical for the observed material pool.
+		for _, ref := range st.Items {
+			drops = append(drops, missionDrop{ref, 1})
+		}
+	}
 	if cleared >= 10 && p.Journal.Wins < 5 {
 		drops = append(drops, missionDrop{"AIRSHIP_TICKET", 2})
 	}
@@ -210,7 +217,7 @@ func (p *Player) complete(f url.Values) Reply {
 			p.Stars[stage] = 3
 		}
 		gold, exp = st.Gold, st.Team
-		p.Journal.WonToday = true
+		p.advanceDaily("areas", 1)
 		cards = p.hunterXP(b.Deck, st.Hunter)
 	} else if !b.ForfeitFuel {
 		refund = st.Cost

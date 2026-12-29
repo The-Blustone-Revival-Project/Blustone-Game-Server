@@ -29,6 +29,7 @@ type Fishing struct {
 	Lesson    bool
 	Active    *cast
 	Best      *fishResult
+	Records   map[string]fishResult
 	// Each grade is bound to the actual instance returned by ParseEnd.
 	Grades map[int]int
 }
@@ -36,6 +37,9 @@ type Fishing struct {
 func (v Village) fishPrice(ref string, grade int) int {
 	if grade < 1 || grade > 3 {
 		return 0
+	}
+	if ref == "LOCAL_PRACTICE_FISH" {
+		return grade * 10
 	}
 	for _, r := range v.Fishing.Prices {
 		if r["fish_id"] == ref {
@@ -48,48 +52,27 @@ func (v Village) fishPrice(ref string, grade int) int {
 	return 0
 }
 
-func (v Village) validFishing(items map[string]int) bool {
-	if len(v.Fishing.Casts) != 3 || len(v.Fishing.Pools) != 1 || len(v.Fishing.Prices) != 1 {
-		return false
-	}
-	pool := v.Fishing.Pools[0]
-	for i, t := range v.Fishing.Casts {
-		if t.Settlement != "sell" && t.Settlement != "keep" {
-			return false
-		}
-		if t.Distance != i+1 || t.Place == "" || len(t.Outcomes) != 1 || t.Lure != pool["lure_id"] || t.Tuning["wait_time"] == nil {
-			return false
-		}
-		r := t.Outcomes[0]
-		if r.Fish != pool["fish_id"] || r.Grade != i+1 || r.Length <= 0 || v.fishPrice(r.Fish, r.Grade) == 0 {
-			return false
-		}
-		// Neither the reserved lure nor graded fish may be sold at ordinary item prices.
-		for _, ref := range []string{r.Fish, t.Lure} {
-			if price, ok := items[ref]; !ok || price != 0 {
-				return false
-			}
-		}
-	}
-	return true
-}
-
 func (p *Player) validFishing() bool {
 	state := p.Fishing
 	if state.Purchases < 0 || state.Purchases > refillLimit {
 		return false
 	}
 	if !state.Lesson {
-		return state.Active == nil && state.Best == nil && len(state.Grades) == 0
+		return state.Active == nil && state.Best == nil && len(state.Grades) == 0 && len(state.Records) == 0
 	}
 	if len(p.Stars) < 27 || state.Best == nil || state.Best.Fish == "" || state.Best.Grade < 1 || state.Best.Grade > 3 || state.Best.Length <= 0 {
 		return false
+	}
+	for id, r := range state.Records {
+		if id == "" || id != r.Fish || r.Length <= 0 || r.Grade < 1 || r.Grade > 3 || r.Length > state.Best.Length {
+			return false
+		}
 	}
 	matched := 0
 	bait := false
 	for _, it := range p.Items {
 		if grade, ok := state.Grades[it.ID]; ok {
-			if grade < 1 || grade > 3 || it.Ref != state.Best.Fish || it.Qty != 1 {
+			if grade < 1 || grade > 3 || (it.Ref != state.Best.Fish && state.Records[it.Ref].Fish != it.Ref) || it.Qty != 1 {
 				return false
 			}
 			matched++
@@ -102,10 +85,12 @@ func (p *Player) validFishing() bool {
 	return matched == len(state.Grades) && (a == nil || bait && a.Log > 0 && a.Log < p.NextID && len(a.Terms.Outcomes) == 1)
 }
 
-func (state Fishing) counts(ref string) Object {
+func (p *Player) fishCounts(ref string) Object {
 	var n [4]int
-	for _, grade := range state.Grades {
-		n[grade]++
+	for _, it := range p.Items {
+		if it.Ref == ref {
+			n[p.Fishing.Grades[it.ID]]++
+		}
 	}
 	return Object{"fish_id": ref, "b_cnt": n[1], "s_cnt": n[2], "g_cnt": n[3]}
 }
@@ -114,15 +99,29 @@ func (v Village) fish(p *Player, path string, f url.Values) Reply {
 	state := &p.Fishing
 	switch path {
 	case "/fishing/GetInven":
-		if len(state.Grades) == 0 {
-			return ok([]Object{})
+		counts := map[string][4]int{}
+		for _, it := range p.Items {
+			if grade := state.Grades[it.ID]; grade > 0 && grade <= 3 {
+				n := counts[it.Ref]
+				n[grade]++
+				counts[it.Ref] = n
+			}
 		}
-		return ok([]Object{state.counts(state.Best.Fish)})
+		rows := []Object{}
+		for _, ref := range slices.Sorted(maps.Keys(counts)) {
+			n := counts[ref]
+			rows = append(rows, Object{"fish_id": ref, "b_cnt": n[1], "s_cnt": n[2], "g_cnt": n[3]})
+		}
+		return ok(rows)
 	case "/fishing/GetRecord":
-		if state.Best == nil {
-			return ok([]Object{})
+		records := []fishResult{}
+		if state.Best != nil && len(state.Records) == 0 {
+			return ok([]fishResult{*state.Best})
 		}
-		return ok([]fishResult{*state.Best})
+		for _, id := range slices.Sorted(maps.Keys(state.Records)) {
+			records = append(records, state.Records[id])
+		}
+		return ok(records)
 	}
 	if len(p.Stars) < 27 {
 		return reject("ice fishing locked")
@@ -144,7 +143,7 @@ func (v Village) fish(p *Player, path string, f url.Values) Reply {
 			if i < 0 {
 				return reject("bait unavailable")
 			}
-			state.Active = &cast{p.NextID, p.Items[i].ID, t}
+			state.Active = &cast{p.NextID, p.Items[i].ID, v.Fishing.Rules.reserve(t)}
 			p.NextID++
 		}
 		out := maps.Clone(state.Active.Terms.Tuning)
@@ -157,7 +156,7 @@ func (v Village) fish(p *Player, path string, f url.Values) Reply {
 		return v.sellFish(p, f.Get("fish_id"), grade, qty)
 	case "/fishing/EndWithSell":
 		win, valid := number(f, "is_win")
-		if !valid || win > 1 {
+		if !valid || win < 0 || win > 1 {
 			return reject("invalid catch result")
 		}
 		lesson := f.Get("log_id") == "-1"
@@ -191,6 +190,18 @@ func (v Village) fish(p *Player, path string, f url.Values) Reply {
 		out := Object{"consumed_inst_list": consumed, "achievement": p.goals(), "fish_id": "", "grade": 0, "length": 0}
 		if win == 0 {
 			return ok(out)
+		}
+		if state.Records == nil {
+			state.Records = map[string]fishResult{}
+			if state.Best != nil {
+				state.Records[state.Best.Fish] = *state.Best
+			}
+		}
+		if state.Records[result.Fish].Length < result.Length {
+			state.Records[result.Fish] = result
+		}
+		if !lesson {
+			p.advanceDaily("fish", 1)
 		}
 		if state.Best == nil || state.Best.Length < result.Length {
 			state.Best = &result
@@ -247,7 +258,7 @@ func (v Village) sellFish(p *Player, ref string, grade, qty int) Reply {
 	p.Items = slices.DeleteFunc(p.Items, func(i Item) bool { return sold[i.ID] })
 	before := p.Gold
 	p.Gold += price * qty
-	return ok(Object{"user": Object{"gold": pair(before, p.Gold)}, "item": items, "sell_result": p.Fishing.counts(ref)})
+	return ok(Object{"user": Object{"gold": pair(before, p.Gold)}, "item": items, "sell_result": p.fishCounts(ref)})
 }
 
 func (p *Player) buyBait(f url.Values) Reply {

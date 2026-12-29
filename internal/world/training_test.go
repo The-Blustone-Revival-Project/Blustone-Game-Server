@@ -111,6 +111,7 @@ func TestRegularGym(t *testing.T) {
 		p.issue("032", 2, 0, now)
 		p.issue("032", 2, 0, now)
 		p.grantStack("local_skill_metal_low", 2)
+		p.grantStack("local_metron_fragment", 5)
 		return ok(Object{})
 	})
 	if err != nil {
@@ -363,7 +364,7 @@ func TestSkillInitialization(t *testing.T) {
 			t.Fatal(c)
 		}
 		_, cp := s.strength.project(*c, "")
-		if cp != 560 {
+		if cp != 1251 {
 			t.Fatal(cp)
 		}
 		// Simulate a legacy save with one trained skill.

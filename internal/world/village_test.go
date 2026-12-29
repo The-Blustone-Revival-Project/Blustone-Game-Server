@@ -30,7 +30,7 @@ func TestVillageReads(t *testing.T) {
 		t.Fatal("calendar")
 	}
 	mirage := call(t, s, "/mirage/GetInfo", 8, 1, "reset", "0").(Object)
-	if mirage["ref_hero"].(Object)["end_ltime"] != next {
+	if mirage["ref_hero"].(Object)["end_ltime"] != next+resetHour {
 		t.Fatal("weekly reset")
 	}
 	call(t, s, "/mirage/GetInfo", 8, 2001, "reset", "1")

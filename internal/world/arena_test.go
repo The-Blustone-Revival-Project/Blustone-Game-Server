@@ -150,7 +150,7 @@ func TestFightClub(t *testing.T) {
 		t.Fatal("practice repeated or changed")
 	}
 	lobby := func() Object { return call(t, s, "/lobby/Enter", 2, 1).(Object)["user"].(Object) }
-	if u := lobby(); u["gold"] != float64(9900) || u["honor"] != float64(25) || u["bp"] != float64(5) {
+	if u := lobby(); u["gold"] != float64(9900) || u["honor"] != float64(10) || u["bp"] != float64(5) {
 		t.Fatal("wallet")
 	}
 	s.Store.now = func() time.Time { return time.Unix(1800000000+7*daySeconds, 0) }
@@ -162,7 +162,7 @@ func TestFightClub(t *testing.T) {
 		t.Fatal("stale practice")
 	}
 	arena("WeeklyReward", 2001)
-	if lobby()["honor"] != float64(75) {
+	if lobby()["honor"] != float64(1410) {
 		t.Fatal("weekly payout")
 	}
 }

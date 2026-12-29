@@ -11,7 +11,7 @@ type marketSchedule struct {
 	Shop        string
 	RandomCount int `json:"random_count"`
 	Hours       int `json:"refresh_hours"`
-	First       int `json:"first_hour_utc"`
+	First       int `json:"first_hour_local"`
 	Offers      []struct {
 		marketBundle
 		Alternate *marketBundle

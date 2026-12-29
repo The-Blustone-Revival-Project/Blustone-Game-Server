@@ -9,11 +9,11 @@ import (
 func TestExchangeTraces(t *testing.T) {
 	s := server(t, ":memory:")
 	r := s.searches[guideSearch]
-	if r.CardID != "017" || r.Collect != 10 || r.Rank != 1 {
+	if r.CardID != "017" || r.Collect != 20 || r.Rank != 1 {
 		t.Fatal(r)
 	}
 	if _, err := s.Store.apply(context.Background(), 15, func(p *Player, _ int64) Reply {
-		p.grantStack(r.TraceID, 20)
+		p.grantStack(r.TraceID, 40)
 		p.grantStack("AIRSHIP_TICKET", 20)
 		return ok(nil)
 	}); err != nil {
@@ -27,7 +27,7 @@ func TestExchangeTraces(t *testing.T) {
 	exchange(15, "3", "3", 2001)
 	receipt := exchange(15, "3", "2", 1)
 	cards := receipt["card"].([]any)
-	if len(cards) != 2 || cards[0].(Object)["ref_id"] != "017" || cards[0].(Object)["inst_id"] == cards[1].(Object)["inst_id"] || receipt["consumed_inst_list"].([]any)[0].(Object)["qty"] != float64(20) {
+	if len(cards) != 2 || cards[0].(Object)["ref_id"] != "017" || cards[0].(Object)["inst_id"] == cards[1].(Object)["inst_id"] || receipt["consumed_inst_list"].([]any)[0].(Object)["qty"] != float64(40) {
 		t.Fatal("wrong exchange")
 	}
 	exchange(15, "3", "1", 2001)

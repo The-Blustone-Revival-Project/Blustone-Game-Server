@@ -3,7 +3,7 @@
     "random_count": 12,
     "shop": "local_market_rupee",
     "refresh_hours": 8,
-    "first_hour_utc": 0,
+    "first_hour_local": 0,
     "offers": [
       {
         "item": "GC2",
@@ -103,7 +103,7 @@
   {
     "shop": "local_market_mirage",
     "refresh_hours": 24,
-    "first_hour_utc": 0,
+    "first_hour_local": 8,
     "offers": [
       {
         "item": "local_library_trace_046",

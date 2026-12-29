@@ -31,13 +31,13 @@ type Membership struct {
 	LastDonation           int64
 	LastAmount             int
 	Contribution           int
-	Claimed                bool
+	RewardStep             int
 	Notice, Serial         int
 	Read                   bool
 }
 
 func (g Membership) valid() bool {
-	if !g.Blitz.valid(g.Joined) || (g.Charter != nil) != (g.ID == 13) || g.SupportedDay < 0 || g.InviteAt < 0 || g.InviteAt != 0 && (g.ID != 12 || g.Joined != 0) {
+	if g.RewardStep < 0 || g.RewardStep > 1000 || !g.Blitz.valid(g.Joined) || (g.Charter != nil) != (g.ID == 13) || g.SupportedDay < 0 || g.InviteAt < 0 || g.InviteAt != 0 && (g.ID != 12 || g.Joined != 0) {
 		return false
 	}
 	if g.Serial < 0 || g.Notice < 0 || g.Notice > g.Serial || g.Contribution < 0 || g.Joined < 0 {
@@ -339,13 +339,9 @@ func (p *Player) guild(path string, f url.Values, now int64) Reply {
 		if m.Joined == 0 {
 			return reject("membership required")
 		}
-		before := p.Gold
-		if !m.Claimed && m.Contribution >= 100 {
-			p.Gold += 100
-			m.Claimed = true
+		if !p.claimContribution(out) {
+			return reject("contribution reward capacity")
 		}
-		out["user"] = Object{"gold": pair(before, p.Gold), "guild_contribution": m.Contribution}
-		out["item"], out["card"], out["special"], out["achievement"] = []Object{}, []Object{}, []Object{}, []Object{}
 	case "/guild/GetFuelRequests", "/guild/SupportFuel":
 		if p.fuel != nil {
 			if !p.fuel.apply(p, f, now, path == "/guild/SupportFuel", out) {

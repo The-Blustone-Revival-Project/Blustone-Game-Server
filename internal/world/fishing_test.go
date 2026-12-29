@@ -12,7 +12,7 @@ func TestFishing(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "ice.db")
 	s := server(t, db)
 	const id = 312
-	const fish = "LOCAL_PRACTICE_FISH"
+	const fish = "FS001"
 	const inventory = "/fishing/GetInven"
 	const record = "/fishing/GetRecord"
 	opening(t, s, id)
@@ -44,6 +44,13 @@ func TestFishing(t *testing.T) {
 	for index := range s.village.Fishing.Casts {
 		s.village.Fishing.Casts[index].Settlement = "keep"
 	}
+	pin := func() {
+		rules := &s.village.Fishing.Rules
+		rules.Species = rules.Species[:1]
+		rules.Distances[2].Gold, rules.Distances[2].Silver = 100, 0
+		rules.Distances[0].Gold, rules.Distances[0].Silver = 0, 0
+	}
+	pin()
 	begin(2001, "0")
 	missed := begin(1, "2")
 	cast := begin(1, "3")
@@ -53,6 +60,7 @@ func TestFishing(t *testing.T) {
 	end(id, 2001, log, "2")
 	s.Store.Close()
 	s = server(t, db)
+	pin()
 	s.village.Fishing.Casts[0].Settlement = "keep"
 	if !reflect.DeepEqual(cast, begin(1, "3")) {
 		t.Fatal("cast changed at restart")
@@ -79,7 +87,7 @@ func TestFishing(t *testing.T) {
 	}
 	sell(2001, "3", "1")
 	sell(1, "1", "1")
-	if len(call(t, s, inventory, id, 1).([]any)) != 0 || len(call(t, s, record, id+1, 1).([]any)) != 0 || call(t, s, record, id, 1).([]any)[0].(Object)["length"] != float64(15000) {
+	if len(call(t, s, inventory, id, 1).([]any)) != 0 || len(call(t, s, record, id+1, 1).([]any)) != 0 || len(call(t, s, record, id, 1).([]any)) != 2 || call(t, s, record, id, 1).([]any)[0].(Object)["grade"] != 3.0 {
 		t.Fatal("record or stock")
 	}
 	buy := func(code int) Object {

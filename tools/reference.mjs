@@ -126,13 +126,6 @@ const data = {
               {point:100,res_id:'IT_3HQ_S',item_list:[{id:'GC8',qty:1}]}
             ]},bonus:[]},
   GetMileageGemGacha:[10,30,50].flatMap((mile,i)=>jewelPools(i+3,0,mile)),
-  // CSRAchieve::RequestReward2 reserves type 3 for linear missions.
-  GetRefList:[
-    [2,'fixture_expedition','First expedition','Complete one stage.',50],
-    [1,'TODAY_QUEST','Daily goals','Collect the daily expedition reward.',100],
-  ].map(([type,id,title,desc,gold],index)=>({type,id,title,desc,npc_id:'N001',
-    desc_noti:'',serial:index+1,target_val:1,option_val:0,go_to:'',
-    reward:JSON.stringify({vip_exp:0,ap:0,bp:0,gold,honor:0,exp:0,free_iap:0,iap:0,item_list:[],card_list:[]})})),
   GetGem:gems.jewelMineReferences(), GetGemCombinationEffect:gems.jewelMineCombinations(),
   GetGemSellPrice:gems.jewelMineSalePrices(),
   // Preserve the four supplied levels and fill the intervening prices.

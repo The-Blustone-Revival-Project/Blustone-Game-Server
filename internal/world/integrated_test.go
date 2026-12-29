@@ -221,7 +221,7 @@ func TestIntegratedVeteranClaim(t *testing.T) {
 			json.NewEncoder(w).Encode(Object{"valid": true, "pvid": 42, "world_context": Object{"pvid": 42, "world_id": 1, "vip_exp": 40}})
 		case "/internal/accounts/v1/daily-veteran":
 			var body Object
-			if json.NewDecoder(r.Body).Decode(&body) != nil || body["pvid"] != float64(42) || body["otp"] != "synthetic" || body["utc_day"] != "2027-01-15" || len(body) != 3 {
+			if json.NewDecoder(r.Body).Decode(&body) != nil || body["pvid"] != float64(42) || body["otp"] != "synthetic" || body["reward_day"] != "2027-01-15" || len(body) != 3 {
 				t.Error("invalid claim")
 			}
 			attempts++

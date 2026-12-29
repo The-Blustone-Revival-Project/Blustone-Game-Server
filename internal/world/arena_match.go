@@ -124,11 +124,12 @@ func (p *Player) clubComplete(f url.Values, now int64) Reply {
 	}
 	before := c.profile(p.PVID)
 	honor := c.Honor
+	p.advanceDaily("challenge", 1)
 	if metrics[0] == 1 {
 		c.Wins++
 		p.countEvent("club_attack_wins", 1)
-		c.Honor += 25
-		c.Rating += 10
+		c.Honor += 10
+		c.Rating += 15
 	} else {
 		c.Losses++
 		p.countEvent("club_attack_losses", 1)

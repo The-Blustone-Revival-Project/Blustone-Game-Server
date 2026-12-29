@@ -36,6 +36,7 @@ func TestDispatchedHunterUpgrades(t *testing.T) {
 		hunter = p.issue("047", 4, 0, now)
 		p.issue("046", 4, 0, now) // Second four-star hunter unlocks the Jewel Mine.
 		p.Preset = [5]int{hunter}
+		p.grantStack("local_metron_fragment", 2)
 		return ok(nil)
 	})
 	if err != nil || seed.Code != 1 {
@@ -156,7 +157,7 @@ func TestOrdinaryDispatch(t *testing.T) {
 	}
 	result := r["result"].(Object)
 	gold := result["gold"].(Object)
-	if gold["cur"].(float64)-gold["prev"].(float64) != float64(2*s.stages[3].Gold) {
+	if gold["cur"].(float64)-gold["prev"].(float64) != float64(2*min(155, s.stages[3].Gold)) {
 		t.Fatal("wrong terms")
 	}
 	compound := instant(1)
@@ -287,7 +288,10 @@ func TestDispatchSliderLimit(t *testing.T) {
 	s.Store.now = func() time.Time { return finish }
 	end := call(t, s, "/mission/EndEntrust", uid, 1, "entrust_id", fmt.Sprint(start["entrust_id"])).(Object)
 	gold := end["result"].(Object)["gold"].(Object)
-	if gold["cur"].(float64)-gold["prev"].(float64) != float64(50*s.stages[3].Gold) {
+	if gold["cur"].(float64)-gold["prev"].(float64) != float64(50*min(155, s.stages[3].Gold)) {
 		t.Fatal("incorrect 50-run payout")
+	}
+	if call(t, s, "/dailyquest/GetInstList", uid, 1).([]any)[0].(Object)["cur_val"] != 15.0 {
+		t.Fatal("dispatch clear credit")
 	}
 }

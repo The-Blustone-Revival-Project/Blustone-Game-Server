@@ -242,8 +242,13 @@ func (p *Player) arena(name, path string, f url.Values, now int64, stats hunterS
 			return reject("no weekly reward")
 		}
 		c.Pending = nil
-		c.Honor += 50
-		return ok(Object{"achievement": []Object{}, "user": Object{"reward": Object{"ranking": r.Rank, "season_no": r.Season, "league_level": r.League, "rating_point": r.Rating, "exp": pair(0, 0), "gold": pair(0, 0), "honor": pair(c.Honor-50, c.Honor), "free_iap": pair(0, 0), "item": []Object{}}}})
+		prize := prizeAt(r.Rank)
+		if c.Honor > 2147483647-prize.Chips || p.Free > 2147483647-prize.Manda {
+			return reject("weekly reward capacity")
+		}
+		c.Honor += prize.Chips
+		p.Free += prize.Manda
+		return ok(Object{"achievement": []Object{}, "user": Object{"reward": Object{"ranking": r.Rank, "season_no": r.Season, "league_level": r.League, "rating_point": r.Rating, "exp": pair(0, 0), "gold": pair(0, 0), "honor": pair(c.Honor-prize.Chips, c.Honor), "free_iap": pair(p.Free-prize.Manda, p.Free), "item": []Object{}}}})
 	}
 	return Reply{}
 }

@@ -74,7 +74,7 @@ func TestHotDeals(t *testing.T) {
 	key := row["id"].(string)
 	terms := call(t, s, detail, 19, 1, "id", key).(Object)
 	end := int64(row["end_dtm"].(float64))
-	if terms["id"] != key || terms["price"] != 2.0 || terms["item_list"] != "[]" || terms["card_list"] != "[]" || end != monday(now)+604800 || row["end_dtm"] != terms["end_dtm"] {
+	if terms["id"] != key || terms["price"] != 2.0 || terms["item_list"] != "[]" || terms["card_list"] != "[]" || end != monday(now-resetHour)+604800+resetHour || row["end_dtm"] != terms["end_dtm"] {
 		t.Fatal(terms)
 	}
 	fund(1)

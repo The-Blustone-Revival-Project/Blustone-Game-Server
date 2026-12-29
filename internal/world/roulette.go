@@ -88,7 +88,7 @@ func (p *Player) adRows() []Object {
 	}
 	count, next := 0, int64(0)
 	if a.Paid {
-		count, next = 1, (p.Journal.Day+1)*daySeconds
+		count, next = 1, p.Supply.dayStart(p.Journal.Day+1)
 	}
 	return []Object{{"id": localAdID, "cnt": count, "next_utc": next}}
 }

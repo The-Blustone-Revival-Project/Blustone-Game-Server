@@ -105,7 +105,7 @@ func (m *jewelMine) info() Object {
 }
 func (p *Player) jewels(path string, f url.Values, now int64) Reply {
 	m := &p.Mine
-	if day := now / daySeconds; day > m.Day {
+	if day := p.Supply.rewardDay(now); day > m.Day {
 		m.Day, m.FreeUsed, m.Paid = day, false, 0
 	}
 	switch path {
@@ -118,7 +118,7 @@ func (p *Player) jewels(path string, f url.Values, now int64) Reply {
 	case "/lobby/GetGemGachaInfo":
 		return ok(m.info())
 	}
-	if now/daySeconds < m.Day || !p.done(49, 0) {
+	if p.Supply.rewardDay(now) < m.Day || !p.done(49, 0) {
 		return reject("Jewel Mine unavailable")
 	}
 	switch path {

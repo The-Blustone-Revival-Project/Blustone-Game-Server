@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "species",
+    "distances"
+  ],
+  "properties": {
+    "species": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "min_cm",
+          "max_cm",
+          "prices",
+          "weight"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "min_cm": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999
+          },
+          "max_cm": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 10000
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "weight": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "distances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "initial",
+          "gain",
+          "drain",
+          "burn",
+          "silver",
+          "gold"
+        ],
+        "properties": {
+          "initial": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          },
+          "gain": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "drain": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "burn": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "silver": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "gold": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      },
+      "minItems": 3,
+      "maxItems": 3
+    }
+  }
+}

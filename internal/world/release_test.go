@@ -42,7 +42,7 @@ func TestTraceLottery(t *testing.T) {
 	draw(uid, "2", id, "2", 2001)
 	receipt := draw(uid, "2", id, "1", 1)
 	row := receipt["item"].([]any)[0].(Object)
-	if row["added"] != float64(10) || row["ref_id"] != s.searches[guideSearch].TraceID {
+	if row["added"] != float64(20) || row["ref_id"] != s.searches[guideSearch].TraceID {
 		t.Fatal(receipt)
 	}
 	if err := s.Store.Close(); err != nil {
@@ -115,7 +115,7 @@ func TestTraceSaleReducesExchange(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := call(t, s, "/shop/SellItem", uid, 1, "inst_id", "3", "ref_id", r.TraceID, "qty", "1").(Object)
-	if out["user"].(Object)["gold"].(Object)["cur"] != float64(10010) {
+	if out["user"].(Object)["gold"].(Object)["cur"] != float64(10050) {
 		t.Fatal("trace price")
 	}
 	call(t, s, "/shop/PieceExchange", uid, 2001, "item_inst_id", "3", "cnt", "1")

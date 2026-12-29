@@ -80,7 +80,7 @@ func (s *Store) requestGuildFuel(ctx context.Context, world string, j delivery) 
 	}
 	defer tx.Rollback()
 	now := s.now().Unix()
-	if j.Expires <= now*1000 || j.Scheduled/1000/daySeconds != now/daySeconds {
+	if j.Expires <= now*1000 {
 		return nil
 	}
 	var m chatMember
@@ -94,11 +94,20 @@ func (s *Store) requestGuildFuel(ctx context.Context, world string, j delivery) 
 	if fmt.Sprint(m.Guild) != v["guild"] || m.ID != v["membership"] {
 		return nil
 	}
+	var offset int64
+	if e = tx.QueryRow("SELECT coalesce(json_extract(CAST(state AS TEXT),'$.Supply.LastOffset'),0) FROM players WHERE pvid=?", id).Scan(&offset); e != nil {
+		return e
+	}
+	clock := Calendar{Clock: &activityClock{Offset: offset}}
+	day := clock.rewardDay(now)
+	if clock.rewardDay(j.Scheduled/1000) != day {
+		return nil
+	}
 	if e = pruneFuel(tx, now); e != nil {
 		return e
 	}
 	// A second delivery or button tap can't extend the request.
-	result, e := tx.Exec("INSERT OR IGNORE INTO fuel_requests(pvid,guild,created,expires) VALUES(?,?,?,?)", id, m.Guild, now, (now/daySeconds+1)*daySeconds)
+	result, e := tx.Exec("INSERT OR IGNORE INTO fuel_requests(pvid,guild,created,expires) VALUES(?,?,?,?)", id, m.Guild, now, clock.dayStart(day+1))
 	if e != nil {
 		return e
 	}

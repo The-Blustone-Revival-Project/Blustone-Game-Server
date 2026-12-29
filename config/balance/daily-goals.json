@@ -1,0 +1,12 @@
+[
+  {"id": "areas", "target": 15, "npc": "N001", "title": "Clear Areas", "desc": "Clear Expedition Areas 15 times!", "shortcut": "MISSION_CLEAR", "ap": 30},
+  {"id": "challenge", "target": 1, "npc": "N003", "title": "Challenge", "desc": "You don't have to win. Just try one battle!", "shortcut": "ARENA", "honor": 50},
+  {"id": "recruit", "target": 1, "npc": "N004", "title": "Recruit Hunters", "desc": "Just bring 1 of 'em in!", "shortcut": "GACHA", "item": "STP1", "qty": 3},
+  {"id": "skills", "target": 3, "npc": "N002", "title": "Train Skills", "desc": "Don't forget about training your skills!", "shortcut": "SKILL_UP", "item": "local_metron_fragment", "qty": 10},
+  {"id": "fish", "target": 1, "npc": "N001", "title": "Fishing", "desc": "Aim for a great success at Ice Fishing!", "shortcut": "FISHING", "gold": 1000},
+  {"id": "mirage", "target": 1, "npc": "N006", "title": "Clear Mirage Ruins", "desc": "Make sure to constantly collect Equipment Upgrade Items and Mirage Fragments.", "shortcut": "MIRAGE", "item": "local_toolbox_advanced", "qty": 10},
+  {"id": "abyss", "target": 1, "npc": "N006", "title": "Explore the Abyss", "desc": "Come and visit the Abyss if you need Metron Crystals!", "shortcut": "ABYSS", "gold": 1000},
+  {"id": "search", "target": 1, "npc": "N006", "title": "Hunter Search", "desc": "Hunter Search is a Must to Find a New Teammate.", "shortcut": "EXPLORE", "gold": 1000},
+  {"id": "fuel", "target": 1, "npc": "N007", "title": "Receive Supplies", "desc": "Don't forget to load up your supplies!", "shortcut": "SUPPLY", "ap": 30},
+  {"id": "TODAY_QUEST", "target": 7, "npc": "N001", "title": "Bonus Goal Reward", "desc": "Finish seven daily goals to receive the completion reward.", "shortcut": "", "free": 5, "item": "LU003", "qty": 1}
+]

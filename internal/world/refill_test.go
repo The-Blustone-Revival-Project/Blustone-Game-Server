@@ -22,7 +22,7 @@ func TestRefillLimits(t *testing.T) {
 	buy(7, "local_ap", "3", "0", 2001)
 	if _, err := s.Store.apply(context.Background(), 7, func(p *Player, _ int64) Reply {
 		p.Free = 5
-		p.Gold = 100
+		p.Gold = 5000
 		p.Items = []Item{{ID: 3, Ref: "local_ap_coupon", Qty: 1}}
 		p.NextID = 4
 		return ok(nil)
@@ -39,6 +39,9 @@ func TestRefillLimits(t *testing.T) {
 		t.Fatal(u)
 	}
 	buy(7, "local_bp", "2", "0", 2001)
+	if _, err := s.Store.apply(t.Context(), 8, func(p *Player, _ int64) Reply { p.Gold = 25000; return ok(nil) }); err != nil {
+		t.Fatal(err)
+	}
 	buy(8, "local_bp", "2", "0", 1)
 	if err := s.Store.Close(); err != nil {
 		t.Fatal(err)

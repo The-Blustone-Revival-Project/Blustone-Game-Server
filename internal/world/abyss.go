@@ -100,10 +100,10 @@ func (p *Player) validExcavation() bool {
 }
 
 // Roll attempts independently. A reserved battle keeps its original terms
-// until completion, including when its map closes at midnight.
+// until completion, including when its map closes at the local reset.
 func (s *Server) excavate(p *Player, path string, f url.Values, now int64, who Identity) Reply {
 	x := &p.Abyss
-	day := now / daySeconds
+	day := p.Supply.rewardDay(now)
 	weekday := (day + 4) % 7 // Unix epoch was Thursday, Sunday is zero.
 	unlocked := len(p.Stars) >= 17
 	list := []Object{}
@@ -212,6 +212,7 @@ func (s *Server) excavate(p *Player, path string, f url.Values, now int64, who I
 		b := x.Active
 		x.Active = nil
 		refund := 0
+		p.advanceDaily("abyss", 1)
 		if win == 0 && !b.ForfeitFuel {
 			refund = b.Stage.Cost
 		}

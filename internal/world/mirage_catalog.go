@@ -59,10 +59,10 @@ var activeHunters = [...][4]string{
 }
 
 func mirageHeroes(now int64, clock Calendar) Object {
-	start := monday(now)
+	start := monday(clock.rewardDay(now) * daySeconds)
 	i := start / mirageWeek % int64(len(activeHunters))
 	return Object{"cur": activeHunters[i], "next": activeHunters[(i+1)%int64(len(activeHunters))],
-		"bonus": activeHunterBonus, "end_ltime": clock.localTime(start + mirageWeek)}
+		"bonus": activeHunterBonus, "end_ltime": start + mirageWeek + resetHour}
 }
 
 // Each row is an ordered five-hunter encounter. Starting on a different
@@ -81,7 +81,11 @@ var mirageTeams = [...][mirageTeamSize]string{
 }
 
 func (m Mirage) team() [mirageTeamSize]string {
-	index := monday(m.Began)/mirageWeek + int64(m.Floor-1) + int64(m.Stair-1)
+	week := m.Week
+	if week == 0 {
+		week = monday(m.Began)
+	}
+	index := week/mirageWeek + int64(m.Floor-1) + int64(m.Stair-1)
 	return mirageTeams[index%int64(len(mirageTeams))]
 }
 

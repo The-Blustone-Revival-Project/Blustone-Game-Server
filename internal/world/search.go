@@ -126,7 +126,7 @@ func (s *Server) searchInstance(x *Search, wallet Object, who Identity) Object {
 	slices.Sort(cleared)
 	instances := []Object{}
 	if prize := x.Prize; prize != nil && !prize.Claimed && s.searchTargets[prize.Ref] {
-		instances = append(instances, Object{"inst_id": prize.Instance, "ref_id": prize.Ref, "pvid": who.PVID, "nickname": who.Name, "end_datetime": (x.Day + 1) * daySeconds, "cur_retry_cnt": 0, "cur_play_cnt": 1})
+		instances = append(instances, Object{"inst_id": prize.Instance, "ref_id": prize.Ref, "pvid": who.PVID, "nickname": who.Name, "end_datetime": (Calendar{Clock: who.Clock}).dayStart(x.Day + 1), "cur_retry_cnt": 0, "cur_play_cnt": 1})
 	}
 	retries := []string{}
 	if s.searchTargets[x.Retry] {
@@ -138,7 +138,7 @@ func (s *Server) searchInstance(x *Search, wallet Object, who Identity) Object {
 	}
 	return Object{"inst": instances, "play_log": plays, "retry_log": retries,
 		"reset_price": Object{"price": 30, "price_type": 1}, "retry_price": Object{"price": 10, "price_type": 1},
-		"reset_cnt": resets, "cooltime": (x.Day + 1) * daySeconds, "cleared_explore": cleared, "user": wallet}
+		"reset_cnt": resets, "cooltime": (Calendar{Clock: who.Clock}).dayStart(x.Day + 1), "cleared_explore": cleared, "user": wallet}
 }
 
 func (x *Search) spent(helper string) bool {
@@ -164,7 +164,7 @@ func (s *Server) search(p *Player, path string, f url.Values, now int64, who Ide
 	if path != "/abyss/GetHelperList" && len(p.Stars) < 10 {
 		return reject("Search locked")
 	}
-	x.roll(now / daySeconds)
+	x.roll(p.Supply.rewardDay(now))
 	id := f.Get("ref_id")
 	switch path {
 	case "/explore/GetInst":
@@ -173,7 +173,7 @@ func (s *Server) search(p *Player, path string, f url.Values, now int64, who Ide
 		prize := x.Prize
 		instance, valid := number(f, "inst_id")
 		r, known := s.searches[id]
-		if !valid || !known || prize == nil || prize.Claimed || prize.Instance != instance || prize.Ref != id || x.Day != now/daySeconds {
+		if !valid || !known || prize == nil || prize.Claimed || prize.Instance != instance || prize.Ref != id || x.Day != p.Supply.rewardDay(now) {
 			return reject("no matching Search reward")
 		}
 		prize.Claimed = true
@@ -392,10 +392,11 @@ func (p *Player) endSearch(log, wave int, win bool) Reply {
 	}
 	if win {
 		if x.Cleared == nil {
+			p.advanceDaily("search", 1)
 			x.Cleared = map[string]bool{}
 		}
 		x.Cleared[a.Play.Ref] = true
-		if !a.Guided && x.Prize == nil && x.Day == p.clock/daySeconds {
+		if !a.Guided && x.Prize == nil && x.Day == p.Supply.rewardDay(p.clock) {
 			x.Prize = &searchPrize{Ref: a.Play.Ref, Instance: p.NextID}
 			a.Play.Instance, a.Play.Owner = p.NextID, int(p.PVID)
 			p.NextID++

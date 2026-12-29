@@ -11,7 +11,7 @@ func TestGoals(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "goals.db")
 	s := server(t, db)
 	daily := func(code int) {
-		call(t, s, "/dailyquest/RequestReward", 67, code, "daily_quest_id", "fixture_expedition", "target_val", "1")
+		call(t, s, "/dailyquest/RequestReward", 67, code, "daily_quest_id", "areas", "target_val", "15")
 	}
 	linear := func(code int) {
 		call(t, s, "/linearquest/Reward", 67, code, "serial", "1", "id", "cruise_area", "target_val", "10")
@@ -38,12 +38,12 @@ func TestGoals(t *testing.T) {
 	}
 	balance := func() float64 { return call(t, s, "/lobby/Enter", 67, 1).(Object)["user"].(Object)["gold"].(float64) }
 	prev := balance()
-	daily(1)
+	daily(2001)
 	goal("snowfields", 1)
 	goal("company", 2001)
 	goal("summit", 2001)
 	linear(2001)
-	if balance()-prev != 250 {
+	if balance()-prev != 200 {
 		t.Fatal("daily and goal currency")
 	}
 	for i := 6; i <= 10; i++ {
@@ -69,7 +69,6 @@ func TestGoals(t *testing.T) {
 		t.Fatal("stale daily progress")
 	}
 	winStage(t, s, 67, 8)
-	daily(1)
 	daily(2001)
 }
 
@@ -77,52 +76,53 @@ func TestDailySummary(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "summary.db")
 	s := server(t, db)
 	refs := call(t, s, "/dailyquest/GetRefList", 79, 1).([]any)
-	if len(refs) != 2 || refs[1].(Object)["id"] != "TODAY_QUEST" || refs[1].(Object)["type"] != float64(1) {
-		t.Fatal("daily summary reference")
+	if len(refs) != 10 || refs[9].(Object)["type"] != 1.0 {
+		t.Fatal(refs)
 	}
 	opening(t, s, 79)
 	winStage(t, s, 79, 1)
-	claim := func(id string, code int) Object {
-		return call(t, s, "/dailyquest/RequestReward", 79, code, "daily_quest_id", id, "target_val", "1").(Object)
+	claim := func(code int) Object {
+		return call(t, s, "/dailyquest/RequestReward", 79, code, "daily_quest_id", "TODAY_QUEST", "target_val", "7").(Object)
 	}
-	claim("TODAY_QUEST", 2001)
-	rows := claim("fixture_expedition", 1)["daily_quest"].([]any)
-	if rows[1].(Object)["cur_val"] != float64(1) {
-		t.Fatal("summary counter")
+	claim(2001)
+	_, err := s.Store.apply(t.Context(), 79, func(p *Player, _ int64) Reply {
+		p.daily = s.balance.daily
+		for _, g := range p.daily[:7] {
+			p.advanceDaily(g.ID, g.Target)
+		}
+		return ok(nil)
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
-	checkCollected := func(rows []any) {
-		t.Helper()
-		goal, bonus := rows[0].(Object), rows[1].(Object)
-		if goal["cur_val"] != 1.0 || goal["is_rewarded"] != 1.0 || bonus["is_rewarded"] != 1.0 || bonus["cur_val"] != 0.0 {
-			t.Fatal("expected completed goal and disabled bonus", rows)
+	receipt := claim(1)
+	u := receipt["reward"].(Object)["user"].(Object)
+	for key, want := range map[string]float64{"free_iap": 5, "vip_exp": 20} {
+		pair := u[key].(Object)
+		if pair["cur"].(float64)-pair["prev"].(float64) != want {
+			t.Fatal(u)
 		}
 	}
-	receipt := claim("TODAY_QUEST", 1)
-	checkCollected(receipt["daily_quest"].([]any))
+	if receipt["reward"].(Object)["item"].([]any)[0].(Object)["ref_id"] != "LU003" {
+		t.Fatal(receipt)
+	}
 	s.Store.Close()
 	s = server(t, db)
-	checkCollected(call(t, s, "/dailyquest/GetInstList", 79, 1).([]any))
-	result := receipt["reward"].(Object)["gold"].(Object)
-	if result["cur"].(float64)-result["prev"].(float64) != 100 {
-		t.Fatal("summary reward")
+	bonus := call(t, s, "/dailyquest/GetInstList", 79, 1).([]any)[9].(Object)
+	if bonus["cur_val"] != 0.0 || bonus["is_rewarded"] != 1.0 {
+		t.Fatal(bonus)
 	}
-	for i := 2; i <= 10; i++ {
-		winStage(t, s, 79, i)
-	}
-	terminal := call(t, s, "/linearquest/Reward", 79, 1, "serial", "1", "id", "cruise_area", "target_val", "10").(Object)["linear_quest"].([]any)
-	if len(terminal) != 1 || terminal[0].(Object)["target_val"] != 20.0 {
-		t.Fatal("missing next major goal")
-	}
-	duplicate := claim("TODAY_QUEST", 1)
-	checkCollected(duplicate["daily_quest"].([]any))
-	replay := duplicate["reward"].(Object)["gold"].(Object)
-	if replay["cur"] != replay["prev"] {
-		t.Fatal("summary replay paid twice")
+	call(t, s, "/dailyquest/RequestReward", 79, 1, "daily_quest_id", "areas", "target_val", "15")
+	call(t, s, "/dailyquest/RequestReward", 79, 2001, "daily_quest_id", "areas", "target_val", "15")
+	if claim(1)["reward"].(Object)["item"] != nil {
+		t.Fatal("duplicate grant")
 	}
 	s.Store.now = func() time.Time { return time.Unix(1800000000+daySeconds, 0) }
-	claim("TODAY_QUEST", 2001)
-	if call(t, s, "/dailyquest/GetInstList", 79, 1).([]any)[1].(Object)["is_rewarded"] != float64(0) {
-		t.Fatal("rollover")
+	claim(2001)
+	for _, r := range call(t, s, "/dailyquest/GetInstList", 79, 1).([]any) {
+		if r.(Object)["cur_val"] != 0.0 || r.(Object)["is_rewarded"] != 0.0 {
+			t.Fatal(r)
+		}
 	}
 }
 

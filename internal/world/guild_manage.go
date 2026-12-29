@@ -196,14 +196,14 @@ func (p *Player) manageGuild(path string, f url.Values, now int64, out Object) b
 	return true
 }
 
-// A private guildmate requests help once per UTC day. Fuel belongs to the
+// A private guildmate requests help once per player day. Fuel belongs to the
 // requester. The supporter earns the published ten contribution points.
 func (p *Player) fuelSupport(f url.Values, now int64, give bool, out Object) bool {
 	m := &p.Guild
 	if m.Joined == 0 {
 		return false
 	}
-	day := now / daySeconds
+	day := p.Supply.rewardDay(now)
 	if day < m.SupportedDay {
 		return false
 	}
@@ -233,7 +233,7 @@ func (p *Player) fuelSupport(f url.Values, now int64, give bool, out Object) boo
 		if m.SupportedDay == day {
 			used = 1
 		}
-		rows = append(rows, Object{"pvid": peer, "id": id, "regdate": max(day*daySeconds, m.Joined), "expdate": (day + 1) * daySeconds, "supports": used, "supported": used, "type": 1})
+		rows = append(rows, Object{"pvid": peer, "id": id, "regdate": max(p.Supply.dayStart(day), m.Joined), "expdate": p.Supply.dayStart(day + 1), "supports": used, "supported": used, "type": 1})
 	}
 	out["fuel_requests"] = rows
 	return true

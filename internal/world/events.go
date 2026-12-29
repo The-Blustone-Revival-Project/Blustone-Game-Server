@@ -36,8 +36,8 @@ func (s *Server) events(p *Player, now int64) Reply {
 	if p.Chests[2] == 0 {
 		add(2, "stars", 0)
 	}
-	if !p.Supply.LoginClaimed || p.Supply.Day < now/daySeconds {
-		add(1, "supply", (now/daySeconds+1)*daySeconds)
+	if !p.Supply.LoginClaimed || p.Supply.Day < p.Supply.rewardDay(now) {
+		add(1, "supply", p.Supply.dayStart(p.Supply.rewardDay(now)+1))
 	}
 	if p.done(34, 0) && len(p.Skins) < len(outfitPrices) {
 		add(4, "outfits", 0)
