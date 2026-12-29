@@ -539,3 +539,25 @@ field. The current reference generator uses N001 for both provisional rows.
 
 Portrait matches are visual comparisons with the local client resources.
 The original placeholder syntax and other languages remain unverified.
+
+## Level 1 hunter power benchmarks
+
+One original inventory screenshot shows nine level 1 hunters. Use the
+lowest observed rating per portrait as the working baseline. These are
+displayed power values. Equipment, skill levels and other modifiers are
+unknown, so the underlying stats cannot be inferred uniquely.
+
+| Hunter (portrait match) | Historical baseline | Server comparison |
+| --- | ---: | ---: |
+| Riko (024) | 1,574 | 636 |
+| Rebecca (021) | 1,475 | 612 |
+| Teddy Bomber (025) | 1,297 | 550 |
+| Sunny (022) | 1,288 | 506 |
+| Denali (013A, pink rabbit) | 1,275 | 500 (base 013) |
+| Lapis (017) | 622 | 13 |
+
+Rebecca and Sunny each appear twice with identical ratings. The other
+pink Denali reads 1,305 and is excluded from the baseline. The portrait
+alone does not establish awakening status. Server comparisons use the
+local references at 77f5b6f, birth rank, default equipment and skills,
+no jewels and no collection bonuses. These are comparison points only.
