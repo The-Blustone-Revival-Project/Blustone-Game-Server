@@ -506,18 +506,19 @@ do not compare equal ranks across tiers or establish the scoring formula.
 
 ## Daily goals
 
-Two original Goals screenshots supplied by the player as daily goals.
+Three original Goals screenshots supplied by the player as daily goals.
 The panels show the target and reward, but no reset timer or quest IDs.
 
 | Displayed goal | Progress | Requirement | Displayed reward | Evidence |
 | --- | --- | --- | --- | --- |
 | Challenge | 1/1, Receive Reward | Take part in one challenge. The dialogue explicitly says winning is unnecessary. | 50 Fight Chips | High confidence Fight Club from the reward icon and dialogue. Practice eligibility and the exact credit trigger are unknown. |
 | Recruit Hunters | 0/1, Shortcut | Recruit one hunter. | 3 magnifying glasses | Likely Trace Magnifiers (`STP1`) from the icon, item catalog and client terminology. The screenshot does not name the item or establish which recruitment sources count. |
+| Train Skills | 0/3, Shortcut | Train skills three times. | 10 blue fragments | Likely Metron Fragments by visual match with the RIP-Teddy training material. The panel does not establish how repeated upgrades of one skill count. |
 
 The current server offers one daily activity, First expedition
 (`fixture_expedition`, win a stage for 50 rupees), plus a summary
 (`TODAY_QUEST`, collect that reward for another 100 rupees). Those goals
-and amounts are provisional. Neither screenshot verifies them. The
+and amounts are provisional. None of the three screenshots verifies them. The
 existing collection achievement for four distinct hunters is separate.
 
 ### Daily goal portraits and dialogue
@@ -534,6 +535,7 @@ field. The current reference generator uses N001 for both provisional rows.
 | --- | --- | --- |
 | Challenge | Both N003_TH and N013_TH show the rooster. The screenshot alone cannot establish the original ID. | Begins “You don't have to win, just go at it 1” and ends “he says.” The wrap obscures the exact wording between them. |
 | Recruit Hunters | N004_TH matches the hooded animal. Use N004. | “Just bring 1 of 'em in!” |
+| Train Skills | N002_TH matches the portrait. Use N002. | “Don’t forget about training your skills!” |
 
 Portrait matches are visual comparisons with the local client resources.
 The original placeholder syntax and other languages remain unverified.
