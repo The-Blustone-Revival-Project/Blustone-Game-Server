@@ -540,8 +540,8 @@ do not compare equal ranks across tiers or establish the scoring formula.
 
 ## Daily goals
 
-Eight distinct daily goals are documented so far. How many appear
-together on a given day is unknown. The original quest IDs remain unverified.
+The player identified Receive Supplies as the last of nine daily goals.
+The original quest IDs and whether all nine appear together remain unverified.
 
 **Shared reset time (player recollection, unconfirmed).** Daily goals,
 sign-in rewards and a Rupee shop refresh may have coincided with the first
@@ -565,6 +565,7 @@ a shared server schedule from a player-local one.
 | Clear Mirage Ruins | Complete | Clear one floor at any depth. | 10 Advanced Toolboxes | The screenshot shows ×10 and the player confirmed Advanced Toolboxes (UI_ITM_96). The one-floor target is provisional. The original credit trigger remains unverified. |
 | Explore the Abyss | Complete, Receive | Explore the Abyss. Count and whether a victory is required are unknown. | 1,000 rupees | Quantity visible. Currency inferred from the coin icon. Metron Crystals appear in the description as a reason to visit. |
 | Hunter Search | Complete, Receive | Win one Missing Hunter search battle (working rule). | 1,000 rupees | Quantity visible. Currency inferred from the coin icon. Victory requirement chosen by the player, original trigger unverified. |
+| Receive Supplies | Complete, Receive | Collect scheduled Activity Supply fuel. | 30 fuel | The player identified the supply type. The completed screen shows the payout but omits the required claim count. |
 
 **Missing Hunter defeat.** The player recalls a helium refund on defeat
 and the option to switch to an easier hunter. The current server deducts
@@ -609,6 +610,7 @@ field. The current reference generator uses N001 for both provisional rows.
 | Clear Mirage Ruins | The player confirmed Gullveig. Use N006 (N006_TH). | Completed list entry reads “Make sure to constantly collect Equipment Upgrade Items and Mirage Fragments.” Popup dialogue unverified. |
 | Explore the Abyss | Portrait matches Gullveig (N006_TH) in the Mirage entry. | Completed list entry reads “Come and visit the Abyss if you need Metron Crystals!” Popup dialogue unverified. |
 | Hunter Search | Portrait matches Gullveig (N006_TH) in the Mirage entry. | Completed list entry reads “Hunter Search is a Must to Find a New Teammate.” Popup dialogue unverified. |
+| Receive Supplies | Portrait matches Schumann (N007_TH). | Completed list entry reads “Don't forget to load up your supplies!” Popup dialogue unverified. |
 
 Portrait matches are visual comparisons with the local client resources.
 The original placeholder syntax and other languages remain unverified.
