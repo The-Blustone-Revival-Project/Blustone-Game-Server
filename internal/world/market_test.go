@@ -59,7 +59,19 @@ func TestMarket(t *testing.T) {
 		t.Fatal(err)
 	}
 	mirage := refresh("mirage")
-	refs := call(t, s, "/reference/GetShop", uid, 1).(Object)["list"].([]any)
+	ref := call(t, s, "/reference/GetShop", uid, 1).(Object)
+	prices := map[string]int{}
+	rows, _ := ref["reset_price"].([]any)
+	for _, raw := range rows {
+		row := raw.(Object)
+		prices[row["shop_id"].(string)] = int(row["price"].(float64))
+	}
+	for _, shop := range s.stock {
+		if prices[shop.ID] != shop.Reset {
+			t.Fatalf("%s advertises reset price %d, server charges %d", shop.ID, prices[shop.ID], shop.Reset)
+		}
+	}
+	refs := ref["list"].([]any)
 	for _, v := range refs {
 		r := v.(Object)
 		switch r["id"] {
@@ -110,7 +122,7 @@ func TestMarket(t *testing.T) {
 	}
 	deadline := refresh("rupee")["refresh_datetime"]
 	reset("rupee", "1", 2001)
-	if row := reset("rupee", "5", 1); row["refresh_datetime"] != deadline || row["user"].(Object)["iap"].(Object)["free_iap_qty"] != float64(95) {
+	if row := reset("rupee", fmt.Sprint(prices["local_market_rupee"]), 1); row["reset_cnt"] != float64(1) || row["refresh_datetime"] != deadline || row["user"].(Object)["iap"].(Object)["free_iap_qty"] != float64(95) {
 		t.Fatal(row)
 	}
 	reset("fight_chips", "5", 2001)

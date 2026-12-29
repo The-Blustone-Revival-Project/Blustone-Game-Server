@@ -31,9 +31,13 @@ func (s *Server) configureMarkets(settings []marketSchedule) error {
 	if len(settings) != 2 {
 		return fmt.Errorf("markets.json: expected Rupee and Mirage schedules")
 	}
-	var ref struct{ List []Object }
+	var ref map[string]json.RawMessage
+	var shops []Object
 	if s.stock != nil {
 		if err := json.Unmarshal(s.refs["/reference/GetShop"], &ref); err != nil {
+			return err
+		}
+		if err := json.Unmarshal(ref["list"], &shops); err != nil {
 			return err
 		}
 	}
@@ -87,7 +91,7 @@ func (s *Server) configureMarkets(settings []marketSchedule) error {
 			continue
 		}
 		i := slices.IndexFunc(s.stock, func(v shelf) bool { return v.ID == id })
-		j := slices.IndexFunc(ref.List, func(v Object) bool { return v["id"] == id })
+		j := slices.IndexFunc(shops, func(v Object) bool { return v["id"] == id })
 		if i < 0 || j < 0 {
 			return fmt.Errorf("missing market %s in references", id)
 		}
@@ -96,10 +100,21 @@ func (s *Server) configureMarkets(settings []marketSchedule) error {
 		shop.Interval = int64(cfg.Hours) * 3600
 		shop.Offset = int64(cfg.First) * 3600
 		shop.Pages = pages
-		ref.List[j]["refresh_interval"] = shop.Interval
+		shops[j]["refresh_interval"] = shop.Interval
 	}
 	if s.stock != nil {
-		s.refs["/reference/GetShop"], _ = json.Marshal(Object{"list": ref.List})
+		// Only replace the schedule rows. The client needs reset_price before
+		// it can show the paid refresh confirmation.
+		rows, err := json.Marshal(shops)
+		if err != nil {
+			return err
+		}
+		ref["list"] = rows
+		data, err := json.Marshal(ref)
+		if err != nil {
+			return err
+		}
+		s.refs["/reference/GetShop"] = data
 	}
 	return nil
 }
