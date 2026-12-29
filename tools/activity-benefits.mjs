@@ -2,6 +2,8 @@
 // Runtime balance can override the baseline days without regenerating references.
 import {readFileSync} from 'node:fs';
 const days = JSON.parse(readFileSync(new URL('../config/balance/veteran-days.json', import.meta.url), 'utf8'));
+// Same full-day budget as the runtime schedule (20 sign-in + 20 goals).
+const veteranXPPerFullDay = 40;
 const veteranTiers = [
   ['Beginner', 0],
   ['Professional', 5],
@@ -23,7 +25,7 @@ export function activityBenefits(levels) {
           title: 'Activity Supply', desc: 'Extra fuel per delivery', param: String(fuel),
         });
       }
-      vip.push({min_exp: days[vip.length - 1] * 20, title: name + ' ' + rank, benefit});
+      vip.push({min_exp: days[vip.length - 1] * veteranXPPerFullDay, title: name + ' ' + rank, benefit});
     }
   }
   return {

@@ -70,9 +70,11 @@ again after clearing an area. The client filters the list by cruise progress.
 ## Veteran progression
 
 [Veteran days](../config/balance/veteran-days.json) lists 15 cumulative
-thresholds in groups of three. Each day represents 20 XP. PV owns the balance,
-so additional XP can advance a player without changing the schedule. No
-consecutive streak is required. Higher balances remain valid above the last rank.
+thresholds in groups of three. Each full day represents 40 XP, budgeting
+20 for signing in and 20 for finishing all seven daily goals. Legendary 3
+requires 73,000 XP, equivalent to 1,825 full days or 3,650 sign-ins alone.
+PV owns the balance. No consecutive streak is required. Higher balances
+remain valid above the last rank.
 
 | Tier | Days for rank 1 | Rank 2 | Rank 3 |
 | --- | ---: | ---: | ---: |

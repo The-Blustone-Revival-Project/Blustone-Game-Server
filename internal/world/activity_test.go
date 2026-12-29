@@ -123,7 +123,7 @@ func TestActivityVeteranAndGuild(t *testing.T) {
 	if len(vip) != 16 {
 		t.Fatal("need an unranked row and fifteen veteran levels")
 	}
-	thresholds := []uint32{0, 20, 140, 280, 600, 1200, 1800, 2400, 3600, 5400, 7300, 10960, 14600, 21900, 29200, 36500}
+	thresholds := []uint32{0, 40, 280, 560, 1200, 2400, 3600, 4800, 7200, 10800, 14600, 21920, 29200, 43800, 58400, 73000}
 	for i, name := range []string{"Beginner", "Professional", "Expert", "Guru", "Legendary"} {
 		for rank := 1; rank <= 3; rank++ {
 			level := 3*i + rank
@@ -138,7 +138,7 @@ func TestActivityVeteranAndGuild(t *testing.T) {
 			}
 		}
 	}
-	xp = 14600 // Guru 3
+	xp = 29200 // Guru 3
 	opening(t, s, uid)
 	call(t, s, "/guild/Apply", uid, 1, "guild_id", "11")
 	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, _ int64) Reply {
@@ -174,7 +174,7 @@ func TestActivityVeteranAndGuild(t *testing.T) {
 	call(t, s, "/guild/Leave", uid, 1)
 	check(1, 45+15)
 	call(t, s, "/guild/Apply", uid, 1, "guild_id", "12")
-	xp = 7299 // Just below Guru 1, application still pending.
+	xp = 14599 // Just below Guru 1, application still pending.
 	check(2, 45+10)
 	xp = 0
 	check(3, 45)
@@ -195,7 +195,7 @@ func TestActivityLegacyReceipts(t *testing.T) {
 func TestVeteranDaysRejectInvalidSchedule(t *testing.T) {
 	var s Server
 	days := []int{1, 7, 14, 30, 60, 90, 120, 180, 270, 365, 548, 730, 1095, 1460, 1825}
-	for _, invalid := range [][]int{days[:14], append([]int{0}, days[1:]...), append([]int{7}, days[1:]...), append(days[:14:14], 1<<30)} {
+	for _, invalid := range [][]int{days[:14], append([]int{0}, days[1:]...), append([]int{7}, days[1:]...), append(days[:14:14], 53687092)} {
 		if s.publishVeteranLevels(invalid, 50) == nil {
 			t.Fatal("accepted invalid progression", invalid)
 		}

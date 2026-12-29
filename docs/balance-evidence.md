@@ -146,7 +146,9 @@ which value was chosen. Keep private screenshots and client files outside Git.
   The response parser reads the absolute current balance. The preview can still
   show 20 when a second world returns no increase.
 - **Chosen for this project.** The 15 thresholds in veteran-days.json follow a
-  five-year schedule. The original XP thresholds remain unknown. A player who
+  five-year schedule at 40 XP per full day. The observed 20 XP for completing
+  all seven daily goals complements the 20 XP sign-in award. The resulting
+  73,000 XP target is a project choice. The original XP thresholds remain unknown. A player who
   reported 1,400 sign-ins and some purchases never advanced beyond Guru 3,
   which argues against the former flat 1,000 XP steps.
 - **Confirmed artwork, high confidence in the sprite mapping.** Original gameplay

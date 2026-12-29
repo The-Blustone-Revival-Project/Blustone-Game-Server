@@ -224,6 +224,9 @@ func (e economy) guild(p *Player) guildTier {
 	return guildTier{}
 }
 
+// Balance target only. Sign-in and completing all daily goals are separate awards.
+const veteranXPPerFullDay = 40
+
 // Preserve the native titles, benefits and unrelated level tables. The
 // configured days describe baseline progress, not an attendance requirement.
 func (s *Server) publishVeteranLevels(days []int, maxRuns int) error {
@@ -235,7 +238,7 @@ func (s *Server) publishVeteranLevels(days []int, maxRuns int) error {
 	}
 	prev := 0
 	for _, day := range days {
-		if day <= prev || day > (1<<31-1)/dailyVeteranXP {
+		if day <= prev || day > (1<<31-1)/veteranXPPerFullDay {
 			return fmt.Errorf("invalid Veteran threshold %d", day)
 		}
 		prev = day
@@ -256,7 +259,7 @@ func (s *Server) publishVeteranLevels(days []int, maxRuns int) error {
 		}
 		xp := 0
 		if index > 0 {
-			xp = days[index-1] * dailyVeteranXP
+			xp = days[index-1] * veteranXPPerFullDay
 		}
 		row["min_exp"], _ = json.Marshal(xp)
 		// The stock slider reads the current rank's relay benefit before applying the fuel limit.
