@@ -538,8 +538,9 @@ do not compare equal ranks across tiers or establish the scoring formula.
 
 ## Daily goals
 
-The player supplied these original Goals screenshots as daily goal evidence.
-The panels show the target and reward, but no reset timer or quest IDs.
+The player confirmed that all five goals below reset daily. The screenshots
+show targets and rewards. The reset hour, time zone and original quest IDs
+remain unverified.
 
 | Displayed goal | Progress | Requirement | Displayed reward | Evidence |
 | --- | --- | --- | --- | --- |
