@@ -83,6 +83,11 @@ installs scheduled offers immediately. Lobby entry and Supply Inbox refresh
 assign local parcel IDs. A successful claim commits the receipt and wallet
 together. A repeat delivery cannot duplicate the offer.
 
+For All players, an optional `ends_at` replaces the default claim period.
+Every eligible save shares this exclusive deadline, even on a late first
+visit. It does not admit saves created after opening. For Login events,
+`ends_at` closes enrollment and each eligible player keeps their own window.
+
 | Audience | Qualification | Collection period begins |
 | --- | --- | --- |
 | All | Existing saves at opening, including older saves without a creation timestamp | Distribution start |

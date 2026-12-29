@@ -144,6 +144,59 @@ func TestSupplyDistribution(t *testing.T) {
 	}
 }
 
+func TestAllSupplyDeadline(t *testing.T) {
+	s := server(t, ":memory:")
+	now := s.Store.now()
+	s.Store.now = func() time.Time { return now }
+	s.Store.SuppliesEnabled = true
+	auth := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"world_id":4,"supply_authority":"current"}`)
+	}))
+	defer auth.Close()
+	i := Integration{store: s.Store, world: 4, client: auth.Client(), origin: auth.URL}
+	check := func(uid int, deadline int64) int {
+		t.Helper()
+		for _, v := range call(t, s, "/supply/RefreshSpecialList", uid, 1).(Object)["special"].([]any) {
+			row := v.(Object)
+			if row["title"] == "Scheduled" {
+				if deadline == 0 || int64(row["expire_date"].(float64)) != deadline {
+					t.Fatal(uid, row)
+				}
+				return int(row["id"].(float64))
+			}
+		}
+		if deadline != 0 {
+			t.Fatal("missing offer", uid)
+		}
+		return 0
+	}
+	check(14, 0)
+	ms := now.UnixMilli()
+	start := now.Unix() + 60
+	end := start + 3600
+	job := delivery{ID: "scheduled", Scheduled: ms, Until: ms + 300000, Expires: ms + 300000, Payload: map[string]string{
+		"message": "Scheduled", "starts_at": fmt.Sprint(start), "ends_at": fmt.Sprint(start), "claim_seconds": "604800", "type": "world.supply.v1", "server_id": "4", "authority": "current", "audience": "all", "pvid": "0", "fuel": "50", "free_manda": "0"}}
+	if i.installSupply(t.Context(), job) != invalidJob {
+		t.Fatal("zero length")
+	}
+	job.Payload["ends_at"] = fmt.Sprint(end)
+	if err := i.installSupply(t.Context(), job); err != nil {
+		t.Fatal(err)
+	}
+	now = time.Unix(start-1, 0)
+	check(14, 0)
+	check(15, 0)
+	now = time.Unix(start, 0)
+	id := check(14, end)
+	now = time.Unix(end-1, 0)
+	check(16, 0)
+	late := check(15, end)
+	call(t, s, "/supply/SpecialListReward", 15, 1, "id_list", fmt.Sprintf("[%d]", late))
+	now = time.Unix(end, 0)
+	call(t, s, "/supply/SpecialListReward", 14, 2001, "id_list", fmt.Sprintf("[%d]", id))
+	check(14, 0)
+}
+
 func TestLoginEvent(t *testing.T) {
 	s := server(t, ":memory:")
 	ctx := context.Background()

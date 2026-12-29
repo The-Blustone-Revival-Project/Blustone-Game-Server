@@ -232,7 +232,8 @@ func (i *Integration) installSupply(ctx context.Context, j delivery) error {
 	if fuel > 100000 || manda > 100000 || fuel+manda == 0 || target > 4294967295 {
 		return invalidJob
 	}
-	if lifetime != i.store.supplyLifetime || start > 2147483647-lifetime || end > 2147483647-lifetime || (p["audience"] != "login" && end != 0) {
+	fixedDeadline := p["audience"] == "all" && end != 0
+	if lifetime != i.store.supplyLifetime || end > 2147483647 || (!fixedDeadline && max(start, end) > 2147483647-lifetime) {
 		return invalidJob
 	}
 	switch p["audience"] {
@@ -241,11 +242,11 @@ func (i *Integration) installSupply(ctx context.Context, j delivery) error {
 			return invalidJob
 		}
 	case "all":
-		if target != 0 {
+		if target != 0 || (fixedDeadline && end <= max(start, j.Scheduled/1000)) {
 			return invalidJob
 		}
 	case "player":
-		if target == 0 {
+		if target == 0 || end != 0 {
 			return invalidJob
 		}
 	default:
@@ -271,10 +272,18 @@ func (i *Integration) installSupply(ctx context.Context, j delivery) error {
 		return invalidJob
 	}
 	expires := max(j.Scheduled/1000, start, end) + lifetime
+	loginEnd := end
+	if fixedDeadline {
+		if end <= now/1000 {
+			return invalidJob
+		}
+		// A shared expiry must never activate per-login eligibility.
+		expires, loginEnd = end, 0
+	}
 	// An erased person's delayed job must not recreate a personal record.
 	_, err = tx.ExecContext(ctx, `INSERT INTO supply_campaigns(job,created_ms,expires,target,fuel,manda,starts,login_end,lifetime,message)
  SELECT ?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR EXISTS(SELECT 1 FROM players WHERE pvid=?)
- ON CONFLICT(job) DO NOTHING`, j.ID, j.Scheduled, expires, target, fuel, manda, start, end, lifetime, p["message"], target, target)
+ ON CONFLICT(job) DO NOTHING`, j.ID, j.Scheduled, expires, target, fuel, manda, start, loginEnd, lifetime, p["message"], target, target)
 	if err != nil {
 		return err
 	}
