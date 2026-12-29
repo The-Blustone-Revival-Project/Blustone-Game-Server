@@ -42,7 +42,9 @@ func TestDailySignInTickets(t *testing.T) {
 	}
 	premium("GC7", "4", "1", 2001)
 	for _, remaining := range []int{1, 0} {
-		if premium("GC7", "3", "1", 1)["card"].(Object)["rank"] != float64(2) {
+		pull := premium("GC7", "3", "1", 1)
+		checkDailyUpdate(t, s, uid, pull, "recruit", 1)
+		if pull["card"].(Object)["rank"] != float64(2) {
 			t.Fatal("wrong two-star ticket rank")
 		}
 		found := false

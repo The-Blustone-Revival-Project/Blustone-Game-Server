@@ -189,7 +189,7 @@ func (b fuelBenefits) claim(p *Player, id string, now int64) Reply {
 		user["bp"].(Object)["bp_charge_time"] = user["bp_charge_time"]
 		out["target_inst"] = Object{"id": id, "status": 2}
 		out["special"] = c.specials(now)
-		return ok(out)
+		return p.withDaily(out)
 	}
 	return reject("fuel unavailable")
 }

@@ -73,7 +73,7 @@ func TestFriendProgress(t *testing.T) {
 	}
 	helper("9000000002", 1)
 	call(t, s, practice, id, 2001, "target_pvid", "3")
-	call(t, s, "/abyss/Complete", id, 1, "abyss_id", "Z901", "stage_id", "a_02_01", "log_id", "1", "play_info", `{"clear":1,"item_use":[]}`)
+	checkDailyUpdate(t, s, id, call(t, s, "/abyss/Complete", id, 1, "abyss_id", "Z901", "stage_id", "a_02_01", "log_id", "1", "play_info", `{"clear":1,"item_use":[]}`).(Object), "abyss", 1)
 	helper("9000000002", 2001)
 	used := func() []any { return call(t, s, "/abyss/GetHelperList", id, 1).(Object)["friend"].([]any) }
 	if len(used()) != 1 || used()[0] != float64(3) {
@@ -88,7 +88,7 @@ func TestFriendProgress(t *testing.T) {
 		t.Fatal("former friend leaked")
 	}
 	search("4", "9000000001", 1)
-	call(t, s, "/explore/End", id, 1, "log_id", "1", "cleared_wave", "2", "play_info", `{"clear":1,"item_use":[]}`)
+	checkDailyUpdate(t, s, id, call(t, s, "/explore/End", id, 1, "log_id", "1", "cleared_wave", "2", "play_info", `{"clear":1,"item_use":[]}`).(Object), "search", 1)
 	if len(used()) != 1 || used()[0] != float64(4) {
 		t.Fatal("search helper not recorded")
 	}

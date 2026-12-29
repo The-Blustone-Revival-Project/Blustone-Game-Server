@@ -134,13 +134,16 @@ func TestRegularGym(t *testing.T) {
 		t.Fatal("promotion")
 	}
 	skill("4", 2001)
-	if skill("1", 1)["target_inst"].(Object)["skill_1_level"].(Object)["cur"] != float64(2) {
+	firstSkill := skill("1", 1)
+	checkDailyUpdate(t, s, id, firstSkill, "skills", 1)
+	if firstSkill["target_inst"].(Object)["skill_1_level"].(Object)["cur"] != float64(2) {
 		t.Fatal("first skill")
 	}
 	for _, counts := range []string{"[0,0,0,0,0]", "[1]", "[1,1,1,0,1]", "[-1,0,0,0,0]", "[49,0,0,0,0]", "[6,0,0,0,0]"} {
 		multi(counts, 2001)
 	}
 	row := multi("[4,1,0,0,0]", 1)
+	checkDailyUpdate(t, s, id, row, "skills", 3)
 	if row["consumed_inst_list"].([]any)[0].(Object)["remain"] != float64(1) {
 		t.Fatal(row)
 	}

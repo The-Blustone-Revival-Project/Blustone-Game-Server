@@ -278,7 +278,7 @@ func (r mirageRef) handle(p *Player, path string, f url.Values, now int64, stats
 			m.Deck = slices.DeleteFunc(m.Deck, func(id int) bool { return m.HP[id] == 0 })
 		}
 		m.Last = nil
-		return ok(Object{"cur_stair": m.Stair, "state": m.State, "inst_enemy": m.enemies(), "user": Object{"gold": pair(p.Gold-gold, p.Gold)}, "item": items, "gem": gems})
+		return p.withDaily(Object{"cur_stair": m.Stair, "state": m.State, "inst_enemy": m.enemies(), "user": Object{"gold": pair(p.Gold-gold, p.Gold)}, "item": items, "gem": gems})
 	}
 	return reject("unsupported Mirage request")
 }
@@ -315,7 +315,7 @@ func (p *Player) finishRuins(f url.Values) Reply {
 		enemiesAlive = enemiesAlive || *v > 0
 	}
 	if m.Last != nil && m.Last.Stair == m.Stair && m.Last.Floor == m.Floor && slices.Equal(current, remaining) && maps.Equal(m.Last.HP, hp) {
-		return ok(m.Last.Receipt)
+		return p.goalReceipt(m.Last.Receipt)
 	}
 	if m.State != 1 || alive == enemiesAlive {
 		return reject("nonterminal or stale result")

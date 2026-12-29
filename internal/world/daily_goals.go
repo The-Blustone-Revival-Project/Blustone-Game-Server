@@ -71,6 +71,31 @@ func (p *Player) advanceDaily(id string, n int) {
 	}
 }
 
+// Send progress in the same object the client parses for the action,
+// including the inner result of instant dispatch and Hunter Search.
+func (p *Player) withDaily(out Object) Reply {
+	out["daily_quest"] = p.dailyRows()
+	return ok(out)
+}
+
+// Preserve the original settlement, but never replay stale goal state
+// after a claim, another action or the local daily reset.
+func (p *Player) goalReceipt(raw json.RawMessage) Reply {
+	var data map[string]json.RawMessage
+	if json.Unmarshal(raw, &data) != nil || data == nil {
+		return reject("unavailable receipt")
+	}
+	data["daily_quest"], _ = json.Marshal(p.dailyRows())
+	if _, present := data["linear_quest"]; present {
+		data["linear_quest"], _ = json.Marshal(p.quests()["linear_quest"])
+	}
+	updated, err := json.Marshal(data)
+	if err != nil {
+		return reject("unavailable receipt")
+	}
+	return ok(json.RawMessage(updated))
+}
+
 func (p *Player) completedDaily() int {
 	n := 0
 	for _, g := range p.daily {

@@ -100,7 +100,7 @@ func (p *Player) dispatchAction(path string, f url.Values, now int64) Reply {
 	}
 	if j.Receipt != nil {
 		if path == "/mission/EndEntrust" {
-			return ok(j.Receipt)
+			return p.goalReceipt(j.Receipt)
 		}
 		return reject("collected dispatch")
 	}
@@ -151,7 +151,7 @@ func (p *Player) dispatchAction(path string, f url.Values, now int64) Reply {
 		j.Receipt = receipt
 		p.countEvent("dispatches", 1)
 		p.advanceDaily("areas", tutorialRuns)
-		return ok(j.Receipt)
+		return p.goalReceipt(j.Receipt)
 	}
 	return Reply{}
 }

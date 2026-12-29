@@ -160,7 +160,9 @@ func TestOrdinaryDispatch(t *testing.T) {
 	if gold["cur"].(float64)-gold["prev"].(float64) != float64(2*min(155, s.stages[3].Gold)) {
 		t.Fatal("wrong terms")
 	}
+	before := dailyGoalInstance(t, s, uid, "areas")["cur_val"].(float64)
 	compound := instant(1)
+	checkDailyUpdate(t, s, uid, compound["end"].(Object)["data"].(Object), "areas", min(15, before+1))
 	second := fmt.Sprint(compound["entrust"].(Object)["data"].(Object)["entrust_id"])
 	if second == id || !reflect.DeepEqual(end(second, 1), compound["end"].(Object)["data"]) {
 		t.Fatal("compound settlement")
@@ -287,6 +289,7 @@ func TestDispatchSliderLimit(t *testing.T) {
 	finish := s.Store.now().Add(24 * time.Hour)
 	s.Store.now = func() time.Time { return finish }
 	end := call(t, s, "/mission/EndEntrust", uid, 1, "entrust_id", fmt.Sprint(start["entrust_id"])).(Object)
+	checkDailyUpdate(t, s, uid, end, "areas", 15)
 	gold := end["result"].(Object)["gold"].(Object)
 	if gold["cur"].(float64)-gold["prev"].(float64) != float64(50*min(155, s.stages[3].Gold)) {
 		t.Fatal("incorrect 50-run payout")

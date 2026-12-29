@@ -122,7 +122,7 @@ func (s *Server) recruit(p *Player, f url.Values, now int64, draws *recruitmentB
 	if count == 1 {
 		out["card"] = cards[0]
 	}
-	return ok(out)
+	return p.withDaily(out)
 }
 
 func (p *Player) spendRecruitmentTicket(slot int) Object {
@@ -153,7 +153,7 @@ func (s *Server) selectRecruit(p *Player, f url.Values, now int64, draws *recrui
 	draws.source, draws.ticket = "selection", p.Items[slot].Ref
 	used := p.spendRecruitmentTicket(slot)
 	id := draws.issue(p, ref, rank, now)
-	return ok(Object{
+	return p.withDaily(Object{
 		"gacha":              Object{"card": []Object{p.card(id).wire()}},
 		"consumed_item_list": []Object{used},
 	})

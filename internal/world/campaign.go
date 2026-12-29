@@ -124,6 +124,7 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 			key := draws.issue(p, ref, 2, now)
 			card := p.card(key).wire()
 			card["index_id"], card["is_duplicate"], card["is_skin"] = 0, duplicate, 0
+			out["daily_quest"] = p.dailyRows()
 			card["reward"] = Object{"ref_id": ref, "qty": 1}
 			out["card_list"] = []Object{card}
 		}

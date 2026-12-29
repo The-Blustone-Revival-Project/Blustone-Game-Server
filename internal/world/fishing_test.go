@@ -66,6 +66,7 @@ func TestFishing(t *testing.T) {
 		t.Fatal("cast changed at restart")
 	}
 	catch := end(id, 1, log, "1")
+	checkDailyUpdate(t, s, id, catch, "fish", 1)
 	if catch["grade"] != float64(3) || len(catch["consumed_inst_list"].([]any)) != 1 {
 		t.Fatal("gold fish")
 	}

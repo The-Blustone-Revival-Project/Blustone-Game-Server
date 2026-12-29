@@ -36,7 +36,7 @@ func TestActivityLocalClockAcrossUTCMidnight(t *testing.T) {
 	if state["activity_refresh_utc"] != float64(midnight+3*3600) {
 		t.Fatal("refresh must be an absolute instant")
 	}
-	call(t, s, activityClaim, uid, 1, "id", "local_fuel_0")
+	checkDailyUpdate(t, s, uid, call(t, s, activityClaim, uid, 1, "id", "local_fuel_0").(Object), "fuel", 1)
 	now = midnight
 	call(t, s, activityClaim, uid, 2001, "id", "local_fuel_0")
 	now = midnight + 3*3600

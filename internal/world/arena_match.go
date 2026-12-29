@@ -115,7 +115,7 @@ func (p *Player) clubComplete(f url.Values, now int64) Reply {
 	if c.Active == 0 {
 		last := c.Last
 		if last != nil && last.Target == uint32(target) && last.Metrics == metrics && last.Honor == c.Honor {
-			return p.clubReceipt(last)
+			return p.goalReceipt(last.Receipt)
 		}
 		return reject("no matching battle")
 	}
@@ -160,18 +160,7 @@ func (p *Player) clubComplete(f url.Values, now int64) Reply {
 	c.ActiveTeam = nil
 	c.Active = 0
 	c.Next = 1 - c.Next
-	return p.clubReceipt(c.Last)
-}
-
-// The client refreshes lobby state from BattleComplete. Keep daily progress
-// live on retries so an old receipt cannot undo a claim or a daily reset.
-func (p *Player) clubReceipt(result *ClubResult) Reply {
-	var data map[string]json.RawMessage
-	if json.Unmarshal(result.Receipt, &data) != nil || data == nil {
-		return reject("unavailable receipt")
-	}
-	data["daily_quest"], _ = json.Marshal(p.dailyRows())
-	return ok(data)
+	return p.goalReceipt(c.Last.Receipt)
 }
 
 // A defeated local NPC tests the guest's saved defense once in an unranked

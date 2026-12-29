@@ -55,6 +55,7 @@ func TestSearchMap(t *testing.T) {
 			for stage := 1; stage <= 20; stage++ {
 				p.Stars[stageID(stage)] = 3
 			}
+			p.Search.Cleared = map[string]bool{id: true} // previously cleared on another day
 			p.grantStack("AIRSHIP_TICKET", offer.Cost)
 			return ok(nil)
 		}); err != nil {
@@ -65,7 +66,8 @@ func TestSearchMap(t *testing.T) {
 		if len(waves) != len(offer.Waves) || waves[0].(Object)["stage_id"] != row["target_stage_id"] {
 			t.Fatalf("wrong battle for %s", card)
 		}
-		call(t, s, "/explore/End", player, 1, "log_id", "1", "cleared_wave", strconv.Itoa(len(waves)), "play_info", `{"clear":1,"item_use":[]}`)
+		won := call(t, s, "/explore/End", player, 1, "log_id", "1", "cleared_wave", strconv.Itoa(len(waves)), "play_info", `{"clear":1,"item_use":[]}`)
+		checkDailyUpdate(t, s, player, won.(Object), "search", 1)
 		inst := call(t, s, "/explore/GetInst", player, 1).(Object)
 		if inst["inst"].([]any)[0].(Object)["ref_id"] != id || inst["cleared_explore"].([]any)[0] != id {
 			t.Fatalf("wrong clear or host prize for %s", card)

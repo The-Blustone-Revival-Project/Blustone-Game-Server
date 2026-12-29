@@ -3,9 +3,30 @@ package world
 
 import (
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 )
+
+// Compare the actual action response, before a lobby refresh, with
+// the independently loaded quest list including the seven-goal bonus.
+func checkDailyUpdate(t *testing.T, s *Server, uid int, out Object, id string, want float64) {
+	t.Helper()
+	rows, _ := out["daily_quest"].([]any)
+	if !reflect.DeepEqual(rows, call(t, s, "/dailyquest/GetInstList", uid, 1)) {
+		t.Fatalf("%s: response differs from persisted daily goals: %v", id, rows)
+	}
+	for _, raw := range rows {
+		row := raw.(Object)
+		if row["daily_quest_id"] == id {
+			if row["cur_val"] != want {
+				t.Fatalf("%s: got %v, want %v", id, row, want)
+			}
+			return
+		}
+	}
+	t.Fatalf("missing %s", id)
+}
 
 func dailyGoalInstance(t *testing.T, s *Server, uid int, id string) Object {
 	t.Helper()
@@ -99,7 +120,15 @@ func TestDailySummary(t *testing.T) {
 		}
 	}
 	opening(t, s, 79)
-	winStage(t, s, 79, 1)
+	call(t, s, startPath, 79, 1, "stage_id", stageID(1))
+	settle := func() Object {
+		return call(t, s, endPath, 79, 1, "stage_id", stageID(1), "deck_type", "1", "play_info", `{"clear":1}`).(Object)
+	}
+	result := settle()
+	checkDailyUpdate(t, s, 79, result, "areas", 1)
+	if result["linear_quest"].([]any)[0].(Object)["cur_val"] != 1.0 {
+		t.Fatal("missing Cruise progress")
+	}
 	claim := func(code int) Object {
 		return call(t, s, "/dailyquest/RequestReward", 79, code, "daily_quest_id", "TODAY_QUEST", "target_val", "7").(Object)
 	}
@@ -114,7 +143,9 @@ func TestDailySummary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkDailyUpdate(t, s, 79, settle(), "TODAY_QUEST", 7)
 	receipt := claim(1)
+	checkDailyUpdate(t, s, 79, receipt, "TODAY_QUEST", 0)
 	u := receipt["reward"].(Object)["user"].(Object)
 	for key, want := range map[string]float64{"free_iap": 5, "vip_exp": 20} {
 		pair := u[key].(Object)
@@ -138,6 +169,7 @@ func TestDailySummary(t *testing.T) {
 	}
 	s.Store.now = func() time.Time { return time.Unix(1800000000+daySeconds, 0) }
 	claim(2001)
+	checkDailyUpdate(t, s, 79, settle(), "areas", 0)
 	for _, r := range call(t, s, "/dailyquest/GetInstList", 79, 1).([]any) {
 		if r.(Object)["cur_val"] != 0.0 || r.(Object)["is_rewarded"] != 0.0 {
 			t.Fatal(r)

@@ -186,7 +186,7 @@ func (p *Player) settleDispatch(completed int) Reply {
 	j.Receipt = receipt
 	p.countEvent("dispatches", completed)
 	p.advanceDaily("areas", completed)
-	return ok(j.Receipt)
+	return p.goalReceipt(j.Receipt)
 }
 
 // Independent provisional rates per completed run. Store the rolls privately

@@ -196,7 +196,7 @@ func (g trainingCatalog) skill(p *Player, path string, f url.Values) Reply {
 	}
 	target := Object{"inst_id": c.ID}
 	needed := map[string]int{}
-	cost := 0
+	cost, trained := 0, 0
 	for i, count := range counts {
 		if count == 0 {
 			continue
@@ -207,7 +207,7 @@ func (g trainingCatalog) skill(p *Player, path string, f url.Values) Reply {
 		before := levels[i]
 		for range count {
 			levels[i]++
-			p.advanceDaily("skills", 1)
+			trained++
 			fee, available := g.skills[[2]int{h.role, levels[i]}]
 			if !available || fee.rank > c.Rank {
 				return reject("skill limit")
@@ -230,7 +230,8 @@ func (g trainingCatalog) skill(p *Player, path string, f url.Values) Reply {
 	result["user"] = Object{"gold": pair(p.Gold, p.Gold-cost)}
 	result["target_inst"], result["consumed_inst_list"] = target, consumed
 	p.Gold -= cost
-	return ok(result)
+	p.advanceDaily("skills", trained)
+	return p.withDaily(result)
 }
 
 // Call inside Store.apply with a private demand map. An unpaid bill aborts

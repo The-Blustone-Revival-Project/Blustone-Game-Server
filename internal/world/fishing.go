@@ -189,7 +189,7 @@ func (v Village) fish(p *Player, path string, f url.Values) Reply {
 		}
 		out := Object{"consumed_inst_list": consumed, "achievement": p.goals(), "fish_id": "", "grade": 0, "length": 0}
 		if win == 0 {
-			return ok(out)
+			return p.withDaily(out)
 		}
 		if state.Records == nil {
 			state.Records = map[string]fishResult{}
@@ -226,7 +226,7 @@ func (v Village) fish(p *Player, path string, f url.Values) Reply {
 			added = append(added, p.grantStack(v.Fishing.Casts[0].Lure, 3))
 		}
 		out["item"] = added
-		return ok(out)
+		return p.withDaily(out)
 	}
 	return reject("unknown fishing operation")
 }

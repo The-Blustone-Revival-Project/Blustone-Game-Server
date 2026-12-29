@@ -225,6 +225,6 @@ func (p *Player) guidedRecruit(f url.Values, now int64, draws *recruitmentBatch)
 	card := p.cardView(c)
 	card["index_id"], card["is_duplicate"] = 0, 0
 	card["reward"] = Object{"ref_id": c.Ref, "qty": 1}
-	return ok(Object{"cnt": 1, "card": card, "cost": 30 * granted, "granted": granted,
+	return p.withDaily(Object{"cnt": 1, "card": card, "cost": 30 * granted, "granted": granted,
 		"user": Object{"iap_qty": 0, "free_iap_qty": p.Free, "gold": Object{"cur": p.Gold}}})
 }

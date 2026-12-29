@@ -202,7 +202,7 @@ func (s *Server) excavate(p *Player, path string, f url.Values, now int64, who I
 		}
 		if x.Active == nil {
 			if x.Last != nil && x.Last.Stage == stage && x.Last.Clear == win {
-				return ok(x.Last.Receipt)
+				return p.goalReceipt(x.Last.Receipt)
 			}
 			return reject("no excavation")
 		}

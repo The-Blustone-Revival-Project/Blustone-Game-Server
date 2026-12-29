@@ -199,7 +199,7 @@ func (p *Player) complete(f url.Values) Reply {
 	b := p.Battle
 	if b == nil {
 		if prev := p.Last; prev != nil && prev.Stage == stage && prev.Clear == win {
-			return ok(prev.Receipt)
+			return p.goalReceipt(prev.Receipt)
 		}
 		return reject("battle missing")
 	}

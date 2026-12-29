@@ -57,7 +57,7 @@ func (s *Server) exchange(p *Player, f url.Values, now int64, lesson bool) Reply
 	p.advanceDaily("recruit", count)
 	if lesson {
 		p.Tutorial = append(p.Tutorial, Tutorial{37, 1, 1})
-		return ok(Object{"type": 37, "step": 1, "card": cards, "consume_result": Object{"item": spent}, "achievement": p.goals()})
+		return p.withDaily(Object{"type": 37, "step": 1, "card": cards, "consume_result": Object{"item": spent}, "achievement": p.goals()})
 	}
 	out := Object{"card": cards, "consumed_inst_list": spent, "achievement": p.goals()}
 	maps.Copy(out, p.quests())

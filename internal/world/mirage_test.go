@@ -85,6 +85,11 @@ func TestMirageFloor(t *testing.T) {
 		}
 		register("[2]", 2001)
 		out := claim(1)
+		if stair == 3 {
+			checkDailyUpdate(t, s, uid, out, "mirage", 1)
+		} else {
+			checkDailyUpdate(t, s, uid, out, "mirage", 0)
+		}
 		delta := out["user"].(Object)["gold"].(Object)
 		if delta["cur"].(float64)-delta["prev"].(float64) != float64(stair*100) {
 			t.Fatal(out)

@@ -356,7 +356,7 @@ func (p *Player) endSearch(log, wave int, win bool) Reply {
 	x := &p.Search
 	if x.Active == nil {
 		if prev := x.Last; prev != nil && prev.Log == log && prev.Wave == wave && win == (prev.Max == wave) {
-			return prev.receipt([]Object{})
+			return prev.receipt(p, []Object{})
 		}
 		return reject("missing Search")
 	}
@@ -391,8 +391,8 @@ func (p *Player) endSearch(log, wave int, win bool) Reply {
 		items = append(items, p.grantStack(id, totals[id]))
 	}
 	if win {
+		p.advanceDaily("search", 1)
 		if x.Cleared == nil {
-			p.advanceDaily("search", 1)
 			x.Cleared = map[string]bool{}
 		}
 		x.Cleared[a.Play.Ref] = true
@@ -404,10 +404,10 @@ func (p *Player) endSearch(log, wave int, win bool) Reply {
 	}
 	x.Plays = append(x.Plays, a.Play)
 	x.Active, x.Last = nil, r
-	return r.receipt(items)
+	return r.receipt(p, items)
 }
-func (r *searchResult) receipt(items []Object) Reply {
-	return ok(Object{"wave": Object{"cleared_wave": r.Wave, "max_wave": r.Max}, "achievement": []Object{}, "consume_result": []Object{}, "item": items, "gem": []Object{}, "special": []Object{}, "reward_item": r.Boxes})
+func (r *searchResult) receipt(p *Player, items []Object) Reply {
+	return p.withDaily(Object{"wave": Object{"cleared_wave": r.Wave, "max_wave": r.Max}, "achievement": []Object{}, "consume_result": []Object{}, "item": items, "gem": []Object{}, "special": []Object{}, "reward_item": r.Boxes})
 }
 func (p *Player) grantStack(ref string, qty int) Object {
 	i := slices.IndexFunc(p.Items, func(row Item) bool { return row.Ref == ref && row.Lock == 0 })
