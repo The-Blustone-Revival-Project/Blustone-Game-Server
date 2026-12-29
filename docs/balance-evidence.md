@@ -490,3 +490,16 @@ The same Silver screen shows 1,748 Winning Points and current rank 186.
 The displayed Season Rank Reward is 1,400 Fight Chips and 325 Manda.
 This is a preview at the current rank. The screenshot does not show a
 settled payout, the contents of the next win chest, or rank bracket limits.
+
+### Fight Club tier and rank independence
+
+Player recollection, supported by the separate client counters and reward
+displays. Players competed on a shared leaderboard across tiers. Tier
+rewards recognized participation through win milestones. Season rank
+rewards recognized competitive placement. Under this interpretation,
+reaching a higher tier would not itself change a player's rank or the
+season payout for a given rank.
+
+The Silver rank 186 preview exceeds the Mandarin rank 1,212 payout in
+both currencies, consistent with this interpretation. These observations
+do not compare equal ranks across tiers or establish the scoring formula.
