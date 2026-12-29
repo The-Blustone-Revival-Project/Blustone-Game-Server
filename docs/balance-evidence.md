@@ -562,7 +562,7 @@ a shared server schedule from a player-local one.
 | Train Skills | 0/3, Shortcut | Train skills three times. | 10 blue fragments | Likely Metron Fragments by visual match with the RIP-Teddy training material. The panel does not establish how repeated upgrades of one skill count. |
 | Clear Areas | 0/15, Shortcut | Clear expedition areas 15 times. | 30 fuel | Target and reward confirmed. The player confirmed that dispatches count. The exact credit timing is unverified. |
 | Fishing | 0/1, Shortcut | One qualifying Ice Fishing action. | 1,000 rupees | The panel does not establish whether an attempt, a catch or a Great Success is required. |
-| Clear Mirage Ruins | Complete | Clear one floor at any depth. | 10 toolboxes (tier unconfirmed) | One floor is the provisional rule requested by the player. The original credit trigger remains unverified. The reward crop shows ×10 and an open toolbox, but the dim icon does not reliably distinguish basic (UI_ITM_97) from advanced (UI_ITM_96). |
+| Clear Mirage Ruins | Complete | Clear one floor at any depth. | 10 Advanced Toolboxes | The screenshot shows ×10 and the player confirmed Advanced Toolboxes (UI_ITM_96). The one-floor target is provisional. The original credit trigger remains unverified. |
 
 **Bonus Goal Reward.** Finish all seven daily goals to earn a separate
 completion bonus. The screenshot confirms the quantities and the player
