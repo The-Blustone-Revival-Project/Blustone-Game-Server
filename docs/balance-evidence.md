@@ -564,7 +564,14 @@ a shared server schedule from a player-local one.
 | Fishing | 0/1, Shortcut | One qualifying Ice Fishing action. | 1,000 rupees | The panel does not establish whether an attempt, a catch or a Great Success is required. |
 | Clear Mirage Ruins | Complete | Clear one floor at any depth. | 10 Advanced Toolboxes | The screenshot shows ×10 and the player confirmed Advanced Toolboxes (UI_ITM_96). The one-floor target is provisional. The original credit trigger remains unverified. |
 | Explore the Abyss | Complete, Receive | Explore the Abyss. Count and whether a victory is required are unknown. | 1,000 rupees | Quantity visible. Currency inferred from the coin icon. Metron Crystals appear in the description as a reason to visit. |
-| Hunter Search | Complete, Receive | Hunter Search. The required count and whether starting or winning a battle earns credit are unknown. | 1,000 rupees | Quantity visible. Currency inferred from the coin icon. |
+| Hunter Search | Complete, Receive | Win one Missing Hunter search battle (working rule). | 1,000 rupees | Quantity visible. Currency inferred from the coin icon. Victory requirement chosen by the player, original trigger unverified. |
+
+**Missing Hunter defeat.** The player recalls a helium refund on defeat
+and the option to switch to an easier hunter. The current server deducts
+helium at the start of a paid search, records the attempt on defeat and
+retains the selected target. Settlement grants cleared-wave rewards
+without refunding the entry cost. Verify retry and target selection
+before changing settlement.
 
 **Bonus Goal Reward.** The player recalls that completing any seven
 daily goals may qualify even when more are offered. The panel says
