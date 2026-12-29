@@ -639,3 +639,15 @@ from GetCard, including Dino's fourth and fifth skills at rank 4. Keep
 locked slots at zero until unlocked. The historical server comparisons
 above predate this correction. Teddy Bomber now starts at 560 with local
 stats, while the projection using the observed stats remains 1,251.
+
+## Ice Fishing sale values
+
+| Displayed catch | Length | Sale proceeds | Evidence |
+| --- | ---: | ---: | --- |
+| Odd / Claw Crab | 65.32 cm | 10,000 rupees | Confirmed for this single catch on the Success sale screen. |
+
+The screen shows “Odd” above “Claw Crab”. Whether “Odd” is a separate
+grade or part of the name is unconfirmed. This sale alone cannot establish
+a price for other sizes or grades. The server currently prices only
+LOCAL_PRACTICE_FISH by grade. The sale proceeds are separate from the
+1,000-rupee Fishing daily goal reward.
