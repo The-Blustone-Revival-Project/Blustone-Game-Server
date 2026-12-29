@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Read only static reference definitions from the pinned community checkout.
 // Node 24 resolves its TypeScript locally. Never import state, handlers or server.
+import { trainingText } from './training-text.mjs';
 import { addCruise } from './expedition.mjs';
 import { addAbysses } from './abyss.mjs';
 import { activityBenefits } from './activity-benefits.mjs';
@@ -100,6 +101,7 @@ function trainingSkill(slot) {
   const delta = numeric ? {up_number:Number((numeric.base_number/75).toFixed(3))} : {duration_up:10};
   return {...slot,effect:effects.map(e=>e===target?{...e,...delta}:e)};
 }
+const describeSkill = trainingText(root);
 const data = {
   GetSkinRef:skin,
   Fishing:{...terms("FISHING_CATALOGUE"),casts:fishingPolicy.contexts.map(c=>
@@ -143,7 +145,7 @@ const data = {
   ...activityBenefits(b.starterLevels),
   GetGuildContributionPoints:terms('GUILD_CONTRIBUTION_POINTS'),
   GetGuildContributionReward:[{contribution:100,reward:{gold:100,ap:0,item_list:[]}}],
-  GetCard:b.starterReference.map(c=>({...c,skill:c.skill.map(trainingSkill)})),
+  GetCard:b.starterReference.map(c=>({...c,skill:c.skill.map(slot=>describeSkill(c.id,trainingSkill(slot)))})),
   GetStage:[...b.starterStages.stage],
   GetCardBook:b.starterBookReference.filter(r=>r.target_cnt===0).flatMap(row=>{
     // FindCardBook uses lower_bound. A count above the last entry leaves

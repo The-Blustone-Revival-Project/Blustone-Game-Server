@@ -27,6 +27,20 @@ $env:FIXTURE_REQUIRE_REFERENCE = '1'
 go test -count=1 ./...
 ```
 
+**Skill Training** reads the static English `skill.name` and `skill.desc`
+from `/reference/GetCard`. Regenerate and ship the private `GetCard.json`
+with the next release. A binary-only rollout leaves the old blanks in place.
+The exporter matches the full card ID (including awakening suffix) and skill
+type to the pinned LevelDB exports. It skips cost and trigger rows and
+summarizes effects without formula placeholders. Numeric previews still
+come from the existing combat data. Trainers and tickets have no skills.
+
+The original English training screenshot confirms Teddy Bomber's first
+title and description. Other missing descriptions are mechanical summaries
+from `SKILL_REF`, with `SKILL_TAG` and `TAG_REF` titles replacing numbered
+placeholders. These are approximations, not verified original flavor text.
+Check the text box fit and line wrapping on a stock client after updating.
+
 An optional `FIXTURE_LAYOUTS` directory can contain extracted language
 layouts under `{KO,EN,JA,SC,TC}/SR_REWARD`. The Supply quiz stays disabled
 unless the exporter verifies the required controls across all five layouts.

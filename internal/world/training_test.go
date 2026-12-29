@@ -27,6 +27,19 @@ func TestSkillGrowth(t *testing.T) {
 				}
 				continue
 			}
+			name, _ := skill["name"].(string)
+			desc, _ := skill["desc"].(string)
+			if strings.TrimSpace(name) == "" || name == fmt.Sprintf("Skill %d", idx) ||
+				strings.TrimSpace(desc) == "" || strings.ContainsAny(desc, "[]") || strings.Contains(desc, `
+`) {
+				t.Fatalf("%s skill %d has missing or unexpanded training text, regenerate GetCard", id, idx)
+			}
+			if id == "025" && idx == 1 && (name != "RIP-Teddy" || !strings.Contains(desc, "teddy bear")) {
+				t.Fatal("missing observed Teddy Bomber training text")
+			}
+			if id == "004_1" && idx == 4 && !strings.Contains(desc, "damage") {
+				t.Fatal("awakened skill was matched to the base hunter")
+			}
 			trainable++
 			var growing int
 			for _, v := range effects {
