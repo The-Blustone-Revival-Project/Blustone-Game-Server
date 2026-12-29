@@ -351,9 +351,29 @@ no bonus items. Gold ticket exchange is absent from that path.
 50 dispatches, 7,757 rupees and four visible item quantities of 12, 27, 11
 and 4. The player identifies the first and fourth as helium and gold
 tickets and remembers four tickets as exceptionally lucky. The two ore
-icons remain unidentified. The left edge of the item row is cropped.
+icons are identified below. The left edge of the item row is cropped.
 One batch does not establish drop rates, stage, or guaranteed quantities.
 Ordinary dispatch settlement currently awards rupees and experience only.
+
+**Second observed batch, 18 battles.** The player reports random items
+and quantities. Exclude the limited-event pink stamps. Each mean divides
+the entire observed quantity by 18, including battles with no such item.
+These are sample averages, not drop probabilities or guaranteed rewards.
+
+| Reward | Total | Units per battle | Identification |
+| --- | ---: | ---: | --- |
+| Rupees | 2,812 | 156.222 | Labeled |
+| Magnifying glasses | 8 | 0.444 | Possible Trace Magnifiers. The local STP1 thumbnail IT_RANBOX shows a chest, so the mapping needs verification. |
+| Blue fragments | 13 | 0.722 | Likely Metron Fragments |
+| Rusty Metal Pieces | 9 | 0.500 | UI_ITEM sprite 198 |
+| Sharp Metal Pieces | 16 | 0.889 | UI_ITEM sprite 199 |
+| Helium Capsules | 6 | 0.333 | UI_ITEM sprite 354 |
+| Green branch | 1 | 0.056 | UI_ITEM sprite 254 (EV33). Name and permanent availability unknown. |
+| Unusual Metal Piece | 1 | 0.056 | UI_ITEM sprite 200 |
+
+The 50-battle batch averaged 155.14 rupees. Across both batches the
+weighted mean is 10,569 / 68 = 155.43 rupees per battle. Stage and bonus
+conditions are unknown. Neither batch establishes daily goal credit.
 
 **Player-reported maximum.** The player recalls 50 as the cap. The image
 confirms a completed batch of that size. Applying this to every veteran
