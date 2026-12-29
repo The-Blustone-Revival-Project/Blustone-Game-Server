@@ -1,3 +1,4 @@
 {
-  "max_runs": 50
+  "max_runs": 50,
+  "runs_per_manda": 8
 }

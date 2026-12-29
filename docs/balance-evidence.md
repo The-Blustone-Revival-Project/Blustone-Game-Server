@@ -781,3 +781,15 @@ provisional estimate. Their higher-rank stats are similar. All existing
 higher-rank and awakening rows remain intact. The three-star Florist
 Judith row remains available for existing copies. The 97 recruitable hunters now split 11/10/38/38 across
 one through four stars. Draw probabilities by rarity are unchanged.
+
+## Cruise Quick Finish
+
+A player reported 7 Manda for 50 runs and 6 for 48. One Manda per eight
+unfinished runs, rounded up, fits both reports. The intermediate prices
+are inferred. Counting the active run until completion is a project rule.
+
+The client divides remaining seconds by entrust_second_per_cost, rounds
+down and adds one. At an exact multiple the server adds one second to the
+preview divisor so a refreshed quote agrees with the actual run count.
+A client still using an earlier divisor can briefly disagree near a price
+change. The server rejects mismatches without charging Manda.

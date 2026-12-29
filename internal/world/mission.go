@@ -32,17 +32,18 @@ type Settlement struct {
 }
 type Dispatch struct {
 	// Zero Count identifies a guided dispatch, including existing version 1 jobs.
-	Drops    [][]string `json:",omitempty"`
-	Count    int
-	Terms    Stage
-	Started  int64
-	Finished int64
-	Fee      int
-	ID       int
-	Stage    string
-	Deck     [5]int
-	Ends     int64
-	Receipt  json.RawMessage `json:",omitempty"`
+	Drops        [][]string `json:",omitempty"`
+	Count        int
+	RunsPerManda int `json:",omitempty"`
+	Terms        Stage
+	Started      int64
+	Finished     int64
+	Fee          int
+	ID           int
+	Stage        string
+	Deck         [5]int
+	Ends         int64
+	Receipt      json.RawMessage `json:",omitempty"`
 }
 
 func (p *Player) start(stages []Stage, f url.Values, now int64, refundFuel bool) Reply {

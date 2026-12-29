@@ -43,7 +43,8 @@ type defeatRefunds struct {
 	cruiseFuel, abyssFuel, abyssEntry bool
 }
 type dispatchRules struct {
-	MaxRuns int `json:"max_runs"`
+	MaxRuns      int `json:"max_runs"`
+	RunsPerManda int `json:"runs_per_manda"`
 }
 
 type economy struct {
@@ -143,6 +144,9 @@ func (s *Server) readBalance(source fs.FS) error {
 	}
 	if err := read("dispatch.json", &cfg.dispatch); err != nil {
 		return err
+	}
+	if cfg.dispatch.RunsPerManda < 1 || cfg.dispatch.RunsPerManda > 50 {
+		return fmt.Errorf("dispatch.json: runs_per_manda must be between 1 and 50")
 	}
 	if err := s.publishVeteranLevels(days, cfg.dispatch.MaxRuns); err != nil {
 		return err

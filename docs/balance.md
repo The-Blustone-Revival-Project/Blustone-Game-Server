@@ -26,6 +26,12 @@ The default is 50. Every veteran rank receives the same limit through
 GetLevel. Fuel must cover the entire batch. Active jobs keep their booked
 counts and the guided tutorial retains its fixed 20 runs.
 
+Quick Finish costs one Manda per group of `runs_per_manda` unfinished runs
+(default 8, allowed 1 to 50), rounded up. A run in progress still counts.
+New dispatches save this setting. Older jobs without it use 8. Guild speed
+bonuses shorten the time between completions. A valid pass still finishes
+for free. If the quoted price changes, refresh before retrying.
+
 ## Fourth transcendence
 
 `fourth-transcendence.json` sets the price and partner count for the first

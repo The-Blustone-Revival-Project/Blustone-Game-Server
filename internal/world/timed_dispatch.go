@@ -47,7 +47,7 @@ func (s *Server) ordinaryDispatch(p *Player, f url.Values, now int64, instant bo
 	}
 	p.AP -= n * terms.Cost
 	seconds := s.balance.guild(p).Dispatch.cost(runSeconds)
-	p.Dispatch = &Dispatch{ID: id, Stage: stage, Deck: p.Preset, Started: now, Ends: now + int64(n*seconds), Count: n, Terms: terms}
+	p.Dispatch = &Dispatch{ID: id, Stage: stage, Deck: p.Preset, Started: now, Ends: now + int64(n*seconds), Count: n, Terms: terms, RunsPerManda: s.balance.dispatch.RunsPerManda}
 	for range n {
 		p.Dispatch.Drops = append(p.Dispatch.Drops, dispatchLoot(terms.Items, rand.IntN))
 	}
@@ -64,13 +64,39 @@ func (s *Server) ordinaryDispatch(p *Player, f url.Values, now int64, instant bo
 	return ok(Object{"entrust": Object{"data": start}, "skip": Object{"data": skip}, "end": Object{"data": end.Data}})
 }
 
-// The client divides whole seconds remaining by the rate and adds one.
-// A full-price finish is only accepted for a currently running job.
-func (j *Dispatch) quote(now int64) int {
+// Cancellation and Quick Finish must agree on which runs are unfinished.
+func (j *Dispatch) unfinished(now int64) int {
 	if j.Finished != 0 || now >= j.Ends {
 		return 0
 	}
-	return int((j.Ends-now)/runSeconds) + 1
+	completed := max(int64(0), now-j.Started) / int64(j.seconds())
+	return max(0, j.Count-int(completed))
+}
+
+func (j *Dispatch) runsPerManda() int {
+	if j.RunsPerManda == 0 {
+		return 8
+	} // jobs saved before pricing was configurable
+	return j.RunsPerManda
+}
+
+func (j *Dispatch) quote(now int64) int {
+	n := j.runsPerManda()
+	return (j.unfinished(now) + n - 1) / n
+}
+
+// The stock client floors seconds left / rate and adds one. On an
+// exact boundary, increase the divisor by one second to avoid an extra
+// Manda in the refreshed preview. Never shift actual job timestamps.
+func (j *Dispatch) previewRate(now int64) int {
+	if j.unfinished(now) == 0 {
+		return 0
+	}
+	rate := j.seconds() * j.runsPerManda()
+	if (j.Ends-now)%int64(rate) == 0 {
+		rate++
+	}
+	return rate
 }
 
 // Derive the per-run duration from saved terms, including pre-discount jobs.
@@ -93,7 +119,7 @@ func (j *Dispatch) timedView(now int64) Object {
 		}
 		list = append(list, Object{"serial": i, "gold": j.Terms.Gold, "user_exp": j.Terms.Team, "card_exp": j.Terms.Hunter, "item": "[]", "begin_utc": start, "end_utc": end})
 	}
-	return Object{"entrust_id": j.ID, "stage_id": j.Stage, "cnt": j.Count, "complete_second": seconds, "skip_price": j.quote(now), "entrust_second_per_cost": runSeconds, "list": list}
+	return Object{"entrust_id": j.ID, "stage_id": j.Stage, "cnt": j.Count, "complete_second": seconds, "skip_price": j.quote(now), "entrust_second_per_cost": j.previewRate(now), "list": list}
 }
 func (p *Player) finishView(now int64) Object {
 	out := p.Dispatch.view(now)
@@ -137,11 +163,7 @@ func (p *Player) timedAction(path string, f url.Values, now int64) Reply {
 	case "/mission/EndEntrust":
 		// EndEntrust carries only a job ID. Before the deadline it cancels
 		// the remainder. Use the saved schedule, never client-reported progress.
-		completed := j.Count
-		if j.Finished == 0 && now < j.Ends {
-			completed = min(j.Count, int((now-j.Started)/int64(j.seconds())))
-		}
-		return p.settleDispatch(completed)
+		return p.settleDispatch(j.Count - j.unfinished(now))
 	}
 	return reject("unknown dispatch action")
 }

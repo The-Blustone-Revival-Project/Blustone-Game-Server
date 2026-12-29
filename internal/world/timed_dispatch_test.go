@@ -298,3 +298,65 @@ func TestDispatchSliderLimit(t *testing.T) {
 		t.Fatal("dispatch clear credit")
 	}
 }
+
+func TestQuickFinishRemainingRuns(t *testing.T) {
+	for _, duration := range []int64{150, 145} {
+		j := Dispatch{Started: 100, Ends: 100 + 50*duration, Count: 50}
+		for elapsed := int64(0); elapsed <= 50*duration; elapsed++ {
+			now := j.Started + elapsed
+			remaining := 50 - int(elapsed/duration)
+			want := (remaining + 7) / 8
+			if j.quote(now) != want {
+				t.Fatalf("remaining %d: got %d want %d", remaining, j.quote(now), want)
+			}
+			rate := j.previewRate(now)
+			preview := 0
+			if rate != 0 {
+				preview = int(float32(j.Ends-now)/float32(rate) + 1)
+			}
+			if preview != want {
+				t.Fatalf("remaining %d at %d: client %d want %d", remaining, now, preview, want)
+			}
+		}
+		j.RunsPerManda = 5
+		if j.quote(j.Started) != 10 {
+			t.Fatal("custom rate ignored")
+		}
+	}
+}
+
+func TestQuickFinishCharge(t *testing.T) {
+	s := server(t, ":memory:")
+	const uid = 107
+	trainedParty(t, s, uid)
+	now := s.Store.now()
+	s.Store.now = func() time.Time { return now }
+	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, _ int64) Reply {
+		p.AP = 50 * s.stages[3].Cost
+		p.Free = 7
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	start := call(t, s, "/mission/Entrust", uid, 1, "stage_id", stageID(4), "cnt", "50", "is_tuto", "0", "deck_type", "2").(Object)
+	id := fmt.Sprint(start["entrust_id"])
+	if start["skip_price"] != 7.0 {
+		t.Fatal("50 runs must cost 7")
+	}
+	now = now.Add(2 * time.Duration(start["complete_second"].(float64)) * time.Second)
+	view := call(t, s, "/mission/RefreshEntrust", uid, 1, "entrust_id", id).(Object)
+	if view["skip_price"] != 6.0 {
+		t.Fatal("48 remaining must cost 6")
+	}
+	finish := func(price string, code int) Object {
+		return call(t, s, "/mission/SkipEntrust", uid, code, "is_tuto", "0", "serial", "-1", "entrust_id", id, "is_iap_pass", "0", "use_iap_qty", price).(Object)
+	}
+	finish("7", 2001)
+	finish("5", 2001)
+	for range 2 {
+		result := finish("6", 1)
+		if result["skip_price"] != 0.0 || result["user"].(Object)["free_iap_qty"] != 1.0 {
+			t.Fatal("wrong charge or duplicate debit")
+		}
+	}
+}
