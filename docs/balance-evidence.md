@@ -538,8 +538,8 @@ do not compare equal ranks across tiers or establish the scoring formula.
 
 ## Daily goals
 
-The player confirmed that all five goals below reset daily. The screenshots
-show targets and rewards. The original quest IDs remain unverified.
+The player confirmed seven daily goals. Five are documented below and two
+remain unidentified. The original quest IDs remain unverified.
 
 **Shared reset time (player recollection, unconfirmed).** Daily goals,
 sign-in rewards and a Rupee shop refresh may have coincided with the first
@@ -560,6 +560,13 @@ a shared server schedule from a player-local one.
 | Train Skills | 0/3, Shortcut | Train skills three times. | 10 blue fragments | Likely Metron Fragments by visual match with the RIP-Teddy training material. The panel does not establish how repeated upgrades of one skill count. |
 | Clear Areas | 0/15, Shortcut | Clear expedition areas 15 times. | 30 fuel | Target and reward confirmed. The player confirmed that dispatches count. The exact credit timing is unverified. |
 | Fishing | 0/1, Shortcut | One qualifying Ice Fishing action. | 1,000 rupees | The panel does not establish whether an attempt, a catch or a Great Success is required. |
+
+**Bonus Goal Reward.** Finish all seven daily goals to earn a separate
+completion bonus. The screenshot confirms the quantities and the player
+identified the items as 5 Manda, 20 Veteran points and 1 high-quality
+fishing bait. The local catalog calls the bait LU003. The bonus does
+not count toward the seven. The panel also states that major goals do
+not reset. Whether each daily reward must be claimed first is unknown.
 
 The current server offers one daily activity, First expedition
 (`fixture_expedition`, win a stage for 50 rupees), plus a summary
