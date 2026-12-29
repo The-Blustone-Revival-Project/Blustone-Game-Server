@@ -99,7 +99,10 @@ See [calendar evidence](balance-evidence.md#daily-sign-in-supply).
 [Item icons](../config/balance/item-icons.json) maps existing sprite names
 to replacements from the installed client. The defaults enlarge Manda and
 recruitment tickets across screens using GetItem thumbnails and GetGacha
-mileage icons. Each field is mapped once. Remove a mapping to keep the
+mileage icons. An `item:` prefix targets one GetItem ID and takes priority
+over a sprite replacement. For example, `item:STP1` selects the Trace
+Magnifier without changing other items using the same chest. Each field
+is mapped once. Remove a mapping to keep the
 original icon or use an empty object to disable all overrides. Reward IDs,
 prices and inventory quantities stay unchanged. Refresh client reference
 data when testing. Artwork hardcoded in the client is outside this setting.

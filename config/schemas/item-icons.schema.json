@@ -3,7 +3,7 @@
   "type": "object",
   "description": "Shared item thumbnail and recruitment mileage sprite replacements.",
   "propertyNames": {
-    "pattern": "^[A-Z0-9_]+$"
+    "pattern": "^(item:)?[A-Z0-9_]+$"
   },
   "additionalProperties": {
     "type": "string",

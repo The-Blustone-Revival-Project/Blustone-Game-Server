@@ -15,7 +15,7 @@ func (s *Server) applyItemIcons(icons map[string]string) error {
 		return fmt.Errorf("missing item icon map")
 	}
 	for from, to := range icons {
-		for _, name := range []string{from, to} {
+		for _, name := range []string{strings.TrimPrefix(from, "item:"), to} {
 			if name == "" || strings.Trim(name, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") != "" {
 				return fmt.Errorf("invalid item sprite %q", name)
 			}
@@ -42,6 +42,14 @@ func (s *Server) applyItemIcons(icons map[string]string) error {
 		rows, _ := group[ref.list].([]any)
 		for _, v := range rows {
 			row, _ := v.(Object)
+			// Item-specific overrides take priority over shared sprite mappings.
+			if ref.list == "item" {
+				id, _ := row["id"].(string)
+				if icon, found := icons["item:"+id]; found {
+					row[ref.field] = icon
+					continue
+				}
+			}
 			key, _ := row[ref.field].(string)
 			if icon, found := icons[key]; found {
 				row[ref.field] = icon

@@ -2,6 +2,7 @@
 package world
 
 import (
+	"encoding/json"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -103,6 +104,36 @@ func TestGoals(t *testing.T) {
 	}
 	winStage(t, s, 67, 8)
 	daily(2001)
+}
+
+func TestRecruitGoalMagnifier(t *testing.T) {
+	s := server(t, ":memory:")
+	refs := call(t, s, "/dailyquest/GetRefList", 79, 1).([]any)
+	var reward struct {
+		Items []struct {
+			Ref string `json:"ref_id"`
+			Qty int
+		} `json:"item_list"`
+	}
+	for _, raw := range refs {
+		row := raw.(Object)
+		if row["id"] == "recruit" {
+			if err := json.Unmarshal([]byte(row["reward"].(string)), &reward); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if len(reward.Items) != 1 || reward.Items[0].Ref != "STP1" || reward.Items[0].Qty != 3 {
+		t.Fatal(reward)
+	}
+	icons := map[string]string{}
+	for _, raw := range call(t, s, "/reference/GetItem", 79, 1).(Object)["item"].([]any) {
+		row := raw.(Object)
+		icons[row["id"].(string)], _ = row["thumbnail_id"].(string)
+	}
+	if icons[reward.Items[0].Ref] != "IT_LQ" || icons["local_special_request"] != "IT_RANBOX" {
+		t.Fatal("wrong magnifier or unrelated chest thumbnail")
+	}
 }
 
 func TestDailySummary(t *testing.T) {

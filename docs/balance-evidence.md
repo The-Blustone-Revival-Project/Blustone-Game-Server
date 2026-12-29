@@ -365,7 +365,7 @@ These are sample averages, not drop probabilities or guaranteed rewards.
 | Reward | Total | Units per battle | Identification |
 | --- | ---: | ---: | --- |
 | Rupees | 2,812 | 156.222 | Labeled |
-| Magnifying glasses | 8 | 0.444 | Possible Trace Magnifiers. The local STP1 thumbnail IT_RANBOX shows a chest, so the mapping needs verification. |
+| Magnifying glasses | 8 | 0.444 | Possible Trace Magnifiers. The generic STP1 chest thumbnail is overridden with IT_LQ. The dispatch item identity remains inferred. |
 | Blue fragments | 13 | 0.722 | Likely Metron Fragments |
 | Rusty Metal Pieces | 9 | 0.500 | UI_ITEM sprite 198 |
 | Sharp Metal Pieces | 16 | 0.889 | UI_ITEM sprite 199 |
@@ -577,7 +577,7 @@ Guild Blitz phases stay coordinated in UTC.
 | Displayed goal | Progress | Requirement | Displayed reward | Evidence |
 | --- | --- | --- | --- | --- |
 | Challenge | 1/1, Receive Reward | Take part in one challenge. The dialogue explicitly says winning is unnecessary. | 50 Fight Chips | High confidence Fight Club from the reward icon and dialogue. Practice eligibility and the exact credit trigger are unknown. |
-| Recruit Hunters | 0/1, Shortcut | Recruit one hunter. | 3 magnifying glasses | Likely Trace Magnifiers (`STP1`) from the icon, item catalog and client terminology. The screenshot does not name the item or establish which recruitment sources count. |
+| Recruit Hunters | 0/1, Shortcut | Recruit one hunter. | 3 magnifying glasses | The full-size magnifying glass is confirmed in UI_ITEM as `IT_LQ` (0255cf04, 150 × 150). The configured Trace Magnifier (`STP1`) is inferred from the icon, item catalog and client terminology. The screenshot does not name the item or establish which recruitment sources count. |
 | Train Skills | 0/3, Shortcut | Train skills three times. | 10 blue fragments | Likely Metron Fragments by visual match with the RIP-Teddy training material. The panel does not establish how repeated upgrades of one skill count. |
 | Clear Areas | 0/15, Shortcut | Clear expedition areas 15 times. | 30 fuel | Target and reward confirmed. The player confirmed that dispatches count. The exact credit timing is unverified. |
 | Fishing | 0/1, Shortcut | One qualifying Ice Fishing action. | 1,000 rupees | The panel does not establish whether an attempt, a catch or a Great Success is required. |
