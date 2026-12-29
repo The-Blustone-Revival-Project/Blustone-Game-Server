@@ -519,3 +519,21 @@ The current server offers one daily activity, First expedition
 (`TODAY_QUEST`, collect that reward for another 100 rupees). Those goals
 and amounts are provisional. Neither screenshot verifies them. The
 existing collection achievement for four distinct hunters is separate.
+
+### Daily goal portraits and dialogue
+
+The stock client reads the goal definitions from dailyquest/GetRefList.
+CSRAchieve::ParseReference and CSRPopUpAchieve::SetQuestInfo confirm that
+`desc` fills the speech bubble (TX_Q_POP0), `title` supplies the objective
+(TX_Q_POP1), and the portrait (UI_MA_CHA) uses `npc_id` with `_TH` appended
+by the client. Send the bare ID and localized dialogue. No separate story
+file or image upload is needed for this popup. `desc_noti` is a separate
+field. The current reference generator uses N001 for both provisional rows.
+
+| Goal | Portrait evidence | English dialogue evidence |
+| --- | --- | --- |
+| Challenge | Both N003_TH and N013_TH show the rooster. The screenshot alone cannot establish the original ID. | Begins “You don't have to win, just go at it 1” and ends “he says.” The wrap obscures the exact wording between them. |
+| Recruit Hunters | N004_TH matches the hooded animal. Use N004. | “Just bring 1 of 'em in!” |
+
+Portrait matches are visual comparisons with the local client resources.
+The original placeholder syntax and other languages remain unverified.
