@@ -433,3 +433,26 @@ special case. The screenshot gives no prices for higher rarities.
 ## Historical dates
 
 - **September 27, 2020** — Blustone’s third anniversary, as recalled by a player.
+
+## Skill Training — Teddy Bomber (025), RIP-Teddy
+
+Four consecutive original English client captures, skill slot 1, displayed
+cap 20, target Enemy, effect Strike. The earlier cropped level 4 preview
+is the same observation. The blue pile is likely a Metron Fragment
+(icon match, no item label visible).
+
+| Upgrade | Damage preview | Gain | Rupees before | Material before | Shown fee (rupees + units) |
+|---|---|---|---|---|---|
+| 1 → 2 | 938 → 951 | 13 | 136,927 | 16,625 | 100 + 1 |
+| 2 → 3 | 951 → 963 | 12 | 136,827 | 16,624 | 100 + 1 |
+| 3 → 4 | 963 → 976 | 13 | 136,727 | 16,623 | 100 + 1 |
+| 4 → 5 | 976 → 989 | 13 | 136,627 | 16,622 | 100 + 1 |
+
+- Confirmed for the first three purchases by successive balances, totaling
+  300 rupees and 3 units. The fourth is a preview only. The generated role 3
+  price rows agree on rupees but currently require no material here.
+- Inferred: a constant fractional gain with rounding fits all five displayed
+  damage values. For example, round(938 + (level − 1) × 38/3) fits. This
+  does not establish the rounding rule, base stats, or a universal growth rate.
+- A shared price schedule is the intended design. Other hunters, skill slots,
+  later levels and any guild discount remain unverified by this sequence.
