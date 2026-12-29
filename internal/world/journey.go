@@ -161,16 +161,14 @@ func (b *observation) record(ctx context.Context, tx *sql.Tx, p *Player, now int
 					}
 				}
 			}
-			if n := int64(len(p.Mine.Owned) - b.gems); n > 0 {
-				switch b.path {
-				case "/gem/DailyFreeGacha":
-					c["gem_daily"] += n
-				case "/gem/PaidGacha":
-					c["gem_manda"] += n
-				case "/gem/MileageGacha":
-					c["gem_mileage"] += n
+			// Aggregate all newly acquired jewels, irrespective of the acquisition path.
+			if len(p.Mine.Owned) > b.gems {
+				for _, gem := range p.Mine.Owned[b.gems:] {
+					c["gem_rank_"+strconv.Itoa(gem.Rank)]++
+					c["gem_type_"+strconv.Itoa(gem.Family)+"_"+strconv.Itoa(gem.Part)]++
 				}
 			}
+
 		}
 		if j.Names == nil {
 			j.Names = map[string]string{}

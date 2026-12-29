@@ -123,6 +123,14 @@ func TestPullMixAndBalances(t *testing.T) {
 		}
 		return ok(nil)
 	})
+	for _, path := range []string{"/gem/DailyFreeGacha", "/gem/PaidGacha", "/gem/MileageGacha"} {
+		apply(path, nil, func(p *Player, _ int64) Reply {
+			p.Mine.Draws++
+			p.Mine.Owned = append(p.Mine.Owned, jewel{ID: p.NextID, Level: 1, Part: p.Mine.Draws, Family: 12, Rank: 3})
+			p.NextID++
+			return ok(nil)
+		})
+	}
 	for _, path := range []string{"/shop/GachaEvent", "/gacha_period/DrawGacha"} {
 		apply(path, nil, func(p *Player, now int64) Reply { p.issue("009", 2, 0, now); return ok(nil) })
 	}
@@ -135,6 +143,11 @@ func TestPullMixAndBalances(t *testing.T) {
 		t.Fatal(e)
 	}
 	c := j.Lifetime.Counts
+	for _, counts := range []map[string]int64{c, j.Run.Counts} {
+		if counts["gem_rank_3"] != 3 || counts["gem_type_12_1"] != 1 || counts["gem_type_12_2"] != 1 || counts["gem_type_12_3"] != 1 || counts["gem_mileage"] != 0 {
+			t.Fatal(counts)
+		}
+	}
 	if c["pull_GC10"] != 11 || c["random"] != 10 || c["rare"] != 10 || c["pull_event"] != 1 || c["pull_daily"] != 1 || c["helium_received"] != 3 {
 		t.Fatal(c)
 	}
