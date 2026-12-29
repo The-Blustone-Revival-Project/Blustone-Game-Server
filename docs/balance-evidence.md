@@ -384,8 +384,8 @@ observations separate when estimating area-specific yields.
 The 50-battle batch averaged 155.14 rupees. Across both batches the
 weighted mean is 10,569 / 68 = 155.43 rupees per battle. The preview
 shows no rupee amounts. The mean describes only these samples. Whether
-rupees scale by area and whether dispatches earn daily goal credit
-remain open questions.
+rupees scale by area remains unknown. The player confirmed that dispatches
+count toward the Clear Areas daily goal.
 
 **Player-reported maximum.** The player recalls 50 as the cap. The image
 confirms a completed batch of that size. Applying this to every veteran
@@ -546,7 +546,8 @@ The panels show the target and reward, but no reset timer or quest IDs.
 | Challenge | 1/1, Receive Reward | Take part in one challenge. The dialogue explicitly says winning is unnecessary. | 50 Fight Chips | High confidence Fight Club from the reward icon and dialogue. Practice eligibility and the exact credit trigger are unknown. |
 | Recruit Hunters | 0/1, Shortcut | Recruit one hunter. | 3 magnifying glasses | Likely Trace Magnifiers (`STP1`) from the icon, item catalog and client terminology. The screenshot does not name the item or establish which recruitment sources count. |
 | Train Skills | 0/3, Shortcut | Train skills three times. | 10 blue fragments | Likely Metron Fragments by visual match with the RIP-Teddy training material. The panel does not establish how repeated upgrades of one skill count. |
-| Clear Areas | 0/15, Shortcut | Clear expedition areas 15 times. | 30 fuel | Target and reward confirmed. Repeat clears and dispatch eligibility are unverified. |
+| Clear Areas | 0/15, Shortcut | Clear expedition areas 15 times. | 30 fuel | Target and reward confirmed. The player confirmed that dispatches count. The exact credit timing is unverified. |
+| Fishing | 0/1, Shortcut | One qualifying Ice Fishing action. | 1,000 rupees | The panel does not establish whether an attempt, a catch or a Great Success is required. |
 
 The current server offers one daily activity, First expedition
 (`fixture_expedition`, win a stage for 50 rupees), plus a summary
@@ -570,6 +571,7 @@ field. The current reference generator uses N001 for both provisional rows.
 | Recruit Hunters | N004_TH matches the hooded animal. Use N004. | “Just bring 1 of 'em in!” |
 | Train Skills | N002_TH matches the portrait. Use N002. | “Don’t forget about training your skills!” |
 | Clear Areas | N001_TH matches Lana. Use N001. | “Clear Expedition Areas 15times!” |
+| Fishing | N001_TH matches Lana. Use N001. | “Aim for a great success at Ice Fishing!” |
 
 Portrait matches are visual comparisons with the local client resources.
 The original placeholder syntax and other languages remain unverified.
