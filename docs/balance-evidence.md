@@ -371,9 +371,21 @@ These are sample averages, not drop probabilities or guaranteed rewards.
 | Green branch | 1 | 0.056 | UI_ITEM sprite 254 (EV33). Name and permanent availability unknown. |
 | Unusual Metal Piece | 1 | 0.056 | UI_ITEM sprite 200 |
 
+**Area 465, Deep in the Silent Forest.** The Available Items panel
+shows the same four icons as the 18-battle sample's Rusty, Sharp and
+Unusual Metal Pieces and blue fragments, in that order. The sample
+contains 9, 16, 1 and 13 respectively. The player reports that the
+available materials vary by area. This is a strong match for the pool,
+but the reward crops alone do not identify the dispatched area.
+The panel omits the magnifiers, helium and branch. Whether those use
+a shared bonus pool remains unknown. Keep the earlier Flamestone
+observations separate when estimating area-specific yields.
+
 The 50-battle batch averaged 155.14 rupees. Across both batches the
-weighted mean is 10,569 / 68 = 155.43 rupees per battle. Stage and bonus
-conditions are unknown. Neither batch establishes daily goal credit.
+weighted mean is 10,569 / 68 = 155.43 rupees per battle. The preview
+shows no rupee amounts. The mean describes only these samples. Whether
+rupees scale by area and whether dispatches earn daily goal credit
+remain open questions.
 
 **Player-reported maximum.** The player recalls 50 as the cap. The image
 confirms a completed batch of that size. Applying this to every veteran
