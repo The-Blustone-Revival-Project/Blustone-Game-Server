@@ -69,6 +69,14 @@ func TestJourneySurvivesResetOnly(t *testing.T) {
 	if j.Run.Counts["days"] != 2 || j.Lifetime.Counts["longest"] != 2 || j.Run.Counts["highest_stage"] != 10 || j.Run.Counts["dispatches"] != 3 || j.Names["009"] != "Akasha" || j.Run.Counts["rupees_received"] != 9 || len(j.Run.Hunters) != 2 {
 		t.Fatal(j)
 	}
+	play("/shop/GachaEvent", func(p *Player, at int64) Reply {
+		new(recruitmentBatch).issue(p, "009", 2, at)
+		return reject("cancelled")
+	})
+	play("/shop/GachaEvent", func(p *Player, at int64) Reply {
+		new(recruitmentBatch).issue(p, "009", 2, at)
+		return ok(nil)
+	})
 	now = time.Date(2027, 1, 17, 23, 59, 0, 0, time.UTC)
 	play("/arena/BattleStart", func(p *Player, _ int64) Reply {
 		p.BP = 21
@@ -88,6 +96,9 @@ func TestJourneySurvivesResetOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	publish()
+	if j.Lifetime.HunterPulls["009"] != 1 || len(j.Run.HunterPulls) != 0 {
+		t.Fatal("reset or rejected draw corrupted private history", j)
+	}
 	if j.Lifetime.Counts["invites_held"] != 0 || j.Lifetime.Counts["invites_best_week"] != 4 || j.Resets != 1 || j.Run.Counts["days"] != 0 || j.Lifetime.Counts["days"] != 2 {
 		t.Fatal(j)
 	}
@@ -136,7 +147,7 @@ func TestPullMixAndBalances(t *testing.T) {
 	apply("/shop/GachaPremium", url.Values{"item_inst_id": {"3"}}, func(p *Player, now int64) Reply {
 		p.Items = p.Items[1:]
 		for i := 0; i < 11; i++ {
-			p.issue("009", 4, 0, now)
+			new(recruitmentBatch).issue(p, "009", 4, now)
 		}
 		return ok(nil)
 	})
@@ -149,7 +160,7 @@ func TestPullMixAndBalances(t *testing.T) {
 		})
 	}
 	for _, path := range []string{"/shop/GachaEvent", "/gacha_period/DrawGacha"} {
-		apply(path, nil, func(p *Player, now int64) Reply { p.issue("009", 2, 0, now); return ok(nil) })
+		apply(path, nil, func(p *Player, now int64) Reply { new(recruitmentBatch).issue(p, "004", 2, now); return ok(nil) })
 	}
 	var raw []byte
 	var j journey
@@ -159,8 +170,16 @@ func TestPullMixAndBalances(t *testing.T) {
 	if e = json.Unmarshal(raw, &j); e != nil {
 		t.Fatal(e)
 	}
+	for _, totals := range []totals{j.Lifetime, j.Run} {
+		if totals.HunterPulls["009"] != 11 || totals.HunterPulls["004"] != 2 {
+			t.Fatal(totals.HunterPulls)
+		}
+	}
 	c := j.Lifetime.Counts
 	for _, counts := range []map[string]int64{c, j.Run.Counts} {
+		if counts["recruit_rank_4"] != 11 || counts["recruit_rank_2"] != 2 {
+			t.Fatal(counts)
+		}
 		if counts["gem_rank_3"] != 3 || counts["gem_type_12_1"] != 1 || counts["gem_type_12_2"] != 1 || counts["gem_type_12_3"] != 1 || counts["gem_mileage"] != 0 {
 			t.Fatal(counts)
 		}

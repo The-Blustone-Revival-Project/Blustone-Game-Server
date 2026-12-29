@@ -40,6 +40,7 @@ type Tutorial struct {
 type Player struct {
 	invites            inviteRules
 	clubResult         *clubRecord             // Only populated on a newly settled ranked attack.
+	pulledRefs         []string                // Successful recruitment grants in this transaction only.
 	statEvents         map[string]int64        // Transient settlement counters for this transaction.
 	SupplyBornMS       int64                   `json:"supply_born_ms,omitempty"`
 	Inbox              map[int64]supplyReceipt `json:"supply_receipts,omitempty"`

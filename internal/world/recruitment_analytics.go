@@ -20,6 +20,7 @@ type recruitmentGrant struct {
 // Snapshot the book before each grant, including earlier slots in this bundle.
 func (b *recruitmentBatch) issue(p *Player, ref string, stars int, now int64) int {
 	b.grants = append(b.grants, recruitmentGrant{ref, stars, p.Book[ref] > 0})
+	p.pulledRefs = append(p.pulledRefs, ref)
 	return p.issue(ref, stars, 0, now)
 }
 

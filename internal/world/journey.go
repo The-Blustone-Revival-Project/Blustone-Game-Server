@@ -21,10 +21,11 @@ type journey struct {
 	Resets   int64             `json:"resets"`
 }
 type totals struct {
-	Best    *clubRecord       `json:"club_best,omitempty"`
-	Counts  map[string]int64  `json:"counts"`
-	Hunters map[string]string `json:"hunters"`
-	LastDay string            `json:"last_day"`
+	Best        *clubRecord       `json:"club_best,omitempty"`
+	Counts      map[string]int64  `json:"counts"`
+	Hunters     map[string]string `json:"hunters"`
+	HunterPulls map[string]int64  `json:"hunter_pulls,omitempty"`
+	LastDay     string            `json:"last_day"`
 }
 type actionKey struct{}
 type action struct {
@@ -110,6 +111,13 @@ func (b *observation) record(ctx context.Context, tx *sql.Tx, p *Player, now int
 			if best := p.clubResult; best != nil && (t.Best == nil || best.Rank < t.Best.Rank) {
 				t.Best = best
 			}
+			// Count each granted slot, even if the player already owns the hunter.
+			if len(p.pulledRefs) > 0 && t.HunterPulls == nil {
+				t.HunterPulls = map[string]int64{}
+			}
+			for _, ref := range p.pulledRefs {
+				t.HunterPulls[ref]++
+			}
 			c := t.counters()
 			c["invites_held"] = int64(p.BP)
 			if week := clubSeason(now); c["invites_week"] != week {
@@ -158,6 +166,9 @@ func (b *observation) record(ctx context.Context, tx *sql.Tx, p *Player, now int
 			if b.source != "" && len(p.Cards) > b.cards {
 				for i, card := range p.Cards[b.cards:] {
 					c["pull_"+b.source]++
+					if card.Rank >= 1 && card.Rank <= 5 {
+						c["recruit_rank_"+strconv.Itoa(card.Rank)]++
+					}
 					// Fixed selections and the guaranteed bonus slot would skew the ratio.
 					if i < 10 && (b.source == "manda" || b.source == "GC2" || b.source == "GC10") {
 						c["random"]++
