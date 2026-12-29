@@ -473,12 +473,20 @@ this observation. No loss or defense payout is established by this image.
 The player confirms the paired Silver Tier captures span one +15 Victory
 Point win. The cyan fill measures approximately 143 px before and 190 px
 after, relative to each bar's own start. The 47 px increase is consistent
-with 3/6 to 4/6 on a roughly 285 px gauge. Six wins per reward is a strong
-inference for Silver, not a measurement for other tiers.
+with 3/6 to 4/6 on a roughly 285 px gauge. The following screen
+explicitly shows 2 wins remaining with the same two-thirds fill. Together
+these confirm a six-win target for this Silver reward. Other tiers and
+the effect of defeats remain unverified.
 
 The client tracks league_win separately from rating_point. SetLeagueInfo
 divides the prior and current progress by the league target. The server
 currently supplies max_win 6 and advances league_win once per victory.
 Six identical +15 wins would earn 90 points. This does not establish a
-90-point threshold. A different scoring win or a defeat would help
-distinguish the two counters.
+90-point threshold or establish when tier promotion occurs.
+
+### Season rank reward preview
+
+The same Silver screen shows 1,748 Winning Points and current rank 186.
+The displayed Season Rank Reward is 1,400 Fight Chips and 325 Manda.
+This is a preview at the current rank. The screenshot does not show a
+settled payout, the contents of the next win chest, or rank bracket limits.
