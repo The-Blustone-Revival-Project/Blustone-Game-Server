@@ -230,7 +230,7 @@ func (p *Player) valid(id uint32) bool {
 	if !p.validSkins(ids) || !p.validJewels(ids) {
 		return false
 	}
-	if len(p.Stars) > stageCount {
+	if p.Journal.CruiseGoal < 0 || p.Journal.CruiseGoal > areaCount+1 || len(p.Stars) > stageCount {
 		return false
 	}
 	for i := 1; i <= len(p.Stars); i++ {
@@ -344,6 +344,7 @@ func (s *Store) apply(ctx context.Context, id uint32, run func(*Player, int64) R
 	case json.Unmarshal(before, &p) != nil || !p.valid(id):
 		return Reply{}, fmt.Errorf("unsupported or inconsistent player")
 	}
+	p.initCruiseGoal()
 	p.initSkills(s.skillRules)
 	p.invites = s.invites.withDefaults()
 	// Include players who finished before the temporary loop was added.

@@ -538,10 +538,29 @@ The Silver rank 186 preview exceeds the Mandarin rank 1,212 payout in
 both currencies, consistent with this interpretation. These observations
 do not compare equal ranks across tiers or establish the scoring formula.
 
+## Cruise Major Goal
+
+**Confirmed observation.** The list shows “Clear Stage 470”, progress
+465/470, Move, 7,000 rupees and “You need to do more expeditions!”
+The portrait matches Lana (N001_TH). Stage 470 ends area 47 in our
+map. The screenshot alone does not establish recurrence or category.
+
+**Project decision pending further evidence.** Use a permanent sequence
+of 50 Major Goals, one per ten-stage area. Each claim advances to the
+next target. This series is independent of daily rewards. Use the observed
+7,000 rupees provisionally for every milestone. The Move shortcut uses
+MISSION_CLEAR. Verify navigation on the stock client.
+
+The series replaces the provisional stage 8 goal. Existing saves start at
+the next unfinished area, without retroactive payouts. Players who already
+finished stage 500 have no new goal. For active goals the Test rewind
+preserves outstanding claims. Collecting the stage 500 reward permanently
+retires the series for that save.
+
 ## Daily goals
 
-The player identified ten daily goals so far.
-The original quest IDs and whether all ten appear together remain unverified.
+Nine daily goals are documented so far.
+The original quest IDs and whether all nine appear together remain unverified.
 
 **Shared reset time (player recollection, unconfirmed).** Daily goals,
 sign-in rewards and a Rupee shop refresh may have coincided with the first
@@ -566,7 +585,6 @@ a shared server schedule from a player-local one.
 | Explore the Abyss | Complete, Receive | Explore the Abyss. Count and whether a victory is required are unknown. | 1,000 rupees | Quantity visible. Currency inferred from the coin icon. Metron Crystals appear in the description as a reason to visit. |
 | Hunter Search | Complete, Receive | Win one Missing Hunter search battle (working rule). | 1,000 rupees | Quantity visible. Currency inferred from the coin icon. Victory requirement chosen by the player, original trigger unverified. |
 | Receive Supplies | Complete, Receive | Collect scheduled Activity Supply fuel. | 30 fuel | The player identified the supply type. The completed screen shows the payout but omits the required claim count. |
-| Clear Stage 470 | 465/470, Move | The player recalls clearing the next Cruise stage or replaying stage 500 at the cap. | 7,000 rupees | Confirmed for the displayed target. The five-stage gap leaves the target selection rule open. Reward scaling and dispatch eligibility are unknown. |
 
 **Missing Hunter defeat.** The player recalls a helium refund on defeat.
 The server now returns the original capsule cost once on a reported loss,
@@ -617,7 +635,6 @@ field. The current reference generator uses N001 for both provisional rows.
 | Explore the Abyss | Portrait matches Gullveig (N006_TH) in the Mirage entry. | Completed list entry reads “Come and visit the Abyss if you need Metron Crystals!” Popup dialogue unverified. |
 | Hunter Search | Portrait matches Gullveig (N006_TH) in the Mirage entry. | Completed list entry reads “Hunter Search is a Must to Find a New Teammate.” Popup dialogue unverified. |
 | Receive Supplies | Portrait matches Schumann (N007_TH). | Completed list entry reads “Don't forget to load up your supplies!” Popup dialogue unverified. |
-| Clear Stage 470 | Portrait matches Lana (N001_TH). | List entry reads “You need to do more expeditions!” Popup dialogue unverified. |
 
 Portrait matches are visual comparisons with the local client resources.
 The original placeholder syntax and other languages remain unverified.

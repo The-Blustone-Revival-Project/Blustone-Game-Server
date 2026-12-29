@@ -14,7 +14,7 @@ func TestGoals(t *testing.T) {
 		call(t, s, "/dailyquest/RequestReward", 67, code, "daily_quest_id", "fixture_expedition", "target_val", "1")
 	}
 	linear := func(code int) {
-		call(t, s, "/linearquest/Reward", 67, code, "serial", "1", "id", "village_route", "target_val", "8")
+		call(t, s, "/linearquest/Reward", 67, code, "serial", "1", "id", "cruise_area", "target_val", "10")
 	}
 	goal := func(id string, code int) {
 		row := call(t, s, "/achievement/Reward", 67, code, "achievement_id", id, "target_step", "1").(Object)
@@ -46,12 +46,12 @@ func TestGoals(t *testing.T) {
 	if balance()-prev != 250 {
 		t.Fatal("daily and goal currency")
 	}
-	for i := 6; i <= 8; i++ {
+	for i := 6; i <= 10; i++ {
 		winStage(t, s, 67, i)
 	}
 	prev = balance()
 	linear(1)
-	if balance()-prev != 150 {
+	if balance()-prev != 7000 {
 		t.Fatal("linear currency")
 	}
 	s.Store.Close()
@@ -106,12 +106,12 @@ func TestDailySummary(t *testing.T) {
 	if result["cur"].(float64)-result["prev"].(float64) != 100 {
 		t.Fatal("summary reward")
 	}
-	for i := 2; i <= 8; i++ {
+	for i := 2; i <= 10; i++ {
 		winStage(t, s, 79, i)
 	}
-	terminal := call(t, s, "/linearquest/Reward", 79, 1, "serial", "1", "id", "village_route", "target_val", "8").(Object)["linear_quest"].([]any)
-	if len(terminal) != 1 || terminal[0].(Object)["id"] != "" {
-		t.Fatal("missing linear removal")
+	terminal := call(t, s, "/linearquest/Reward", 79, 1, "serial", "1", "id", "cruise_area", "target_val", "10").(Object)["linear_quest"].([]any)
+	if len(terminal) != 1 || terminal[0].(Object)["target_val"] != 20.0 {
+		t.Fatal("missing next major goal")
 	}
 	duplicate := claim("TODAY_QUEST", 1)
 	checkCollected(duplicate["daily_quest"].([]any))
@@ -123,5 +123,68 @@ func TestDailySummary(t *testing.T) {
 	claim("TODAY_QUEST", 2001)
 	if call(t, s, "/dailyquest/GetInstList", 79, 1).([]any)[1].(Object)["is_rewarded"] != float64(0) {
 		t.Fatal("rollover")
+	}
+}
+
+func TestCruiseMajorGoal(t *testing.T) {
+	db := filepath.Join(t.TempDir(), "major.db")
+	s := server(t, db)
+	const uid = 93
+	advance := func(stage int, legacy bool) {
+		t.Helper()
+		_, err := s.Store.apply(t.Context(), uid, func(p *Player, _ int64) Reply {
+			for i := len(p.Stars) + 1; i <= stage; i++ {
+				p.Stars[stageID(i)] = 3
+			}
+			if legacy {
+				p.Journal.CruiseGoal = 0
+			}
+			return ok(nil)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	current := func() Object {
+		return call(t, s, "/lobby/Enter", uid, 1).(Object)["linear_quest"].([]any)[0].(Object)
+	}
+	claim := func(serial, target string, code int) Object {
+		return call(t, s, "/linearquest/Reward", uid, code, "serial", serial, "id", "cruise_area", "target_val", target).(Object)
+	}
+	advance(465, true)
+	goal := current()
+	if goal["title"] != "Clear Stage 470" || goal["cur_val"] != 465.0 || goal["target_val"] != 470.0 || goal["serial"] != 47.0 {
+		t.Fatal(goal)
+	}
+	claim("47", "470", 2001)
+	advance(470, false)
+	claim("47", "460", 2001)
+	claim("46", "460", 2001)
+	claim("47", "470", 1)
+	s.Store.Close()
+	s = server(t, db)
+	s.Store.now = func() time.Time { return time.Unix(1800000000+daySeconds, 0) }
+	if current()["target_val"] != 480.0 {
+		t.Fatal("lost milestone at daily rollover")
+	}
+	advance(500, false)
+	claim("50", "500", 2001)
+	claim("48", "480", 1)
+	claim("49", "490", 1)
+	if current()["cur_val"] != 500.0 {
+		t.Fatal("lost final claim during rewind")
+	}
+	terminal := claim("50", "500", 1)["linear_quest"].([]any)
+	if len(terminal) != 1 || terminal[0].(Object)["id"] != "" {
+		t.Fatal(terminal)
+	}
+	claim("50", "500", 2001)
+	advance(500, false)
+	if current()["id"] != "" {
+		t.Fatal("rewind reopened major goal")
+	}
+	advance(400, true)
+	if current()["id"] != "" {
+		t.Fatal("legacy cleared save reopened major goal")
 	}
 }

@@ -5,17 +5,19 @@ import (
 	"encoding/json"
 	"maps"
 	"net/url"
+	"strconv"
 )
 
 type Journal struct {
-	WheelDrawn                            bool
-	Ad                                    adVisit
-	RecruitDraws                          [3]bool
-	SummaryClaimed                        bool
-	Wins                                  int
-	Day                                   int64
-	WonToday, DailyClaimed, LinearClaimed bool
-	Claimed                               map[string]bool
+	WheelDrawn             bool
+	Ad                     adVisit
+	RecruitDraws           [3]bool
+	SummaryClaimed         bool
+	Wins                   int
+	Day                    int64
+	WonToday, DailyClaimed bool
+	CruiseGoal             int
+	Claimed                map[string]bool
 }
 
 type goal struct {
@@ -68,17 +70,45 @@ func (p *Player) quests() Object {
 	daily := []Object{{"daily_quest_id": "fixture_expedition", "is_rewarded": claimed, "cur_val": current},
 		{"daily_quest_id": "TODAY_QUEST", "is_rewarded": summary, "cur_val": progress}}
 	linear := []Object{}
-	if p.Journal.LinearClaimed {
-		// ParseLobbyEnter processes removals inside its loop over incoming
-		// linear rows. An empty array leaves the previous mission visible.
-		reward, _ := json.Marshal(Object{"gold": 0, "vip_exp": 0, "ap": 0, "bp": 0, "exp": 0, "honor": 0, "free_iap": 0, "iap": 0, "item_list": []any{}, "card_list": []any{}})
-		linear = append(linear, Object{"id": "", "serial": 0, "title": "", "desc": "", "npc_id": "", "go_to": "", "target_val": 0, "option_val": 0, "cur_val": 0, "reward": string(reward)})
-	} else if p.Stars[stageID(1)] > 0 {
-		reward, _ := json.Marshal(Object{"gold": 150, "vip_exp": 0, "ap": 0, "bp": 0, "exp": 0, "honor": 0, "free_iap": 0, "iap": 0, "item_list": []any{}, "card_list": []any{}})
-		linear = append(linear, Object{"id": "village_route", "serial": 1, "title": "Beyond the Village", "desc": "Complete eight areas.", "npc_id": "N001", "go_to": "", "target_val": 8, "option_val": 0, "cur_val": min(len(p.Stars), 8), "reward": string(reward)})
+	if len(p.Stars) > 0 || p.PreviousCruise != nil {
+		linear = append(linear, p.cruiseGoal())
 	}
 	return Object{"dailyquest_min_stage": "n_01_01", "daily_quest": daily, "linear_quest": linear}
 }
+
+const cruiseGoalGold = 7000
+
+// Use the area number as the persistent goal serial. Zero identifies saves
+// from before this series, and areaCount+1 means permanently retired.
+func (p *Player) initCruiseGoal() {
+	if p.Journal.CruiseGoal == 0 {
+		p.Journal.CruiseGoal = p.cruiseProgress()/10 + 1
+	}
+}
+
+func (p *Player) cruiseProgress() int {
+	// Test rewinds to stage 400. Unclaimed milestones survive that rewind.
+	if p.PreviousCruise != nil {
+		return stageCount
+	}
+	return len(p.Stars)
+}
+
+func (p *Player) cruiseGoal() Object {
+	serial := p.Journal.CruiseGoal
+	id, title, desc, npc, shortcut, gold := "", "", "", "", "", 0
+	if serial >= 1 && serial <= areaCount {
+		id, title, desc = "cruise_area", "Clear Stage "+strconv.Itoa(serial*10), "You need to do more expeditions!"
+		npc, shortcut, gold = "N001", "MISSION_CLEAR", cruiseGoalGold
+	} else {
+		// The client removes its cached linear goal only on an empty-ID row.
+		serial = 0
+	}
+	target := serial * 10
+	reward, _ := json.Marshal(Object{"gold": gold, "vip_exp": 0, "ap": 0, "bp": 0, "exp": 0, "honor": 0, "free_iap": 0, "iap": 0, "item_list": []any{}, "card_list": []any{}})
+	return Object{"id": id, "serial": serial, "title": title, "desc": desc, "npc_id": npc, "go_to": shortcut, "target_val": target, "option_val": 0, "cur_val": min(p.cruiseProgress(), target), "reward": string(reward)}
+}
+
 func (p *Player) claimGoal(path string, f url.Values) Reply {
 	gold := 0
 	switch path {
@@ -103,11 +133,12 @@ func (p *Player) claimGoal(path string, f url.Values) Reply {
 		p.Journal.DailyClaimed = true
 		gold = 50
 	case "/linearquest/Reward":
-		if f.Get("id") != "village_route" || f.Get("serial") != "1" || f.Get("target_val") != "8" || len(p.Stars) < 8 || p.Journal.LinearClaimed {
+		serial := p.Journal.CruiseGoal
+		if serial < 1 || serial > areaCount || f.Get("id") != "cruise_area" || f.Get("serial") != strconv.Itoa(serial) || f.Get("target_val") != strconv.Itoa(serial*10) || p.cruiseProgress() < serial*10 {
 			return reject("quest unavailable")
 		}
-		p.Journal.LinearClaimed = true
-		gold = 150
+		p.Journal.CruiseGoal++
+		gold = cruiseGoalGold
 	case "/achievement/Reward":
 		for _, g := range p.objectives() {
 			if g.id != f.Get("achievement_id") || f.Get("target_step") != "1" || p.Journal.Claimed[g.id] || g.current < g.target {
