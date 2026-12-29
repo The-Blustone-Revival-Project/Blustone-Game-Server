@@ -264,7 +264,7 @@ Edit [Veteran days](../../config/balance/veteran-days.json) to tune XP threshold
 Each scheduled day now represents 40 XP. Existing PV balances are unchanged,
 so some ranks and linked benefits can decrease when thresholds double.
 The sign-in award remains 20 XP. The other 20 XP in the budget assumes a
-separate seven-goal completion award. The provisional daily summary still
+separate daily goal completion award. The provisional daily summary still
 pays rupees only. Verify both reward paths before advertising 40 XP per day.
 The [reference generator](../../tools/activity-benefits.mjs) defines fuel per tier.
 Regenerate the private tables with `py tools/reference.py` before upgrading

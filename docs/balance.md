@@ -71,7 +71,7 @@ again after clearing an area. The client filters the list by cruise progress.
 
 [Veteran days](../config/balance/veteran-days.json) lists 15 cumulative
 thresholds in groups of three. Each full day represents 40 XP, budgeting
-20 for signing in and 20 for finishing all seven daily goals. Legendary 3
+20 for signing in and 20 for earning the daily goal bonus. Legendary 3
 requires 73,000 XP, equivalent to 1,825 full days or 3,650 sign-ins alone.
 PV owns the balance. No consecutive streak is required. Higher balances
 remain valid above the last rank.

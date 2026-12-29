@@ -146,8 +146,8 @@ which value was chosen. Keep private screenshots and client files outside Git.
   The response parser reads the absolute current balance. The preview can still
   show 20 when a second world returns no increase.
 - **Chosen for this project.** The 15 thresholds in veteran-days.json follow a
-  five-year schedule at 40 XP per full day. The observed 20 XP for completing
-  all seven daily goals complements the 20 XP sign-in award. The resulting
+  five-year schedule at 40 XP per full day. The observed 20 XP for earning
+  the daily goal bonus complements the 20 XP sign-in award. The resulting
   73,000 XP target is a project choice. The original XP thresholds remain unknown. A player who
   reported 1,400 sign-ins and some purchases never advanced beyond Guru 3,
   which argues against the former flat 1,000 XP steps.
@@ -540,8 +540,8 @@ do not compare equal ranks across tiers or establish the scoring formula.
 
 ## Daily goals
 
-The player confirmed seven daily goals. Six are documented below and one
-remains unidentified. The original quest IDs remain unverified.
+Seven distinct daily goals are documented so far. The total number
+available is unknown. The original quest IDs remain unverified.
 
 **Shared reset time (player recollection, unconfirmed).** Daily goals,
 sign-in rewards and a Rupee shop refresh may have coincided with the first
@@ -563,9 +563,13 @@ a shared server schedule from a player-local one.
 | Clear Areas | 0/15, Shortcut | Clear expedition areas 15 times. | 30 fuel | Target and reward confirmed. The player confirmed that dispatches count. The exact credit timing is unverified. |
 | Fishing | 0/1, Shortcut | One qualifying Ice Fishing action. | 1,000 rupees | The panel does not establish whether an attempt, a catch or a Great Success is required. |
 | Clear Mirage Ruins | Complete | Clear one floor at any depth. | 10 Advanced Toolboxes | The screenshot shows ×10 and the player confirmed Advanced Toolboxes (UI_ITM_96). The one-floor target is provisional. The original credit trigger remains unverified. |
+| Explore the Abyss | Complete, Receive | Explore the Abyss. Count and whether a victory is required are unknown. | 1,000 rupees | Quantity visible. Currency inferred from the coin icon. Metron Crystals appear in the description as a reason to visit. |
 
-**Bonus Goal Reward.** Finish all seven daily goals to earn a separate
-completion bonus. The screenshot confirms the quantities and the player
+**Bonus Goal Reward.** The player recalls that completing any seven
+daily goals may qualify even when more are offered. The panel says
+“Finish all goals” without a number. Treat seven as a provisional
+threshold independent of the number of available goals.
+The screenshot confirms the quantities and the player
 identified the items as 5 Manda, 20 Veteran points and 1 high-quality
 fishing bait. The local catalog calls the bait LU003. The bonus does
 not count toward the seven. The panel also states that major goals do
@@ -595,6 +599,7 @@ field. The current reference generator uses N001 for both provisional rows.
 | Clear Areas | N001_TH matches Lana. Use N001. | “Clear Expedition Areas 15times!” |
 | Fishing | N001_TH matches Lana. Use N001. | “Aim for a great success at Ice Fishing!” |
 | Clear Mirage Ruins | The player confirmed Gullveig. Use N006 (N006_TH). | Completed list entry reads “Make sure to constantly collect Equipment Upgrade Items and Mirage Fragments.” Popup dialogue unverified. |
+| Explore the Abyss | Portrait matches Gullveig (N006_TH) in the Mirage entry. | Completed list entry reads “Come and visit the Abyss if you need Metron Crystals!” Popup dialogue unverified. |
 
 Portrait matches are visual comparisons with the local client resources.
 The original placeholder syntax and other languages remain unverified.
