@@ -4,6 +4,7 @@ package world
 import (
 	"context"
 	"path/filepath"
+	"strconv"
 	"testing"
 )
 
@@ -102,5 +103,80 @@ func TestFriendProgress(t *testing.T) {
 	}
 	if len(floor()) != 0 || len(list()) != 1 {
 		t.Fatal("stale contact")
+	}
+}
+
+func TestIntegratedSearchPartner(t *testing.T) {
+	s := server(t, ":memory:")
+	const id = 42
+	opening(t, s, id)
+	for i := 1; i <= 25; i++ {
+		winStage(t, s, id, i)
+	}
+	for _, peer := range []uint32{43, 44} {
+		if _, err := s.Store.apply(t.Context(), peer, func(p *Player, now int64) Reply {
+			p.Leader = p.issue("017", 3, 0, now)
+			return ok(nil)
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var vip uint32
+	acceptSecond := false
+	s.Validate = func(ctx context.Context, pvid uint32, otp string) (Identity, error) {
+		who := Identity{Valid: true, PVID: pvid, VIP: &vip}
+		if ctx.Value(privateContacts{}) == true {
+			who.Friends = []uint32{43, 45, 3}
+			who.PeerVIP = map[uint32]uint32{43: 0, 45: 0, 3: 0}
+			if acceptSecond {
+				who.Friends = append(who.Friends, 44)
+				who.PeerVIP[44] = 0
+			}
+		} else {
+			who.PeerVIP = map[uint32]uint32{43: 0, 44: 0}
+		}
+		return who, nil
+	}
+	profile := call(t, s, "/world/GetUserDetail", id, 1, "list", "[43]").([]any)[0].(Object)
+	leader := strconv.Itoa(int(profile["inst_id_leader"].(float64)))
+	begin := func(friend, card, virtual string, code int) any {
+		return call(t, s, "/explore/Begin", id, code, "owner", "0", "type", "1", "ref_id", "017", "inst_id", "0", "friend_pvid", friend, "friend_leader_id", card, "vfid", virtual, "wave_info", "1")
+	}
+	begin("44", leader, "", 2001)      // Public profile only.
+	begin("45", leader, "", 2001)      // Reset or absent save.
+	begin("3", "9000000002", "", 2001) // No lab fallback in integrated mode.
+	// A leader cached by Select Partner may have changed since GetUserDetail.
+	if _, err := s.Store.apply(t.Context(), 43, func(p *Player, now int64) Reply {
+		p.Leader = p.issue("004", 3, 0, now)
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	begin("43", leader, "", 2001)
+	updated := call(t, s, "/world/GetUserDetail", id, 1, "list", "[43]").([]any)[0].(Object)
+	leader = strconv.Itoa(int(updated["inst_id_leader"].(float64)))
+	begin("43", "0", "", 2001)
+	begin("43", leader, lantern, 2001)
+	if got := begin("43", leader, "", 1).(Object)["consume_result"].([]any); len(got) != 1 {
+		t.Fatal(got)
+	}
+	if got := begin("43", leader, "", 1).(Object)["consume_result"].([]any); len(got) != 0 {
+		t.Fatal("charged twice", got)
+	}
+	call(t, s, "/explore/End", id, 1, "log_id", "1", "cleared_wave", "2", "play_info", `{"clear":1,"item_use":[]}`)
+	used := call(t, s, "/abyss/GetHelperList", id, 1).(Object)["friend"].([]any)
+	if len(used) != 1 || used[0] != float64(43) {
+		t.Fatal("wrong partner usage", used)
+	}
+	start := func(friend string, code int) any {
+		return call(t, s, "/abyss/Start", id, code, "abyss_id", "Z901", "stage_id", "a_02_01", "friend_pvid", friend, "friend_leader_id", leader, "vfid", "")
+	}
+	start("43", 2001)
+	acceptSecond = true
+	profile = call(t, s, "/world/GetUserDetail", id, 1, "list", "[44]").([]any)[0].(Object)
+	leader = strconv.Itoa(int(profile["inst_id_leader"].(float64)))
+	row := start("44", 1).(Object)["friend_leader"].(Object)
+	if row["pvid"] != float64(44) || row["ref_id"] != "017" || row["inst_id"] != profile["inst_id_leader"] {
+		t.Fatal("wrong leader", row)
 	}
 }

@@ -224,23 +224,37 @@ func (s *Store) loadPeers(ctx context.Context, who *Identity, path, list string)
 	if path == "/world/GetUserDetail" && (len(list) > 32768 || json.Unmarshal([]byte(list), &requested) != nil || len(requested) > 50) {
 		return nil
 	}
-	for id, vip := range who.PeerVIP {
+	for id := range who.PeerVIP {
 		if path == "/world/GetUserDetail" && !slices.Contains(requested, id) {
 			continue
 		}
-		p, e := saved(ctx, s.db, id)
-		if e == sql.ErrNoRows {
-			continue
+		if err := s.loadPeer(ctx, who, id, path == "/world/GetUserDetail"); err != nil {
+			return err
 		}
-		if e != nil {
-			return e
-		}
-		if path == "/world/GetUserDetail" && !p.hasRepresentative() {
-			continue
-		}
-		p.Supply.PlatformVIP = &vip
-		who.Peers[id] = p
 	}
+	return nil
+}
+
+func (s *Store) loadPeer(ctx context.Context, who *Identity, id uint32, requireLeader bool) error {
+	vip, approved := who.PeerVIP[id]
+	if !approved {
+		return nil
+	}
+	p, err := saved(ctx, s.db, id)
+	if err == sql.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if requireLeader && !p.hasRepresentative() {
+		return nil
+	}
+	if who.Peers == nil {
+		who.Peers = make(map[uint32]*Player)
+	}
+	p.Supply.PlatformVIP = &vip
+	who.Peers[id] = p
 	return nil
 }
 

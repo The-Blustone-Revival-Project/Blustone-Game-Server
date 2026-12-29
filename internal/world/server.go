@@ -366,11 +366,18 @@ func (s *Server) handle(r *http.Request) Reply {
 		if f.Get("market") == probeMarket || r.URL.Path == "/world/UseVIPTicket" {
 			return reject("laboratory only")
 		}
-		if r.URL.Path == "/world/GetUserDetail" || r.URL.Path == "/world/GetFriendMissionRecord" {
-			if err := s.Store.loadPeers(ctx, &who, r.URL.Path, f.Get("list")); err != nil {
-				diagnostics.Annotate(r, "friend_lookup", "failure", "friend_lookup")
-				return Reply{6, nil}
+		switch r.URL.Path {
+		case "/world/GetUserDetail", "/world/GetFriendMissionRecord":
+			err = s.Store.loadPeers(ctx, &who, r.URL.Path, f.Get("list"))
+		case "/explore/Begin", "/abyss/Start":
+			// Read only the selected friend's save before apply takes SQLite's sole connection.
+			if peer, accepted := helperID(f.Get("friend_pvid"), who); accepted {
+				err = s.Store.loadPeer(ctx, &who, peer, true)
 			}
+		}
+		if err != nil {
+			diagnostics.Annotate(r, "friend_lookup", "failure", "friend_lookup")
+			return Reply{6, nil}
 		}
 	}
 	if who.PVID != uint32(id) {

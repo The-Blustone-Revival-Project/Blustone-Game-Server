@@ -80,8 +80,14 @@ func (p *Player) friendProgress(path string, who Identity, f url.Values) Reply {
 	return ok(Object{"list": rows})
 }
 
-// A helper is either the published virtual hunter or an accepted local
-// captain's own leader. A submitted card ID alone never grants access.
+// Only a current PV friendship permits borrowing a real leader. Public
+// profile visibility and a matching instance ID are insufficient.
+func helperID(raw string, who Identity) (uint32, bool) {
+	id, err := strconv.ParseUint(raw, 10, 32)
+	peer := uint32(id)
+	return peer, err == nil && peer != 0 && peer != who.PVID && slices.Contains(who.Friends, peer)
+}
+
 func (p *Player) helper(f url.Values, who Identity) (string, Object, bool) {
 	vfid := f.Get("vfid")
 	if vfid == "0" {
@@ -97,22 +103,25 @@ func (p *Player) helper(f url.Values, who Identity) (string, Object, bool) {
 		}
 		return lantern, Object{"inst_id": 900000001, "card_ref_id": "001", "ref_id": "001", "vfid": lantern}, true
 	}
-	id, valid := number(f, "friend_pvid")
-	if !valid || vfid != "" || !slices.Contains(who.Friends, uint32(id)) {
+	id, valid := helperID(f.Get("friend_pvid"), who)
+	if !valid || vfid != "" {
 		return "", nil, false
 	}
-	for _, g := range guilds {
-		if p.guildLeader(g) != uint32(id) {
-			continue
+	friend := who.Peers[id]
+	if who.VIP == nil {
+		// Only the isolated lab projects simulated captains.
+		for _, g := range guilds {
+			if p.guildLeader(g) == id {
+				friend = p.localHunter(id)
+				break
+			}
 		}
-		friend := p.localHunter(uint32(id))
-		if leader != strconv.Itoa(friend.Leader) {
-			return "", nil, false
-		}
-		card := friend.card(friend.Leader)
-		row := friend.cardView(card)
-		row["pvid"], row["card_ref_id"] = id, card.Ref
-		return strconv.Itoa(id), row, true
 	}
-	return "", nil, false
+	if friend == nil || !friend.hasRepresentative() || leader != strconv.Itoa(friend.Leader) {
+		return "", nil, false
+	}
+	card := friend.card(friend.Leader)
+	row := friend.cardView(card)
+	row["pvid"], row["card_ref_id"] = id, card.Ref
+	return strconv.FormatUint(uint64(id), 10), row, true
 }
