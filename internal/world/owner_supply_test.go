@@ -11,6 +11,51 @@ import (
 	"time"
 )
 
+func TestInboxRewardIcons(t *testing.T) {
+	calendar := Calendar{ParcelID: 1, Expires: 200, BoxID: 2, BoxExpires: 200}
+	other := calendar.specials(100)
+	if len(other) != 2 {
+		t.Fatal(other)
+	}
+	for _, row := range other {
+		if gems, ok := row["gem_list"].([]Object); !ok || gems == nil || len(gems) != 0 {
+			t.Fatal(row)
+		}
+	}
+	for _, tc := range []struct {
+		name        string
+		fuel, manda int
+	}{
+		{"fuel", 50, 0}, {"manda", 0, 20}, {"both", 50, 20},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := Player{Inbox: map[int64]supplyReceipt{1: {ID: 9}}, offers: []supplyOffer{{campaign: 1, expires: 200, fuel: tc.fuel, manda: tc.manda}}}
+			rows := p.inboxRows(100)
+			if len(rows) != 1 {
+				t.Fatal(rows)
+			}
+			raw, err := json.Marshal(rows[0])
+			if err != nil {
+				t.Fatal(err)
+			}
+			var parcel struct {
+				AP    int      `json:"ap"`
+				Free  int      `json:"free_iap"`
+				Gems  []Object `json:"gem_list"`
+				Items string   `json:"item_list"`
+				Cards string   `json:"card_list"`
+				Skins string   `json:"skin_list"`
+			}
+			if err = json.Unmarshal(raw, &parcel); err != nil {
+				t.Fatal(err)
+			}
+			if parcel.AP != tc.fuel || parcel.Free != tc.manda || parcel.Gems == nil || len(parcel.Gems) != 0 || parcel.Items != "[]" || parcel.Cards != "[]" || parcel.Skins != "[]" {
+				t.Fatal(string(raw))
+			}
+		})
+	}
+}
+
 func TestSupplyDistribution(t *testing.T) {
 	s := server(t, ":memory:")
 	ctx := context.Background()

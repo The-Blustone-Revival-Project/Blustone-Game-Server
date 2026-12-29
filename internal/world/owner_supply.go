@@ -140,13 +140,15 @@ func (p *Player) loadOffers(ctx context.Context, tx *sql.Tx, now int64, path str
 	return rows.Err()
 }
 
+// ParseSpecialSupply iterates gem_list as native JSON. A string "[]" can
+// become one phantom gem. Items, cards and skins are string-encoded lists.
 func (p *Player) inboxRows(now int64) []Object {
 	rows := p.Supply.specials(now)
 	for _, o := range p.offers {
 		r := p.Inbox[o.campaign]
 		rows = append(rows, Object{"id": r.ID, "expire_date": o.expires, "npc_id": "N001", "title": o.title,
 			"gold": 0, "ap": o.fuel, "free_iap": o.manda, "iap": 0, "bp": 0, "honor": 0, "user_exp": 0, "vip_exp": 0,
-			"is_skin_duplicate": 0, "str_id": "", "str_param": "", "item_list": "[]", "card_list": "[]", "gem_list": "[]", "skin_list": "[]"})
+			"is_skin_duplicate": 0, "str_id": "", "str_param": "", "item_list": "[]", "card_list": "[]", "gem_list": []Object{}, "skin_list": "[]"})
 	}
 	return rows
 }

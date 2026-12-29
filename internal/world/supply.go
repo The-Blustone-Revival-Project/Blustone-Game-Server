@@ -200,7 +200,7 @@ func (c Calendar) specials(now int64) []Object {
 		rows = append(rows, Object{"id": c.BoxID, "expire_date": c.BoxExpires, "npc_id": "N001", "title": "Summit supplies",
 			"gold": 0, "ap": 0, "bp": 0, "honor": 0, "free_iap": 0, "iap": 0, "user_exp": 0, "vip_exp": 0,
 			"is_skin_duplicate": 0, "str_id": "", "str_param": "", "item_list": `[{"id":"local_summit_box","qty":1}]`,
-			"card_list": "[]", "gem_list": "[]", "skin_list": "[]"})
+			"card_list": "[]", "gem_list": []Object{}, "skin_list": "[]"})
 	}
 	return rows
 }
@@ -208,7 +208,7 @@ func (c Calendar) welcomeParcel(now int64) []Object {
 	if c.ParcelID == 0 || c.Collected || now >= c.Expires {
 		return []Object{}
 	}
-	return []Object{{"id": c.ParcelID, "expire_date": c.Expires, "npc_id": "N001", "title": "Supply Depot welcome", "gold": 250, "ap": 0, "bp": 0, "honor": 0, "free_iap": 0, "iap": 0, "user_exp": 0, "vip_exp": 0, "is_skin_duplicate": 0, "str_id": "", "str_param": "", "item_list": "[]", "card_list": "[]", "gem_list": "[]", "skin_list": "[]"}}
+	return []Object{{"id": c.ParcelID, "expire_date": c.Expires, "npc_id": "N001", "title": "Supply Depot welcome", "gold": 250, "ap": 0, "bp": 0, "honor": 0, "free_iap": 0, "iap": 0, "user_exp": 0, "vip_exp": 0, "is_skin_duplicate": 0, "str_id": "", "str_param": "", "item_list": "[]", "card_list": "[]", "gem_list": []Object{}, "skin_list": "[]"}}
 }
 func (p *Player) manda(previous int) Object {
 	return Object{"prev": 0, "cur": 0, "paid": pair(0, 0), "free": pair(previous, p.Free), "iap_qty": 0, "free_iap_qty": p.Free}
