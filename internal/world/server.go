@@ -224,6 +224,9 @@ func (s *Server) Load(catalog, root string) error {
 	if err := s.training.load(s.refs, s.itemPrices); err != nil {
 		return err
 	}
+	if s.Store != nil {
+		s.Store.skillRules = s.training.hunters
+	}
 	if err := s.training.advanced.load(s); err != nil {
 		return err
 	}

@@ -22,7 +22,9 @@ func (p *Player) resetPrologue(f url.Values) Reply {
 func (p *Player) issue(ref string, rank, xp int, now int64) int {
 	id := p.NextID
 	p.NextID++
-	p.Cards = append(p.Cards, Card{ID: id, Ref: ref, Rank: rank, XP: xp, Registered: now})
+	c := Card{ID: id, Ref: ref, Rank: rank, XP: xp, Registered: now}
+	p.unlockSkills(&c, nil)
+	p.Cards = append(p.Cards, c)
 	p.Book[ref] = max(rank, p.Book[ref])
 	return id
 }

@@ -151,7 +151,7 @@ func TestRegularGym(t *testing.T) {
 	s = server(t, db)
 	cards := call(t, s, "/lobby/GetCardInven", id, 1).([]any)
 	c := cards[2].(Object)
-	if len(cards) != 3 || c["rank"] != float64(3) || c["exp"] != float64(0) || c["skill_1_level"] != float64(7) || c["skill_2_level"] != float64(1) {
+	if len(cards) != 3 || c["rank"] != float64(3) || c["exp"] != float64(0) || c["skill_1_level"] != float64(7) || c["skill_2_level"] != float64(2) || c["skill_3_level"] != float64(1) {
 		t.Fatal(c)
 	}
 	call(t, s, "/gym/SkillUp", 17, 2001, "target_inst_id", "3", "skill_idx", "1")
@@ -313,7 +313,7 @@ func TestGroupAdvancement(t *testing.T) {
 			}
 			for _, target := range targets {
 				v := target.(Object)
-				if v["rank"].(Object)["cur"] != float64(row.rank+1) {
+				if v[fmt.Sprintf("skill_%d_level", row.rank+1)].(Object)["cur"] != float64(1) || v["rank"].(Object)["cur"] != float64(row.rank+1) {
 					t.Fatal("rank")
 				}
 				delete(eligible, int(v["inst_id"].(float64)))
@@ -350,4 +350,61 @@ func TestGroupAdvancement(t *testing.T) {
 			buy(2001)
 		})
 	}
+}
+
+func TestSkillInitialization(t *testing.T) {
+	s := server(t, ":memory:")
+	const id = 71
+	var teddy int
+	_, err := s.Store.apply(t.Context(), id, func(p *Player, now int64) Reply {
+		teddy = p.issue("025", 2, 0, now)
+		c := p.card(teddy)
+		if c.Skills != [5]int{1, 1} || c.wire()["skill_2_level"] != 1 {
+			t.Fatal(c)
+		}
+		_, cp := s.strength.project(*c, "")
+		if cp != 560 {
+			t.Fatal(cp)
+		}
+		// Simulate a legacy save with one trained skill.
+		c.Skills = [5]int{7}
+		dino := p.card(p.issue("054", 3, 0, now))
+		if dino.Skills != [5]int{1, 1, 1} {
+			t.Fatal(dino)
+		}
+		dino.Rank = 4
+		p.Book[dino.Ref] = 4
+		changes := Object{}
+		p.unlockSkills(dino, changes)
+		if dino.Skills != [5]int{1, 1, 1, 1, 1} || len(changes) != 2 {
+			t.Fatal(dino, changes)
+		}
+		return ok(Object{})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	who := Identity{PeerVIP: map[uint32]uint32{id: 0}}
+	if err := s.Store.loadPeer(t.Context(), &who, id, false); err != nil {
+		t.Fatal(err)
+	}
+	want := [5]int{7, 1}
+	if got := who.Peers[id].card(teddy).Skills; got != want {
+		t.Fatal(got)
+	}
+	check := func(want [5]int) {
+		p, err := saved(t.Context(), s.Store.db, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := p.card(teddy).Skills; got != want {
+			t.Fatal(got)
+		}
+	}
+	check([5]int{7})
+	_, err = s.Store.apply(t.Context(), id, func(p *Player, _ int64) Reply { return ok(Object{}) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	check(want)
 }

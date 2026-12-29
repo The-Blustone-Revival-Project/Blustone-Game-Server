@@ -581,3 +581,13 @@ starting hunter above has only the first skill at level 1. The projection
 retains unverified local values of 14% critical chance, 180% critical
 damage, 14% block chance and 42% block damage reduction. Do not use
 the residual as a flat bonus.
+
+### Starting skill policy
+
+The level 1 Teddy Bomber observation supports starting both available
+skills at level 1. Applying that minimum to every unlocked skill at
+recruitment and advancement is an inference. Use each skill's target_rank
+from GetCard, including Dino's fourth and fifth skills at rank 4. Keep
+locked slots at zero until unlocked. The historical server comparisons
+above predate this correction. Teddy Bomber now starts at 560 with local
+stats, while the projection using the observed stats remains 1,251.

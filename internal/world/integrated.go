@@ -247,6 +247,7 @@ func (s *Store) loadPeer(ctx context.Context, who *Identity, id uint32, requireL
 	if err != nil {
 		return err
 	}
+	p.initSkills(s.skillRules)
 	if requireLeader && !p.hasRepresentative() {
 		return nil
 	}

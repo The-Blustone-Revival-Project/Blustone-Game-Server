@@ -47,6 +47,7 @@ func (p *Player) lesson(path string, f url.Values) Reply {
 	} else {
 		c.XP = 0
 		c.Rank++
+		p.unlockSkills(c, target)
 		p.Book[c.Ref] = c.Rank
 		target["rank"] = pair(1, c.Rank)
 		target["rank_up_cnt"] = pair(0, 0)

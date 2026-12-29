@@ -115,7 +115,7 @@ func TestAdvancementTicket(t *testing.T) {
 	use(uid, low, a, 0, 2001)
 	r := use(uid, low, a, 1, 1)
 	target := r["card"].(Object)["target_inst"].(Object)
-	if target["rank"].(Object)["cur"] != float64(4) || target["exp"].(Object)["prev"] != float64(800) ||
+	if target["skill_4_level"].(Object)["cur"] != float64(1) || target["rank"].(Object)["cur"] != float64(4) || target["exp"].(Object)["prev"] != float64(800) ||
 		target["rank_up_cnt"].(Object)["prev"] != float64(1) || r["consumed_item_list"].([]any)[0].(Object)["inst_id"] != float64(low) {
 		t.Fatal("receipt")
 	}

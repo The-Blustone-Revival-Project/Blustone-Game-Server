@@ -38,6 +38,7 @@ type Tutorial struct {
 	Done int `json:"is_cleared"`
 }
 type Player struct {
+	skillRules         map[string]skillRequirements
 	invites            inviteRules
 	clubResult         *clubRecord             // Only populated on a newly settled ranked attack.
 	pulledRefs         []string                // Successful recruitment grants in this transaction only.
@@ -257,6 +258,7 @@ func (p *Player) valid(id uint32) bool {
 }
 
 type Store struct {
+	skillRules      map[string]skillRequirements
 	invites         inviteRules
 	hunterNames     map[string]string
 	SuppliesEnabled bool
@@ -342,6 +344,7 @@ func (s *Store) apply(ctx context.Context, id uint32, run func(*Player, int64) R
 	case json.Unmarshal(before, &p) != nil || !p.valid(id):
 		return Reply{}, fmt.Errorf("unsupported or inconsistent player")
 	}
+	p.initSkills(s.skillRules)
 	p.invites = s.invites.withDefaults()
 	// Include players who finished before the temporary loop was added.
 	if p.Battle == nil {

@@ -154,12 +154,13 @@ func (s *Server) advanceWithTicket(p *Player, f url.Values) Reply {
 		p.Items = slices.Delete(p.Items, i, i+1)
 	}
 	target.Rank++
+	changed := Object{"inst_id": target.ID, "rank": pair(before.Rank, target.Rank), "rank_up_cnt": pair(before.Promotions, 0), "exp": pair(before.XP, 0)}
+	p.unlockSkills(target, changed)
 	target.Promotions, target.XP = 0, 0
 	p.Book[target.Ref] = max(p.Book[target.Ref], target.Rank)
 	return ok(Object{
 		"consumed_item_list": []Object{{"inst_id": id, "qty": 1}},
-		"card": Object{"target_inst": Object{"inst_id": target.ID, "rank": pair(before.Rank, target.Rank),
-			"rank_up_cnt": pair(before.Promotions, 0), "exp": pair(before.XP, 0)}},
-		"achievement": []Object{},
+		"card":               Object{"target_inst": changed},
+		"achievement":        []Object{},
 	})
 }

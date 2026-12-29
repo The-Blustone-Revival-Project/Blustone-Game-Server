@@ -103,6 +103,27 @@ func (g *trainingCatalog) load(refs map[string]json.RawMessage, items map[string
 	return nil
 }
 
+// Repair old saves on read. Store.apply persists the result only on success,
+// while peer lookups operate on an in-memory copy.
+func (p *Player) initSkills(rules map[string]skillRequirements) {
+	p.skillRules = rules
+	for i := range p.Cards {
+		p.unlockSkills(&p.Cards[i], nil)
+	}
+}
+
+// A rank may unlock multiple skills. Never overwrite paid training.
+func (p *Player) unlockSkills(c *Card, changed Object) {
+	for i, rank := range p.skillRules[c.Ref].unlock {
+		if rank > 0 && rank <= c.Rank && c.Skills[i] == 0 {
+			c.Skills[i] = 1
+			if changed != nil {
+				changed[fmt.Sprintf("skill_%d_level", i+1)] = pair(0, 1)
+			}
+		}
+	}
+}
+
 // Version 1 snapshots predating training implicitly have skill one at level one.
 func (c Card) skillLevels() [5]int {
 	levels := c.Skills
@@ -334,6 +355,7 @@ func (g trainingCatalog) train(p *Player, path string, f url.Values, stats hunte
 		target.Promotions += len(ids)
 		if target.Promotions == target.Rank {
 			target.Rank++
+			p.unlockSkills(target, changed)
 			target.XP, target.Promotions = 0, 0
 			p.Book[target.Ref] = max(p.Book[target.Ref], target.Rank)
 		}
@@ -393,8 +415,10 @@ func (g trainingCatalog) groupTraining(p *Player, f url.Values, stats hunterStat
 	changed := make([]Object, 0, count)
 	for _, id := range eligible[:count] {
 		h := p.card(id)
-		changed = append(changed, Object{"inst_id": id, "rank": pair(rank, next), "exp": pair(h.XP, 0), "rank_up_cnt": pair(0, 0)})
+		row := Object{"inst_id": id, "rank": pair(rank, next), "exp": pair(h.XP, 0), "rank_up_cnt": pair(0, 0)}
 		h.Rank, h.XP = next, 0
+		p.unlockSkills(h, row)
+		changed = append(changed, row)
 		p.Book[h.Ref] = max(next, p.Book[h.Ref])
 	}
 	removed := eligible[count:sources]
