@@ -561,3 +561,21 @@ pink Denali reads 1,305 and is excluded from the baseline. The portrait
 alone does not establish awakening status. Server comparisons use the
 local references at 77f5b6f, birth rank, default equipment and skills,
 no jewels and no collection bonuses. These are comparison points only.
+
+### Teddy Bomber (025), two stars, level 1/30
+
+The original detail panel independently matches the 1,297 inventory
+benchmark. These are displayed stats and may include modifiers.
+
+| Value | Original display | Local starting hunter at 77f5b6f |
+| --- | ---: | ---: |
+| HP | 349 | 256 |
+| ATK | 428 | 268 |
+| DEF | 289 | 182 |
+| Strength | 1,297 | 550 |
+
+A synthetic projection using the three observed stats produces 1,241,
+56 below the screenshot. This holds the local defaults fixed at 14%
+critical chance, 180% critical damage, 14% block chance, 42% block
+damage reduction and skill levels [1, 0, 0, 0, 0]. Those inputs are
+unverified for this instance. Do not use the residual as a flat bonus.
