@@ -574,8 +574,10 @@ benchmark. These are displayed stats and may include modifiers.
 | DEF | 289 | 182 |
 | Strength | 1,297 | 550 |
 
-A synthetic projection using the three observed stats produces 1,241,
-56 below the screenshot. This holds the local defaults fixed at 14%
-critical chance, 180% critical damage, 14% block chance, 42% block
-damage reduction and skill levels [1, 0, 0, 0, 0]. Those inputs are
-unverified for this instance. Do not use the residual as a flat bonus.
+The player confirmed both unlocked skills at level 1. Each contributes
+10 power. With the observed stats and skill levels [1, 1, 0, 0, 0], the
+synthetic projection gives 1,251, leaving 46 unexplained. The local
+starting hunter above has only the first skill at level 1. The projection
+retains unverified local values of 14% critical chance, 180% critical
+damage, 14% block chance and 42% block damage reduction. Do not use
+the residual as a flat bonus.
