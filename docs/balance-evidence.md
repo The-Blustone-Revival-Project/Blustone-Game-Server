@@ -456,3 +456,14 @@ is the same observation. The blue pile is likely a Metron Fragment
   does not establish the rounding rule, base stats, or a universal growth rate.
 - A shared price schedule is the intended design. Other hunters, skill slots,
   later levels and any guild discount remain unverified by this sequence.
+
+## Fight Club individual victory
+
+An original match result screenshot shows **+15 Victory Points** and
+**10 Fight Chips** for one win the player described as typical. These
+are separate from weekly league rewards. The capture does not establish
+whether either amount varies by tier, opponent, or streak.
+
+At the time of review, the win branch in `internal/world/arena_match.go`
+adds 10 rating points and 25 Fight Chips (`Honor`). Both differ from
+this observation. No loss or defense payout is established by this image.
