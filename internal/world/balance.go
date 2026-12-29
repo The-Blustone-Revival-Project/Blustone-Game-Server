@@ -94,6 +94,13 @@ func (s *Server) readBalance(source fs.FS) error {
 	if err := read("daily-sign-in.json", &cfg.calendar); err != nil {
 		return err
 	}
+	var ranks map[string]birthRule
+	if err := read("hunter-ranks.json", &ranks); err != nil {
+		return err
+	}
+	if err := s.applyBirthRanks(ranks); err != nil {
+		return err
+	}
 	if err := read("hunter-search.json", &cfg.searchRoute); err != nil {
 		return err
 	}

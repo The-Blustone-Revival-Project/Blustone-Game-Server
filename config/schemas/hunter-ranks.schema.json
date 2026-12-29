@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hunter base rank overrides",
+  "type": "object",
+  "propertyNames": {"pattern": "^[0-9]{3}$"},
+  "additionalProperties": {
+    "type": "object",
+    "required": ["rank"],
+    "additionalProperties": false,
+    "properties": {
+      "rank": {"type": "integer", "minimum": 1, "maximum": 4},
+      "fallback": {"type": "string", "pattern": "^[0-9]{3}$"}
+    }
+  }
+}

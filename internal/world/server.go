@@ -151,10 +151,6 @@ func (s *Server) Load(catalog, root string) error {
 						}
 					}
 				}
-				s.birth = map[string]int{}
-				if s.strength, err = readHunterStats(data, s.birth); err != nil {
-					return err
-				}
 			}
 			if name == "GetSkinRef" {
 				s.refs[path], err = priceOutfits(data)
@@ -218,10 +214,10 @@ func (s *Server) Load(catalog, root string) error {
 	if len(s.stages) < stageCount || len(s.rewards.Chests) != 3*(areaCount+abyssCount) {
 		return errors.New("missing expedition data")
 	}
-	if err := s.linkStories(root); err != nil {
+	if err = s.loadBalance(); err != nil {
 		return err
 	}
-	if err = s.loadBalance(); err != nil {
+	if err := s.linkStories(root); err != nil {
 		return err
 	}
 	if s.fuel, err = loadFuelBenefits(s.refs); err != nil {

@@ -10,6 +10,15 @@ thresholds and minimum costs and logs a SHA-256 digest of the settings. [JSON sc
 support editor validation. The server builds the corresponding reference responses from
 these settings and ignores older extracted copies.
 
+## Hunter base ranks
+
+[Hunter ranks](../config/balance/hunter-ranks.json) overrides the starting
+star rank by hunter ID. An optional `fallback` supplies only missing ordinary
+stat rows from another hunter. Recruitment, trace exchanges and the client
+catalog use the same base rank. Existing instances keep their current rank.
+The server keeps older lower ranks after the main progression for saved
+hunters. Awakened forms remain attached to their original progression.
+
 ## Cruise dispatches
 
 `dispatch.json` sets `max_runs` from 1 to 50 for timed and instant dispatches.

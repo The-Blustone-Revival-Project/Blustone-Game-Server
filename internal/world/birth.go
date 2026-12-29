@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package world
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+type birthRule struct {
+	Rank     int
+	Fallback string
+}
+
+// The first ordinary stat row determines the base rank for both the client
+// and readHunterStats. Keep lower historical rows last for existing saves.
+func (s *Server) applyBirthRanks(rules map[string]birthRule) error {
+	const path = "/reference/GetCard"
+	raw, ok := s.refs[path]
+	if !ok {
+		return nil
+	} // isolated balance validation without a catalog
+	var cards []map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &cards); err != nil {
+		return err
+	}
+	type curve struct {
+		card     map[string]json.RawMessage
+		ordinary [6]json.RawMessage
+		awakened []json.RawMessage
+	}
+	needed := map[string]*curve{}
+	for id, rule := range rules {
+		if len(id) != 3 || rule.Rank < 1 || rule.Rank > 4 {
+			return fmt.Errorf("invalid birth rank for %s", id)
+		}
+		needed[id] = nil
+		if rule.Fallback != "" {
+			needed[rule.Fallback] = nil
+		}
+	}
+	for _, c := range cards {
+		var id string
+		if err := json.Unmarshal(c["id"], &id); err != nil {
+			return err
+		}
+		if _, ok := needed[id]; !ok {
+			continue
+		}
+		var rows []json.RawMessage
+		if err := json.Unmarshal(c["stat"], &rows); err != nil {
+			return err
+		}
+		v := &curve{card: c}
+		needed[id] = v
+		for _, raw := range rows {
+			var r struct {
+				Rank int
+				Step int `json:"awk_step"`
+			}
+			if err := json.Unmarshal(raw, &r); err != nil {
+				return err
+			}
+			if r.Step != 0 {
+				v.awakened = append(v.awakened, raw)
+				continue
+			}
+			if r.Rank < 1 || r.Rank > 5 || v.ordinary[r.Rank] != nil {
+				return fmt.Errorf("invalid stat rank for %s", id)
+			}
+			v.ordinary[r.Rank] = raw
+		}
+	}
+	for id, v := range needed {
+		if v == nil || v.ordinary[5] == nil {
+			return fmt.Errorf("missing ordinary hunter %s", id)
+		}
+	}
+	for id, rule := range rules {
+		v := needed[id]
+		var rows []json.RawMessage
+		for rank := rule.Rank; rank <= 5; rank++ {
+			row := v.ordinary[rank]
+			if row == nil && rule.Fallback != "" {
+				row = needed[rule.Fallback].ordinary[rank]
+			}
+			if row == nil {
+				return fmt.Errorf("missing rank %d stats for %s", rank, id)
+			}
+			rows = append(rows, row)
+		}
+		rows = append(rows, v.awakened...)
+		for _, row := range v.ordinary[1:rule.Rank] {
+			if row != nil {
+				rows = append(rows, row)
+			}
+		}
+		v.card["stat"], _ = json.Marshal(rows)
+	}
+	data, err := json.Marshal(cards)
+	if err != nil {
+		return err
+	}
+	s.refs[path] = data
+	s.birth = map[string]int{}
+	s.strength, err = readHunterStats(data, s.birth)
+	return err
+}

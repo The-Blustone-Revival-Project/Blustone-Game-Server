@@ -4,6 +4,7 @@ package world
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"testing"
 )
@@ -15,13 +16,13 @@ func TestRecruitMenu(t *testing.T) {
 		t.Fatal("unexpected timed event")
 	}
 	rows := call(t, s, "/shop/GachaSpecificList", 12, 1).([]any)
-	if len(rows) != 40 {
+	if len(rows) != 38 {
 		t.Fatal(len(rows))
 	}
 	last := ""
 	for _, raw := range rows {
 		ref := raw.(string)
-		if ref <= last || s.strength[hunterRank{ref, 3}] == nil {
+		if ref <= last || s.birth[ref] != 3 || s.strength[hunterRank{ref, 3}] == nil {
 			t.Fatal(ref)
 		}
 		last = ref
@@ -276,7 +277,7 @@ func TestFullDormRejectsBundle(t *testing.T) {
 func TestRecruitCatalogAndOdds(t *testing.T) {
 	s := server(t, ":memory:")
 	seen := map[string]bool{}
-	for rank, want := range []int{0, 10, 10, 40, 37} {
+	for rank, want := range []int{0, 11, 10, 38, 38} {
 		if rank == 0 {
 			continue
 		}
@@ -303,5 +304,37 @@ func TestRecruitCatalogAndOdds(t *testing.T) {
 	}
 	if ordinary != [5]int{0, 50, 30, 15, 5} || bonus != [5]int{0, 0, 0, 75, 25} {
 		t.Fatalf("ordinary %v bonus %v", ordinary, bonus)
+	}
+}
+
+func TestCorrectedBirthRanks(t *testing.T) {
+	s := server(t, ":memory:")
+	cards := call(t, s, "/reference/GetCard", 77, 1).([]any)
+	first := map[string]int{}
+	for _, raw := range cards {
+		c := raw.(Object)
+		first[c["id"].(string)] = int(c["stat"].([]any)[0].(Object)["rank"].(float64))
+	}
+	for ref, rank := range map[string]int{"004": 1, "026": 1, "067": 4, "087": 4} {
+		if first[ref] != rank || s.birth[ref] != rank || !slices.Contains(s.recruitPool(rank), ref) {
+			t.Fatalf("wrong base for %s", ref)
+		}
+		trace := s.traces["local_library_trace_"+ref]
+		if trace.Rank != rank || trace.Collect != 20<<(rank-1) {
+			t.Fatalf("wrong traces for %s: %+v", ref, trace)
+		}
+		for r := rank; r <= 5; r++ {
+			if s.strength[hunterRank{ref, r}] == nil {
+				t.Fatalf("no rank %d for %s", r, ref)
+			}
+		}
+	}
+	if s.strength[hunterRank{"087", 3}] == nil {
+		t.Fatal("lost existing Florist Judith stats")
+	}
+	for _, id := range []string{"004_1", "026_1"} {
+		if first[id] != 5 || s.birth[id] != 0 {
+			t.Fatal("changed awakened form", id)
+		}
 	}
 }

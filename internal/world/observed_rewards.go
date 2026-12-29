@@ -89,14 +89,14 @@ func (s *Server) publishObservedRewards() error {
 		}
 		qty := 20 << (rank - 1)
 		s.traces[id] = searchOffer{CardID: ref, Rank: rank, TraceID: id, Collect: qty}
-		row["collect_qty"] = qty
+		row["rank"], row["collect_qty"] = rank, qty
 		row["desc"] = fmt.Sprintf("Collect %d traces to recruit this Hunter.", qty)
 		if rank == 1 {
 			row["sell_price"] = 50
 			s.itemPrices[id] = 50
 		}
 		if offer, ok := s.searches[ref]; ok && offer.TraceID == id {
-			offer.Collect = qty
+			offer.Rank, offer.Collect = rank, qty
 			s.searches[ref] = offer
 		}
 	}

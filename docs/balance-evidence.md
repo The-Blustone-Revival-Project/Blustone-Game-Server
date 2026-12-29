@@ -766,3 +766,18 @@ Only the matching observations above have direct historical support.
   for base ranks 1 through 4. The guided Lapis exchange consumes ten.
   Ordinary one-star traces sell for 50, excluding Captain pending identity
   verification. All three Secret Shop hearts cost 799 LCOIN each.
+
+## Hunter base rank corrections
+
+The project owner specified Florist Judith (087) at four stars and all
+recruitable Tyltyl variants at one star. These are confirmed project
+settings. The pinned reference previously started both 087 and Wonderland
+Tyltyl (026) at three stars. Regular Tyltyl (004) already started at one.
+The trace sale screenshot supports the ordinary Tyltyl rank. Original
+service ranks for the two variants remain independently unverified.
+
+Wonderland Tyltyl uses ordinary Tyltyl's one- and two-star stats as a
+provisional estimate. Their higher-rank stats are similar. All existing
+higher-rank and awakening rows remain intact. The three-star Florist
+Judith row remains available for existing copies. The 97 recruitable hunters now split 11/10/38/38 across
+one through four stars. Draw probabilities by rarity are unchanged.
