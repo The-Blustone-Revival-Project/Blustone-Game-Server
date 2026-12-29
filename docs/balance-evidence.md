@@ -567,12 +567,12 @@ a shared server schedule from a player-local one.
 | Hunter Search | Complete, Receive | Win one Missing Hunter search battle (working rule). | 1,000 rupees | Quantity visible. Currency inferred from the coin icon. Victory requirement chosen by the player, original trigger unverified. |
 | Receive Supplies | Complete, Receive | Collect scheduled Activity Supply fuel. | 30 fuel | The player identified the supply type. The completed screen shows the payout but omits the required claim count. |
 
-**Missing Hunter defeat.** The player recalls a helium refund on defeat
-and the option to switch to an easier hunter. The current server deducts
-helium at the start of a paid search, records the attempt on defeat and
-retains the selected target. Settlement grants cleared-wave rewards
-without refunding the entry cost. Verify retry and target selection
-before changing settlement.
+**Missing Hunter defeat.** The player recalls a helium refund on defeat.
+The server now returns the original capsule cost once on a reported loss,
+separately from cleared-wave rewards. Free tutorial attempts have no cost
+to refund. Attempt limits and helper usage still apply. The player recalls
+switching to an easier hunter after defeat. The current daily target
+restriction remains in effect pending separate review.
 
 **Bonus Goal Reward.** The player recalls that completing any seven
 daily goals may qualify even when more are offered. The panel says
@@ -589,6 +589,11 @@ The current server offers one daily activity, First expedition
 (`TODAY_QUEST`, collect that reward for another 100 rupees). Those goals
 and amounts are provisional. The screenshots do not verify those values. The
 existing collection achievement for four distinct hunters is separate.
+
+The client enables the bonus Receive button when current progress reaches
+the target. After collection the server sets TODAY_QUEST progress to zero
+and keeps its claimed flag set until daily rollover. Individual goal
+progress remains intact. This display workaround does not change payouts.
 
 ### Daily goal portraits and dialogue
 

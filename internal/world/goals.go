@@ -59,12 +59,14 @@ func (p *Player) quests() Object {
 	if p.Journal.DailyClaimed {
 		claimed = 1
 	}
-	summary := 0
+	summary, progress := 0, claimed
 	if p.Journal.SummaryClaimed {
-		summary = 1
+		// CSRCellAchieveBonus enables Receive on cur_val >= target_val
+		// independently of is_rewarded. Retire only the bonus counter.
+		summary, progress = 1, 0
 	}
 	daily := []Object{{"daily_quest_id": "fixture_expedition", "is_rewarded": claimed, "cur_val": current},
-		{"daily_quest_id": "TODAY_QUEST", "is_rewarded": summary, "cur_val": claimed}}
+		{"daily_quest_id": "TODAY_QUEST", "is_rewarded": summary, "cur_val": progress}}
 	linear := []Object{}
 	if p.Journal.LinearClaimed {
 		// ParseLobbyEnter processes removals inside its loop over incoming

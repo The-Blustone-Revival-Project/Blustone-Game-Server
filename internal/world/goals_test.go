@@ -74,7 +74,8 @@ func TestGoals(t *testing.T) {
 }
 
 func TestDailySummary(t *testing.T) {
-	s := server(t, ":memory:")
+	db := filepath.Join(t.TempDir(), "summary.db")
+	s := server(t, db)
 	refs := call(t, s, "/dailyquest/GetRefList", 79, 1).([]any)
 	if len(refs) != 2 || refs[1].(Object)["id"] != "TODAY_QUEST" || refs[1].(Object)["type"] != float64(1) {
 		t.Fatal("daily summary reference")
@@ -89,7 +90,19 @@ func TestDailySummary(t *testing.T) {
 	if rows[1].(Object)["cur_val"] != float64(1) {
 		t.Fatal("summary counter")
 	}
-	result := claim("TODAY_QUEST", 1)["reward"].(Object)["gold"].(Object)
+	checkCollected := func(rows []any) {
+		t.Helper()
+		goal, bonus := rows[0].(Object), rows[1].(Object)
+		if goal["cur_val"] != 1.0 || goal["is_rewarded"] != 1.0 || bonus["is_rewarded"] != 1.0 || bonus["cur_val"] != 0.0 {
+			t.Fatal("expected completed goal and disabled bonus", rows)
+		}
+	}
+	receipt := claim("TODAY_QUEST", 1)
+	checkCollected(receipt["daily_quest"].([]any))
+	s.Store.Close()
+	s = server(t, db)
+	checkCollected(call(t, s, "/dailyquest/GetInstList", 79, 1).([]any))
+	result := receipt["reward"].(Object)["gold"].(Object)
 	if result["cur"].(float64)-result["prev"].(float64) != 100 {
 		t.Fatal("summary reward")
 	}
@@ -100,7 +113,9 @@ func TestDailySummary(t *testing.T) {
 	if len(terminal) != 1 || terminal[0].(Object)["id"] != "" {
 		t.Fatal("missing linear removal")
 	}
-	replay := claim("TODAY_QUEST", 1)["reward"].(Object)["gold"].(Object)
+	duplicate := claim("TODAY_QUEST", 1)
+	checkCollected(duplicate["daily_quest"].([]any))
+	replay := duplicate["reward"].(Object)["gold"].(Object)
 	if replay["cur"] != replay["prev"] {
 		t.Fatal("summary replay paid twice")
 	}

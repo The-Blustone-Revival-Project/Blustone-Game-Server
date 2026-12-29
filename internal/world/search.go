@@ -381,6 +381,11 @@ func (p *Player) endSearch(log, wave int, win bool) Reply {
 		r.Boxes = append(r.Boxes, Object{"ref_id": ref, "qty": qty})
 		totals[ref] += qty
 	}
+	// Refund the reserved cost as an inventory delta, never as a wave box.
+	// Replayed results return the cached preview without inventory deltas.
+	if !win && !a.Guided {
+		totals["AIRSHIP_TICKET"] += a.Terms.Cost
+	}
 	items := []Object{}
 	for _, id := range slices.Sorted(maps.Keys(totals)) {
 		items = append(items, p.grantStack(id, totals[id]))

@@ -112,3 +112,77 @@ func TestSearch(t *testing.T) {
 	}
 	op("Reward", 2001, "ref_id", sienna, "inst_id", i)
 }
+
+func TestSearchDefeatRefund(t *testing.T) {
+	db := filepath.Join(t.TempDir(), "refund.db")
+	s := server(t, db)
+	const ref = "local_search_card_020"
+	cost := s.searches[ref].Cost
+	for i := 0; i < 3; i++ {
+		id := 91 + i
+		_, err := s.Store.apply(t.Context(), uint32(id), func(p *Player, _ int64) Reply {
+			for stage := 1; stage <= 20; stage++ {
+				p.Stars[stageID(stage)] = 3
+			}
+			p.grantStack("AIRSHIP_TICKET", cost+i)
+			return ok(nil)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		call(t, s, "/explore/Begin", id, 1, "ref_id", ref, "type", "1", "inst_id", "0", "owner", "0", "friend_pvid", "0", "friend_leader_id", "0", "wave_info", "1")
+	}
+	s.Store.Close()
+	s = server(t, db)
+	for i := 0; i < 3; i++ {
+		id := 91 + i
+		wave, clear := i, "0"
+		if i == 2 {
+			wave, clear = len(s.searches[ref].Waves), "1"
+		}
+		end := func(code int, log string) Object {
+			return call(t, s, "/explore/End", id, code, "log_id", log, "cleared_wave", strconv.Itoa(wave), "play_info", `{"clear":`+clear+`,"item_use":[]}`).(Object)
+		}
+		end(2001, "2")
+		result := end(1, "1")
+		want := cost
+		if i == 2 {
+			want = 0
+		}
+		refunded := 0
+		for _, v := range result["item"].([]any) {
+			row := v.(Object)
+			if row["ref_id"] == "AIRSHIP_TICKET" {
+				refunded += int(row["added"].(float64))
+			}
+		}
+		if refunded != want || len(result["reward_item"].([]any)) != wave {
+			t.Fatal(result)
+		}
+		if len(end(1, "1")["item"].([]any)) != 0 {
+			t.Fatal("duplicate settlement")
+		}
+		p, err := saved(t.Context(), s.Store.db, uint32(id))
+		if err != nil {
+			t.Fatal(err)
+		}
+		total := 0
+		for _, it := range p.Items {
+			if it.Ref == "AIRSHIP_TICKET" {
+				total += it.Qty
+			}
+		}
+		if total != i+want {
+			t.Fatalf("player %d has %d capsules, want %d", id, total, i+want)
+		}
+	}
+}
+
+func TestGuidedDefeatNoRefund(t *testing.T) {
+	p := fresh(1, 1)
+	p.Search.Active = &searchRun{Play: searchPlay{Log: 1}, Guided: true, Terms: searchOffer{Cost: 3}}
+	p.Search.Active.Terms.Waves = make([]struct{ HP, Atk int }, 2)
+	if response := p.endSearch(1, 0, false); response.Code != 1 || len(p.Items) != 0 {
+		t.Fatal(response, p.Items)
+	}
+}
