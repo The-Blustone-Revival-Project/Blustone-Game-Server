@@ -111,9 +111,15 @@ func (b *observation) record(ctx context.Context, tx *sql.Tx, p *Player, now int
 				t.Best = best
 			}
 			c := t.counters()
+			c["invites_held"] = int64(p.BP)
+			if week := clubSeason(now); c["invites_week"] != week {
+				c["invites_week"] = week
+				c["invites_week_used"] = 0
+			}
 			for k, n := range p.statEvents {
 				c[k] += n
 			}
+			c["invites_best_week"] = max(c["invites_best_week"], c["invites_week_used"])
 			if b.path == "/lobby/Enter" && date > t.LastDay {
 				c["days"]++
 				if today.AddDate(0, 0, -1).Format(time.DateOnly) != t.LastDay {
@@ -204,5 +210,9 @@ func resetJourney(ctx context.Context, tx *sql.Tx, id uint64, enabled bool) erro
 	if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM players WHERE pvid=?) AND (? OR EXISTS(SELECT 1 FROM journeys WHERE pvid=?))", id, enabled, id).Scan(&present); err != nil || !present {
 		return err
 	}
-	return updateJourney(ctx, tx, id, func(j *journey) { j.Resets++; j.Run = totals{} })
+	return updateJourney(ctx, tx, id, func(j *journey) {
+		j.Resets++
+		delete(j.Lifetime.Counts, "invites_held")
+		j.Run = totals{}
+	})
 }

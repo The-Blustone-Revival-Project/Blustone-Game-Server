@@ -70,6 +70,7 @@ func (p *Player) clubStart(f url.Values, stats hunterStats) Reply {
 		c.ActiveTeam = p.attackTeam(stats)
 		c.Active = uint32(id)
 		p.BP--
+		p.countEvent("invites_week_used", 1)
 	} else if c.Active != uint32(id) {
 		return reject("opponent changed")
 	}

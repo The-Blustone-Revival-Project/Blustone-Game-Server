@@ -11,6 +11,7 @@ import (
 
 func TestFightClubLastInvite(t *testing.T) {
 	s := server(t, ":memory:")
+	s.Store.track = true
 	now := s.Store.now()
 	s.Store.now = func() time.Time { return now }
 	opening(t, s, 2)
@@ -32,6 +33,9 @@ func TestFightClubLastInvite(t *testing.T) {
 	user := first.(Object)["user"].(Object)
 	if user["bp"] != float64(0) || user["bp_charge_time"] != float64(due) || !reflect.DeepEqual(first, start("4", 1)) {
 		t.Fatal("last invite or retry", user)
+	}
+	if c := journeyCounts(t, s.Store, 2); c["invites_week_used"] != 1 || c["invites_best_week"] != 1 || c["invites_held"] != 0 {
+		t.Fatal("retry counted twice", c)
 	}
 	call(t, s, "/arena/BattleComplete", 2, 1, "target_pvid", "4", "is_revenge", "0", "play_info", `{"is_win":1,"clear_time":9,"dead_cnt":0,"player_total_hp":51,"player_total_hp_max":60,"enemy_total_hp":0,"enemy_total_hp_max":15,"atk_max":5,"atk_total":15,"atk_cnt":3}`)
 	call(t, s, "/arena/FindRival", 2, 1)

@@ -13,7 +13,7 @@ import (
 )
 
 func TestJourneySurvivesResetOnly(t *testing.T) {
-	now := time.Unix(1800000000, 0)
+	now := time.Date(2027, 1, 16, 12, 0, 0, 0, time.UTC)
 	s, err := Open(":memory:", func() time.Time { return now })
 	if err != nil {
 		t.Fatal(err)
@@ -60,6 +60,7 @@ func TestJourneySurvivesResetOnly(t *testing.T) {
 	defer srv.Close()
 	q := ErasureWorker{s, srv.Client(), srv.URL + "/v1/account-delete-world-4/"}
 	publish := func() {
+		j = journey{}
 		if err := q.publishJourney(ctx, "4"); err != nil {
 			t.Fatal(err)
 		}
@@ -67,6 +68,16 @@ func TestJourneySurvivesResetOnly(t *testing.T) {
 	publish()
 	if j.Run.Counts["days"] != 2 || j.Lifetime.Counts["longest"] != 2 || j.Run.Counts["highest_stage"] != 10 || j.Run.Counts["dispatches"] != 3 || j.Names["009"] != "Akasha" || j.Run.Counts["rupees_received"] != 9 || len(j.Run.Hunters) != 2 {
 		t.Fatal(j)
+	}
+	now = time.Date(2027, 1, 17, 23, 59, 0, 0, time.UTC)
+	play("/arena/BattleStart", func(p *Player, _ int64) Reply {
+		p.BP = 21
+		p.countEvent("invites_week_used", 4)
+		return ok(nil)
+	})
+	publish()
+	if c := j.Lifetime.Counts; c["invites_held"] != 21 || c["invites_week_used"] != 4 || c["invites_best_week"] != 4 {
+		t.Fatal(c)
 	}
 	resets, err := q.Resetter("4")
 	if err != nil {
@@ -77,7 +88,7 @@ func TestJourneySurvivesResetOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	publish()
-	if j.Resets != 1 || j.Run.Counts["days"] != 0 || j.Lifetime.Counts["days"] != 2 {
+	if j.Lifetime.Counts["invites_held"] != 0 || j.Lifetime.Counts["invites_best_week"] != 4 || j.Resets != 1 || j.Run.Counts["days"] != 0 || j.Lifetime.Counts["days"] != 2 {
 		t.Fatal(j)
 	}
 	play("/lobby/Enter", enter)
@@ -85,8 +96,14 @@ func TestJourneySurvivesResetOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	publish()
-	if j.Resets != 1 || j.Run.Counts["days"] != 1 || j.Lifetime.Counts["days"] != 2 {
+	if j.Resets != 1 || j.Run.Counts["days"] != 1 || j.Lifetime.Counts["days"] != 2 || j.Lifetime.Counts["invites_week_used"] != 4 || j.Run.Counts["invites_week_used"] != 0 {
 		t.Fatal(j)
+	}
+	now = now.Add(time.Minute)
+	play("/arena/Enter", enter)
+	publish()
+	if c := j.Lifetime.Counts; c["invites_week_used"] != 0 || c["invites_best_week"] != 4 {
+		t.Fatal(c)
 	}
 	if err = q.erase(ctx, map[string]string{"type": "player.erasure_requested.v1", "pvid": "5"}); err != nil {
 		t.Fatal(err)

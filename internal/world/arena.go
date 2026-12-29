@@ -122,8 +122,10 @@ func (p *Player) standings(name string) []Object {
 	}
 	return rows
 }
+func clubSeason(now int64) int64 { return (now/daySeconds + 3) / 7 }
+
 func (p *Player) rollSeason(now int64, name string) bool {
-	n := (now/daySeconds + 3) / 7
+	n := clubSeason(now)
 	c := &p.Club
 	if n < c.Season {
 		return false
