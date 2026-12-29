@@ -539,8 +539,19 @@ do not compare equal ranks across tiers or establish the scoring formula.
 ## Daily goals
 
 The player confirmed that all five goals below reset daily. The screenshots
-show targets and rewards. The reset hour, time zone and original quest IDs
-remain unverified.
+show targets and rewards. The original quest IDs remain unverified.
+
+**Shared reset time (player recollection, unconfirmed).** Daily goals,
+sign-in rewards and a Rupee shop refresh may have coincided with the first
+fuel window at 08:00. The original time zone is unknown. An eight-hour
+shop cycle anchored there would also refresh at 16:00 and midnight on
+the same clock. This does not establish the paid refresh allowance reset.
+
+The current server rolls goals and sign-in over at midnight UTC and
+rotates Rupee stock at 00:00, 08:00 and 16:00 UTC. The first fuel window
+opens at 08:00 on the player's configured clock. A recording showing
+both sides of the rollover with a known UTC offset would help distinguish
+a shared server schedule from a player-local one.
 
 | Displayed goal | Progress | Requirement | Displayed reward | Evidence |
 | --- | --- | --- | --- | --- |
