@@ -503,3 +503,19 @@ season payout for a given rank.
 The Silver rank 186 preview exceeds the Mandarin rank 1,212 payout in
 both currencies, consistent with this interpretation. These observations
 do not compare equal ranks across tiers or establish the scoring formula.
+
+## Daily goals
+
+Two original Goals screenshots supplied by the player as daily goals.
+The panels show the target and reward, but no reset timer or quest IDs.
+
+| Displayed goal | Progress | Requirement | Displayed reward | Evidence |
+| --- | --- | --- | --- | --- |
+| Challenge | 1/1, Receive Reward | Take part in one challenge. The dialogue explicitly says winning is unnecessary. | 50 Fight Chips | High confidence Fight Club from the reward icon and dialogue. Practice eligibility and the exact credit trigger are unknown. |
+| Recruit Hunters | 0/1, Shortcut | Recruit one hunter. | 3 magnifying glasses | Likely Trace Magnifiers (`STP1`) from the icon, item catalog and client terminology. The screenshot does not name the item or establish which recruitment sources count. |
+
+The current server offers one daily activity, First expedition
+(`fixture_expedition`, win a stage for 50 rupees), plus a summary
+(`TODAY_QUEST`, collect that reward for another 100 rupees). Those goals
+and amounts are provisional. Neither screenshot verifies them. The
+existing collection achievement for four distinct hunters is separate.
