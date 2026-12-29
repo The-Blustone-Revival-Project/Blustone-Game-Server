@@ -45,6 +45,8 @@ func (s *Server) publishDaily(list []dailyGoal) error {
 			kind, xp = 1, dailyVeteranXP
 		}
 		reward, _ := json.Marshal(Object{"vip_exp": xp, "gold": g.Gold, "ap": g.AP, "bp": 0, "honor": g.Honor, "exp": 0, "free_iap": g.Free, "iap": 0, "item_list": items, "card_list": []Object{}})
+		// Reference order starts with Receive Supplies. The client's full list
+		// shows higher serials first within each status and type group.
 		rows = append(rows, Object{"id": g.ID, "type": kind, "serial": i + 1, "npc_id": g.NPC, "title": g.Title, "desc": g.Desc, "desc_noti": "", "target_val": g.Target, "option_val": 0, "go_to": g.Shortcut, "reward": string(reward)})
 	}
 	if len(allowed) > 0 {

@@ -291,7 +291,7 @@ func TestDispatchSliderLimit(t *testing.T) {
 	if gold["cur"].(float64)-gold["prev"].(float64) != float64(50*min(155, s.stages[3].Gold)) {
 		t.Fatal("incorrect 50-run payout")
 	}
-	if call(t, s, "/dailyquest/GetInstList", uid, 1).([]any)[0].(Object)["cur_val"] != 15.0 {
+	if dailyGoalInstance(t, s, uid, "areas")["cur_val"] != 15.0 {
 		t.Fatal("dispatch clear credit")
 	}
 }

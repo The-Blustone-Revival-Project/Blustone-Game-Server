@@ -618,6 +618,20 @@ the target. After collection the server sets TODAY_QUEST progress to zero
 and keeps its claimed flag set until daily rollover. Individual goal
 progress remains intact. This display workaround does not change payouts.
 
+### Daily goal order
+
+Gameplay 3.mp4 at 04:23 through 04:32 shows the bonus, the active Cruise
+milestone and nine completed dailies. In order they are Fishing, Clear
+Areas, Train Skills, Recruit Hunters, Challenge, Clear Mirage Ruins,
+Explore the Abyss, Hunter Search and Receive Supplies. The recovered
+CSRSceneAchieveList::SetData sort (01415c04) prioritizes status and
+type, then higher serial within the group. The player confirmed the bottom row was first and the top daily was last.
+Send Receive Supplies through Fishing in ascending serial order (1 to 9).
+This keeps the completed list in the observed reverse order. Players may
+still complete activities in any order. The bonus keeps type 1 and serial 10. The displayed 6/7
+alongside nine completed rows does not establish the original counting
+rule. Keep the chosen any-seven policy.
+
 ### Daily goal portraits and dialogue
 
 The stock client reads the goal definitions from dailyquest/GetRefList.

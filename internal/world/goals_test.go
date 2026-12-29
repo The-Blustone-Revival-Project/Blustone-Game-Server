@@ -7,6 +7,18 @@ import (
 	"time"
 )
 
+func dailyGoalInstance(t *testing.T, s *Server, uid int, id string) Object {
+	t.Helper()
+	for _, raw := range call(t, s, "/dailyquest/GetInstList", uid, 1).([]any) {
+		row := raw.(Object)
+		if row["daily_quest_id"] == id {
+			return row
+		}
+	}
+	t.Fatalf("missing daily goal %s", id)
+	return nil
+}
+
 func TestGoals(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "goals.db")
 	s := server(t, db)
@@ -65,7 +77,7 @@ func TestGoals(t *testing.T) {
 	call(t, s, "/achievement/Reward", 68, 2001, "achievement_id", "snowfields", "target_step", "1")
 	s.Store.now = func() time.Time { return time.Unix(1800000000+daySeconds, 0) }
 	daily(2001)
-	if call(t, s, "/dailyquest/GetInstList", 67, 1).([]any)[0].(Object)["cur_val"] != float64(0) {
+	if dailyGoalInstance(t, s, 67, "areas")["cur_val"] != float64(0) {
 		t.Fatal("stale daily progress")
 	}
 	winStage(t, s, 67, 8)
@@ -79,6 +91,13 @@ func TestDailySummary(t *testing.T) {
 	if len(refs) != 10 || refs[9].(Object)["type"] != 1.0 {
 		t.Fatal(refs)
 	}
+	want := []string{"fuel", "search", "abyss", "mirage", "challenge", "recruit", "skills", "areas", "fish", "TODAY_QUEST"}
+	for i, id := range want {
+		row := refs[i].(Object)
+		if row["id"] != id || row["serial"] != float64(i+1) {
+			t.Fatalf("goal %d: %v", i, row)
+		}
+	}
 	opening(t, s, 79)
 	winStage(t, s, 79, 1)
 	claim := func(code int) Object {
@@ -87,7 +106,7 @@ func TestDailySummary(t *testing.T) {
 	claim(2001)
 	_, err := s.Store.apply(t.Context(), 79, func(p *Player, _ int64) Reply {
 		p.daily = s.balance.daily
-		for _, g := range p.daily[:7] {
+		for _, g := range p.daily[1:8] {
 			p.advanceDaily(g.ID, g.Target)
 		}
 		return ok(nil)
@@ -108,7 +127,7 @@ func TestDailySummary(t *testing.T) {
 	}
 	s.Store.Close()
 	s = server(t, db)
-	bonus := call(t, s, "/dailyquest/GetInstList", 79, 1).([]any)[9].(Object)
+	bonus := dailyGoalInstance(t, s, 79, "TODAY_QUEST")
 	if bonus["cur_val"] != 0.0 || bonus["is_rewarded"] != 1.0 {
 		t.Fatal(bonus)
 	}
