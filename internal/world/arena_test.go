@@ -37,7 +37,30 @@ func TestFightClubLastInvite(t *testing.T) {
 	if c := journeyCounts(t, s.Store, 2); c["invites_week_used"] != 1 || c["invites_best_week"] != 1 || c["invites_held"] != 0 {
 		t.Fatal("retry counted twice", c)
 	}
-	call(t, s, "/arena/BattleComplete", 2, 1, "target_pvid", "4", "is_revenge", "0", "play_info", `{"is_win":1,"clear_time":9,"dead_cnt":0,"player_total_hp":51,"player_total_hp_max":60,"enemy_total_hp":0,"enemy_total_hp_max":15,"atk_max":5,"atk_total":15,"atk_cnt":3}`)
+	complete := func() Object {
+		return call(t, s, "/arena/BattleComplete", 2, 1, "target_pvid", "4", "is_revenge", "0", "play_info", `{"is_win":1,"clear_time":9,"dead_cnt":0,"player_total_hp":51,"player_total_hp_max":60,"enemy_total_hp":0,"enemy_total_hp_max":15,"atk_max":5,"atk_total":15,"atk_cnt":3}`).(Object)
+	}
+	check := func() {
+		t.Helper()
+		result := complete()
+		goal := dailyGoalInstance(t, s, 2, "challenge")
+		if goal["cur_val"] != 1.0 || goal["is_rewarded"] != 0.0 {
+			t.Fatal("unexpected saved challenge", goal)
+		}
+		rows, _ := result["daily_quest"].([]any)
+		for _, raw := range rows {
+			if reflect.DeepEqual(raw, goal) {
+				return
+			}
+		}
+		t.Fatal("challenge progress missing from battle response")
+	}
+	check()
+	check() // retry before claiming
+	call(t, s, "/dailyquest/RequestReward", 2, 1, "daily_quest_id", "challenge", "target_val", "1")
+	if dailyGoalInstance(t, s, 2, "challenge")["is_rewarded"] != 1.0 {
+		t.Fatal("challenge claim did not persist")
+	}
 	call(t, s, "/arena/FindRival", 2, 1)
 	now = time.Unix(due-1, 0)
 	start("3", 2001)
