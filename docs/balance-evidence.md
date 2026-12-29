@@ -540,8 +540,8 @@ do not compare equal ranks across tiers or establish the scoring formula.
 
 ## Daily goals
 
-The player confirmed seven daily goals. Five are documented below and two
-remain unidentified. The original quest IDs remain unverified.
+The player confirmed seven daily goals. Six are documented below and one
+remains unidentified. The original quest IDs remain unverified.
 
 **Shared reset time (player recollection, unconfirmed).** Daily goals,
 sign-in rewards and a Rupee shop refresh may have coincided with the first
@@ -562,6 +562,7 @@ a shared server schedule from a player-local one.
 | Train Skills | 0/3, Shortcut | Train skills three times. | 10 blue fragments | Likely Metron Fragments by visual match with the RIP-Teddy training material. The panel does not establish how repeated upgrades of one skill count. |
 | Clear Areas | 0/15, Shortcut | Clear expedition areas 15 times. | 30 fuel | Target and reward confirmed. The player confirmed that dispatches count. The exact credit timing is unverified. |
 | Fishing | 0/1, Shortcut | One qualifying Ice Fishing action. | 1,000 rupees | The panel does not establish whether an attempt, a catch or a Great Success is required. |
+| Clear Mirage Ruins | Complete | Clear Mirage Ruins. The number of stages or floors required is unknown. | Not shown | The player confirmed this daily goal. The description mentions materials available in the ruins, without identifying the goal payout. |
 
 **Bonus Goal Reward.** Finish all seven daily goals to earn a separate
 completion bonus. The screenshot confirms the quantities and the player
@@ -593,6 +594,7 @@ field. The current reference generator uses N001 for both provisional rows.
 | Train Skills | N002_TH matches the portrait. Use N002. | “Don’t forget about training your skills!” |
 | Clear Areas | N001_TH matches Lana. Use N001. | “Clear Expedition Areas 15times!” |
 | Fishing | N001_TH matches Lana. Use N001. | “Aim for a great success at Ice Fishing!” |
+| Clear Mirage Ruins | Likely Gullveig (N006_TH). The completion banner obscures part of the grayscale portrait. | Completed list entry reads “Make sure to constantly collect Equipment Upgrade Items and Mirage Fragments.” Popup dialogue unverified. |
 
 Portrait matches are visual comparisons with the local client resources.
 The original placeholder syntax and other languages remain unverified.
