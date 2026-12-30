@@ -42,13 +42,16 @@ func TestEventCalendar(t *testing.T) {
 	list(3)
 	call(t, s, "/supply/LoginBonusReward", 51, 1, "target_cnt", "1")
 	list(2)
+	// Unlocking the Boutique must not revive the retired Tyltyl notice.
 	ack(t, s, 51, 34, 0, 1)
-	list(3)
+	list(2)
 	clock = end
-	list(3)
-	w := httptest.NewRecorder()
-	mux.ServeHTTP(w, httptest.NewRequest("GET", eventRoot+"GetCard.json", nil))
-	if w.Code != 404 {
-		t.Fatal("event directory exposed")
+	list(2)
+	for _, name := range []string{"GetCard.json", "outfits.png"} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("GET", eventRoot+name, nil))
+		if w.Code != 404 {
+			t.Fatal("unexpected event resource", name)
+		}
 	}
 }

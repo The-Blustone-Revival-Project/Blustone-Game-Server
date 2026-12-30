@@ -68,7 +68,6 @@ function New-FixtureEventCard([string] $Id, [string] $Kicker, [string] $Title, [
 New-FixtureEventCard 'supply' 'DAILY SIGN-IN' 'Captain supplies' 'Collect today''s sign-in bonus.' '#123357' '#098a98' 'DAY'
 New-FixtureEventCard 'blitz' 'GUILD BAR' 'Blitz registration' 'Confirm your team in the Guild Bar.' '#251b56' '#9c405f' '10+'
 New-FixtureEventCard 'stars' 'AIRPORT' 'Midgard Snowfields' 'Earn stars to unlock three chests.' '#133451' '#496bbc' '30★'
-New-FixtureEventCard 'outfits' 'BOUTIQUE' 'Tyltyl collection' 'Try on three outfits in the Dress Shop.' '#782342' '#d6633b' '3'
 New-FixtureEventCard 'recruit-christmas' 'RECRUIT' 'Christmas' 'Single draw for 30 Manda' '#104039' '#ad2548' '10+1'
 New-FixtureEventCard 'recruit-valentine' 'RECRUIT' 'Valentine''s Day' 'Single draw for 30 Manda' '#6a1841' '#e24568' '10+1'
 New-FixtureEventCard 'recruit-summer' 'RECRUIT' 'Summer' 'Single draw for 30 Manda' '#125185' '#00a3bf' '10+1'
