@@ -648,6 +648,14 @@ the rewarded flag to display completion (0x13121cc). Keep is_rewarded=1
 and cur_val=0 after bonus collection to suppress Receive. Reporting 7/7
 would show Receive again even though the click handler checks the flag.
 
+Keep TODAY_QUEST present through reset. ParseDailyQuest2 updates matching
+cached entries by ID. Omitting a row does not delete it. GetDataList
+copies the cached list once daily goals are unlocked. Removing the
+underlying entry would also risk a crash on later claims. The full
+list calls GetQuestByID (0x1312cac) and reads the bonus target and
+count without checking for a missing result (0x1312cd0). GetQuestByID
+returns a null pointer on a miss (0xb33394).
+
 The player confirmed the bottom row was first and the top daily was last.
 Send Receive Supplies through Fishing in ascending serial order (1 to 9).
 This keeps the completed list in the observed reverse order. Players may
