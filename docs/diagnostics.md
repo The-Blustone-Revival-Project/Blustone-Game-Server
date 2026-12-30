@@ -199,3 +199,25 @@ again. (1)” and discarded the reveal screen. The saved hunter IDs, ticket
 count, Manda, mileage and recruitment count stayed unchanged on the
 second request. An empty success cannot resume a reveal. These trials
 used ticket purchases only.
+
+#### First response and slingshot experiment
+
+The client records the purchase instruction before sending the draw.
+On success it builds a separate result record with its own navigation
+counts. The premium response parser exposes no field for changing those
+counts or clearing the purchase instruction. Returning to the lottery
+screen can therefore start the same purchase again.
+
+In a BlueStacks Android 9 lab with client 2.8.0.1, supplying nonzero
+`bonus` entries for levels 1 and 2 in `/reference/GetGacha` restored the
+slingshot interaction for a 300-Manda bundle. Values 1 and 2 were probes
+only. The experiment did not establish historical amounts or award rules.
+
+- GC10 still skipped the slingshot. Android Back from the first revealed
+  portrait spent the second ticket and raised the roster from 25 to 36.
+- After the Manda draw, Back reopened the slingshot. Repeated Back presses
+  did not dismiss it. No new request arrived until another launch, which
+  spent 300 more Manda (1,500 to 1,200) and raised the roster from 47 to 58.
+
+Neither path restored the partial grid. Do not rely on bonus settings to
+prevent repeat charges.
