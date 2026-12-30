@@ -185,28 +185,9 @@ func (s *Server) recruit(p *Player, f url.Values, now int64, draws *recruitmentB
 	if slot >= 0 {
 		draws.source, draws.ticket = "ticket", p.Items[slot].Ref
 	}
-	// Draw independently within each rank so every hunter is reachable.
-	cards := []Object{}
-	for i := 0; i < count; i++ {
-		base := rank
-		if base == 0 {
-			base = recruitRank(rand.IntN(100), i == 10)
-		}
-		pool := s.generalPool(p, base)
-		if len(pool) == 0 {
-			return reject("no eligible recruit")
-		}
-		ref := pool[rand.IntN(len(pool))]
-		duplicate := 0
-		if p.Book[ref] > 0 {
-			duplicate = 1
-		}
-		id := draws.issue(p, ref, base, now)
-		row := p.card(id).wire()
-		row["index_id"], row["is_duplicate"] = i, duplicate
-		row["reward"] = Object{"ref_id": ref, "qty": 1}
-		cards = append(cards, row)
-		p.RecruitCount++
+	cards := s.drawHunters(p, draws, now, count, rank, "")
+	if cards == nil {
+		return reject("no eligible recruit")
 	}
 	consumed := []Object{}
 	if slot >= 0 {
@@ -303,4 +284,34 @@ func (p *Player) claimMileage(f url.Values) Reply {
 		p.MileageHalf, p.MileageFull = false, false
 	}
 	return ok(Object{"point": pair(before, p.Mileage), "target_point": target, "achievement": p.goals(), "item": []Object{p.grantStack(ref, 1)}})
+}
+
+func (s *Server) drawHunters(p *Player, draws *recruitmentBatch, now int64, count, rank int, banner string) []Object {
+	// Draw independently within each rank so every hunter is reachable.
+	cards := []Object{}
+	for i := 0; i < count; i++ {
+		base := rank
+		if base == 0 {
+			base = recruitRank(rand.IntN(100), i == 10)
+		}
+		pool := s.balance.recruitment.drawPool(s, p.Book, base, banner)
+		if len(pool) == 0 {
+			return nil
+		}
+		ref := pool[rand.IntN(len(pool))]
+		duplicate := 0
+		if p.Book[ref] > 0 {
+			duplicate = 1
+		}
+		id := draws.issue(p, ref, base, now)
+		row := p.card(id).wire()
+		row["index_id"], row["is_duplicate"] = i, duplicate
+		row["reward"] = Object{"ref_id": ref, "qty": 1}
+		if banner != "" {
+			row["is_skin"] = 0
+		}
+		cards = append(cards, row)
+		p.RecruitCount++
+	}
+	return cards
 }

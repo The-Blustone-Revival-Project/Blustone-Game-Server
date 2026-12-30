@@ -3,7 +3,7 @@
   "title": "Hunter recruitment pools",
   "type": "object",
   "additionalProperties": false,
-  "required": ["active_banners", "never", "after_discovery", "banners"],
+  "required": ["featured_weight", "active_banners", "never", "after_discovery", "banners"],
   "$defs": {
     "hunters": {
       "type": "array",
@@ -12,6 +12,7 @@
     }
   },
   "properties": {
+    "featured_weight": {"type": "integer", "minimum": 2, "maximum": 100},
     "active_banners": {
       "type": "array",
       "uniqueItems": true,

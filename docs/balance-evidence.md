@@ -490,9 +490,10 @@ Vincent. Do not infer other veteran gifts from it.
 **Project decisions.** [Recruitment settings](../config/balance/recruitment.json)
 treat the reported Sprint banner as Spring, keep Lantern separate from
 Halloween and use collection book discovery for the three gifted hunters.
-Seasonal hunters remain exclusive to their banner. These assumptions,
-the event price and daily limit, and the absence of boosted rates are
-provisional. The original gift triggers are outside these pool rules.
+Seasonal hunters remain exclusive to their banner. One free single per banner per local day,
+30 Manda per additional single and 300 per 10+1 are owner decisions.
+The 3× weight per featured hunter within its rarity is provisional.
+No original rate or guarantee was established. The original gift triggers are outside these pool rules.
 
 **Selection tickets.** The owner excludes discovery and event hunters
 permanently. The recovered ARM64 client reads `gacha_specific` and

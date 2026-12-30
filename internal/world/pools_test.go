@@ -97,7 +97,7 @@ func TestActiveRecruitmentBanner(t *testing.T) {
 	for i := 6; i <= 8; i++ {
 		winStage(t, s, uid, i)
 	}
-	seedFreeManda(t, s, uid, 5)
+	seedFreeManda(t, s, uid, 65)
 	menu := func() []any {
 		return call(t, s, "/shop/GetGachaEventRef2", uid, 1).(Object)["event"].([]any)
 	}
@@ -140,8 +140,41 @@ func TestActiveRecruitmentBanner(t *testing.T) {
 	out := draw(id, 1)
 	card := out["card_list"].([]any)[0].(Object)
 	rank := int(card["rank"].(float64))
-	if !slices.Contains(rules.pool(s, nil, rank, "summer"), card["ref_id"].(string)) || out["user"].(Object)["free_iap_qty"] != 4.0 {
+	if !slices.Contains(rules.pool(s, nil, rank, "summer"), card["ref_id"].(string)) || out["user"].(Object)["free_iap_qty"] != 35.0 {
 		t.Fatal(out)
 	}
+	if draw(id, 1)["user"].(Object)["free_iap_qty"] != 5.0 {
+		t.Fatal("single not repeatable")
+	}
 	draw(id, 2001)
+}
+
+func TestBannerWeights(t *testing.T) {
+	s := server(t, ":memory:")
+	r := s.balance.recruitment
+	for _, banner := range append([]string{""}, r.Active...) {
+		for rank := 1; rank <= 4; rank++ {
+			counts := map[string]int{}
+			for _, ref := range r.drawPool(s, nil, rank, banner) {
+				counts[ref]++
+			}
+			for _, ref := range r.pool(s, nil, rank, banner) {
+				want := 1
+				if slices.Contains(r.Banners[banner], ref) {
+					want = 3
+				}
+				if counts[ref] != want {
+					t.Fatal(banner, rank, ref, counts[ref])
+				}
+				delete(counts, ref)
+			}
+			if len(counts) > 0 {
+				t.Fatal(counts)
+			}
+		}
+	}
+	r.FeaturedWeight = 1
+	if r.validate(s) == nil {
+		t.Fatal("missing boost accepted")
+	}
 }

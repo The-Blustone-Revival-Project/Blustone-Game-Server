@@ -12,14 +12,18 @@ var bannerTitles = map[string]string{
 }
 
 type recruitmentRules struct {
-	Active     []string            `json:"active_banners"`
-	Never      []string            `json:"never"`
-	Discovery  []string            `json:"after_discovery"`
-	Banners    map[string][]string `json:"banners"`
-	restricted map[string]bool
+	FeaturedWeight int                 `json:"featured_weight"`
+	Active         []string            `json:"active_banners"`
+	Never          []string            `json:"never"`
+	Discovery      []string            `json:"after_discovery"`
+	Banners        map[string][]string `json:"banners"`
+	restricted     map[string]bool
 }
 
 func (r *recruitmentRules) validate(s *Server) error {
+	if r.FeaturedWeight < 2 || r.FeaturedWeight > 100 {
+		return fmt.Errorf("featured_weight must be between 2 and 100")
+	}
 	if r.Never == nil || r.Discovery == nil || len(r.Banners) != len(bannerTitles) || r.Active == nil {
 		return fmt.Errorf("missing recruitment rules or invalid active banner")
 	}
@@ -73,6 +77,19 @@ func (r recruitmentRules) pool(s *Server, book map[string]int, rank int, banner 
 		return r.restricted[id] && !slices.Contains(r.Banners[banner], id) &&
 			!(book[id] > 0 && slices.Contains(r.Discovery, id))
 	})
+}
+
+// Weight only the already selected rarity. Other pools keep one entry per hunter.
+func (r recruitmentRules) drawPool(s *Server, book map[string]int, rank int, banner string) []string {
+	refs := r.pool(s, book, rank, banner)
+	for _, id := range r.Banners[banner] {
+		if slices.Contains(refs, id) {
+			for i := 1; i < r.FeaturedWeight; i++ {
+				refs = append(refs, id)
+			}
+		}
+	}
+	return refs
 }
 
 // Selection tickets always use the unrestricted catalog. Neither discovery

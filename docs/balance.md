@@ -212,19 +212,22 @@ redemptions. Trace exchanges, tutorial grants and outfits have independent
 rules.
 
 Each seasonal pool adds its own `banners` entries to that player's general
-pool. These additions have the usual odds within their rank. They stay
+pool. Roll the usual rarity first, including the 3 or 4 star bonus slot.
+Each featured hunter then has `featured_weight` times the chance of each
+ordinary hunter of that rank (default 3, integer range 2–100). They stay
 exclusive to the named banner even after discovery. A hunter may appear
 in only one exception list.
 
 The ordered `active_banners` list controls which seasonal offers appear.
 All seven are enabled for testing. Use an empty array to hide all seasonal
-offers. Restart after editing. Each banner costs one Manda and allows
-one draw per player per local day. Drawing removes just that banner until
-the 08:00 reset. Claims follow the banner key across restarts, reordering
+offers. Restart after editing. Each banner grants one free single per local
+day at 08:00. Repeatable singles cost 30 Manda and 10+1 costs 300 Manda.
+Paid draws earn the usual mileage and leave the free allowance untouched.
+Claims follow the banner key across restarts, reordering
 and temporary removal. The usual tutorial, stage and roster limits apply.
 
 For older external configurations, replace the singular `active_banner`
-with the list from [recruitment.json](../config/balance/recruitment.json).
+and add `featured_weight` using the values from [recruitment.json](../config/balance/recruitment.json).
 The former test offers are retired. Run `tools/New-EventCards.ps1` when
 updating an older reference directory and include the seven
 `recruit-*.png` files with the event cards.

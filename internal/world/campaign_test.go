@@ -35,54 +35,69 @@ func TestTimedRecruit(t *testing.T) {
 	}
 	ack(t, s, uid, 34, 0, 1)
 	offers := rows(menu)
-	if len(offers) != 7 || len(rows(periods)) != 0 || len(call(t, s, menu, uid, 1).(Object)["period"].([]any)) != 0 {
+	if len(offers) != 7 || len(rows(periods)) != 7 || len(call(t, s, menu, uid, 1).(Object)["period"].([]any)) != 7 {
 		t.Fatal("unexpected test or period offer")
 	}
+	const free = "/gacha_period/DrawGacha"
 	const regular = "/shop/GachaEvent"
 	ids := []string{}
 	for _, v := range offers {
 		row := v.(Object)
 		ids = append(ids, row["id"].(string))
 		price := row["price_list"].([]any)[0].(Object)
-		if price["cnt"] != 1.0 || price["price"] != 1.0 || row["is_contain_skin"] != 0.0 {
+		if price["cnt"] != 1.0 || price["price"] != 30.0 || row["price_list"].([]any)[1].(Object)["price"] != 300.0 || row["price_list"].([]any)[1].(Object)["cnt"] != 11.0 || row["is_contain_skin"] != 0.0 {
 			t.Fatal(row)
 		}
 	}
 	draw(regular, ids[0], ids[0], "1", "2", 2001)
-	seedFreeManda(t, s, uid, 7)
-	draw(regular, ids[0], ids[1], "1", "2", 2001)
-	draw(regular, ids[0], ids[0], "11", "2", 2001)
-	draw(regular, ids[0], ids[0], "1", "-1", 2001)
-	for _, path := range []string{"/skin/Gacha", "/gacha_period/DrawGacha"} {
-		draw(path, ids[0], ids[0], "1", "0", 2001)
-	}
+	seedFreeManda(t, s, uid, 630)
+	id := ids[0]
+	draw(regular, id, ids[1], "1", "2", 2001)
+	draw(regular, id, id, "10", "2", 2001)
+	draw(regular, id, id, "1", "-1", 2001)
+	draw(free, id, id, "11", "0", 2001)
+	draw("/skin/Gacha", id, id, "1", "0", 2001)
 	gold := 0
 	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, _ int64) Reply { gold = p.Gold; return ok(nil) }); err != nil {
 		t.Fatal(err)
 	}
 	logs := captureRecruitments(s)
-	for i, id := range ids {
-		result := draw(regular, id, id, "1", "2", 1)
+	check := func(result Object, granted, balance int) {
+		t.Helper()
 		user := result["user"].(Object)
-		gold += s.balance.slingshot.Great
-		if user["gold"].(Object)["cur"] != float64(gold) || user["free_iap_qty"] != float64(6-i) || len(result["card_list"].([]any)) != 1 || len(result["skin_list"].([]any)) != 0 {
+		if user["gold"].(Object)["cur"] != float64(gold) || user["free_iap_qty"] != float64(balance) || len(result["card_list"].([]any)) != granted {
 			t.Fatal(result)
 		}
-		draw(regular, id, id, "1", "2", 2001)
-		if len(rows(menu)) != 6-i {
-			t.Fatal("claims not independent", i)
+	}
+	for i, key := range ids {
+		check(draw(free, key, key, "1", "0", 1), 1, 630)
+		draw(free, key, key, "1", "0", 2001)
+		if len(rows(menu)) != 7 || rows(periods)[i].(Object)["cnt"] != 1.0 {
+			t.Fatal("claim not recorded", i)
 		}
 	}
-	if events := logs(t); len(events) != 7 || events[0]["source"] != "event" {
+	if events := logs(t); len(events) != 7 || events[0]["source"] != "daily" {
 		t.Fatal(events)
 	}
 	s.Store.Close()
 	s = server(t, db)
-	seedFreeManda(t, s, uid, 1)
-	if len(rows(menu)) != 0 {
-		t.Fatal("claims lost on restart")
+	draw(free, id, id, "1", "0", 2001)
+	check(draw(regular, id, id, "1", "0", 1), 1, 600)
+	gold += s.balance.slingshot.Great
+	result := draw(regular, id, id, "11", "2", 1)
+	check(result, 11, 300)
+	for i, v := range result["card_list"].([]any) {
+		card := v.(Object)
+		if card["index_id"] != float64(i) || (i == 10 && card["rank"].(float64) < 3) {
+			t.Fatal(card)
+		}
 	}
-	draw(regular, ids[0], ids[0], "1", "0", 2001)
+	rows(periods)
+	check(draw(regular, id, id, "11", "2", 1), 0, 300)
+	rows(menu)
+	check(draw(regular, id, id, "11", "0", 1), 11, 0)
+	rows(menu)
+	draw(regular, id, id, "1", "0", 2001)
 	end := int64(offers[0].(Object)["end_dtm"].(float64))
 	s.Store.now = func() time.Time { return time.Unix(end, 0) }
 	draw(regular, ids[0], ids[0], "1", "0", 2001)
@@ -91,9 +106,9 @@ func TestTimedRecruit(t *testing.T) {
 		t.Fatal("daily reset", renewed)
 	}
 	newID := renewed[0].(Object)["id"].(string)
-	draw(regular, newID, newID, "1", "0", 1)
+	draw(free, newID, newID, "1", "0", 1)
 	s.balance.recruitment.Active = []string{"summer", "christmas"}
-	if left := rows(menu); len(left) != 1 || left[0].(Object)["title"] != "Summer" {
+	if left := rows(menu); len(left) != 2 || rows(periods)[1].(Object)["cnt"] != 1.0 || rows(periods)[0].(Object)["cnt"] != 0.0 || left[0].(Object)["title"] != "Summer" {
 		t.Fatal("reordering reset claims", left)
 	}
 	s.balance.recruitment.Active = []string{}
