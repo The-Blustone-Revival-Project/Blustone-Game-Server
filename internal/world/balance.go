@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"slices"
 )
 
 // A tenth of a percentage point is both one roll in 1,000 and one unit
@@ -318,6 +319,10 @@ func (s *Server) publishVeteranLevels(days []int, maxRuns int) error {
 		}
 		if matches != 1 {
 			return fmt.Errorf("expected one dispatch benefit for rank %d", index)
+		}
+		benefits = slices.DeleteFunc(benefits, func(b Object) bool { return b["benefit_id"] == abyssResetBenefit })
+		if bonus := abyssBonus(index); bonus > 0 {
+			benefits = append(benefits, Object{"benefit_id": abyssResetBenefit, "type": 5, "title": "Abyss Reset", "desc": "", "param": fmt.Sprint(bonus)})
 		}
 		for key, title := range []string{"Fuel Recharge", "Invitations Recharge"} {
 			if bonus := refillBonus(index); bonus > 0 {

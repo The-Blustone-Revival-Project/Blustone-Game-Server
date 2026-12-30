@@ -35,7 +35,7 @@ func fuelReference() []Object {
 }
 
 type fuelStep struct{ minimum, amount int }
-type fuelBenefits struct{ veteran, guild, purchases []fuelStep }
+type fuelBenefits struct{ veteran, guild, purchases, abyssResets []fuelStep }
 
 // Read the same tables the client uses for the two bonus icons. A veteran
 // upgrade replaces the previous amount and carries across later sub-ranks.
@@ -59,6 +59,7 @@ func loadFuelBenefits(refs map[string]json.RawMessage) (fuelBenefits, error) {
 		if i == 0 && rank.Min != 0 || i > 0 && rank.Min <= levels.VIP[i-1].Min {
 			return fuelBenefits{}, errors.New("invalid veteran XP thresholds")
 		}
+		b.abyssResets = append(b.abyssResets, fuelStep{rank.Min, abyssBonus(i)})
 		b.purchases = append(b.purchases, fuelStep{rank.Min, refillBonus(i)})
 		for _, perk := range rank.Benefit {
 			if perk.ID == "UPGRADE_REWARD_ACTIVITY_SUPPLY_AP" {

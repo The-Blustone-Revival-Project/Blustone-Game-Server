@@ -7,7 +7,7 @@
   "items": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["abyss", "days", "fuel_cost", "free_entries", "purchasable_entries", "entry_price_rupees"],
+    "required": ["abyss", "days", "fuel_cost", "free_entries", "purchasable_entries", "reset_prices"],
     "if": {"properties": {"abyss": {"const": "Golden"}}},
     "then": {"required": ["stage_rupees"]},
     "else": {"not": {"required": ["stage_rupees"]}},
@@ -20,7 +20,16 @@
       },
       "fuel_cost": {"type": "integer", "minimum": 1, "maximum": 2147483647},
       "free_entries": {"type": "integer", "minimum": 0, "maximum": 99},
-      "entry_price_rupees": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+      "reset_prices": {
+        "type": "array", "minItems": 1, "maxItems": 99,
+        "items": {
+          "type": "object", "required": ["rupees", "manda"], "additionalProperties": false,
+          "properties": {
+            "rupees": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+            "manda": {"type": "integer", "minimum": 1, "maximum": 2147483647}
+          }
+        }
+      },
       "purchasable_entries": {"type": "integer", "minimum": 0, "maximum": 99}
     }
   }

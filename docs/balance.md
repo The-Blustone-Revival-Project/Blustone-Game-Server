@@ -277,13 +277,18 @@ does not require regenerating local map data.
 | days | One or more distinct English weekday names, Sunday through Saturday. The day changes at 08:00 local time. |
 | fuel_cost | Fuel spent at battle start on every stage of this map, including retries after defeat. Positive whole number, default 30. |
 | free_entries | Free attempts on each open day, 0–99. Default 1. |
-| purchasable_entries | Extra attempts available per open day, 0–99. Default 0 disables purchases. |
+| purchasable_entries | Base resets per open day, 0–99. Default 2. Zero disables purchases for all ranks. |
 | stage_rupees | Required for Golden only. Eight positive integer victory payouts, ordered from stage 1 to 8. Defaults rise from 7,500 to 60,000 in steps of 7,500. |
-| entry_price_rupees | Positive whole Rupees per extra attempt, up to 2,147,483,647. Default 500. |
+| reset_prices | Ordered prices per currency. Each row requires positive integer `rupees` and `manda`. Repeat the last row for later purchases. |
+
+Guru 3 and above receive one additional reset. Both currencies count toward
+the same daily map limit. Each uses its own price sequence, matching the
+client popup. The first Rupee purchase costs 30,000 and later ones cost
+60,000. The first Manda purchase costs 30 and later ones cost 60.
 
 A player can purchase one entry when out of attempts and outside a battle.
 A defeat returns both the entry and Fuel by default. Refunding a purchased
-entry keeps the purchase against the daily limit and does not reimburse Rupees.
+entry keeps the purchase against the daily limit and does not reimburse either currency.
 Unused entries expire at 08:00 local time, even if a battle finishes later.
 The server tracks each Abyss separately. Midday edits preserve free attempts
 spent and purchased entries already granted. A battle in progress keeps its

@@ -193,16 +193,16 @@ lower ranks, prices, or reset schedule.
 
 The three shop lookups use type 5 and the current rank. Activity Supply uses
 a separate `UPGRADE_REWARD_ACTIVITY_SUPPLY_AP` benefit. Its observed Guru 3
-bonus remains +15 fuel. Keep these historical observations separate from live
-settings. Before advertising higher limits, cover the extra price tiers and
-server checks, including both modes that read the Abyss key.
+bonus remains +15 fuel. The Abyss allowance below uses this shared client key.
+Check Missing Hunter Search on a Guru 3 device too. Its server retry rules
+remain independent and the client may display an extra attempt.
 
 ## Abyss Excavation
 
 | Setting | Assessment | Evidence |
 | --- | --- | --- |
 | Weekly rotation | Moderate inference | The original gameplay recording around 03:03â€“03:12 informed the selector and weekday labels. Mapping the first weekday to Sunday and using local 08:00 are working assumptions. |
-| One free entry and zero purchases per open map per day | Operator choice | Requested defaults for this server. |
+| One free entry and two base resets per open map per day | Operator choice | Requested defaults for this server. |
 | Displayed cost of 30 Fuel | Confirmed | A playerâ€™s 2019 battle preparation screenshot shows 30 beside the Fuel icon on Begin Battle. The map and stage number are outside the frame. |
 | Flat 30 Fuel across all 40 stages | Operator choice | The screenshot supports one price. Applying it across all difficulties is a balance choice. Each map can override fuel_cost. |
 | Refunding fuel on defeat in Cruise and Abyss | Operator choice | Full refunds match player recollection. The screenshot confirms a displayed cost only. Both modes have independent switches. |
@@ -212,12 +212,11 @@ server checks, including both modes that read the Abyss key.
 | Second and all later resets | Player report | 60,000 rupees or 60 Manda each. The price stays flat after the second reset. |
 | Golden Abyss stage 8 victory | Player report | 60,000 rupees. |
 | Golden Abyss stages 1–7 | Operator choice | Increase by 7,500 rupees per stage, preserving the existing linear progression. The original intermediate payouts are unknown. |
-| 500 rupees per extra entry | Operator choice | Inactive test price. Purchases are disabled. The server currently supports a flat rupee price only. |
+| Veteran allowance | Confirmed at Guru 3, provisional elsewhere | The Guru 3 screenshot shows +1. Apply +1 from Guru 3 through Legendary and zero below Guru 3 until earlier ranks are documented. |
+| Switching payment methods | Strong client evidence | The retry popup selects prices using each currency’s count plus one. Its request check adds both counts against the base plus the current Veteran benefit. |
 
-The first rupee reset would leave 30,000 rupees after a stage 8 victory.
-Later rupee resets would break even on a win, before considering fuel and
-materials. Confirm whether switching currencies advances the same counter
-and how veteran bonuses affect the allowance before setting a base limit.
+The first rupee reset leaves 30,000 rupees after a stage 8 victory.
+Later rupee resets break even on a win before considering fuel and materials.
 
 ## Rupee and Mirage shops
 
@@ -1008,8 +1007,8 @@ Only the matching observations above have direct historical support.
 - **Purchases.** 60 fuel or two invitations cost 5,000 rupees, five Manda
   or one matching coupon. A shared base limit of three per resource plus
   12, 14 or 16 at Guru 1, 2 or 3 reproduces the observed totals.
-  Legendary retains +16. Bait is unchanged. Ticket jackpots, rupee
-  exchange and extra paid Abyss resets remain deferred.
+  Legendary retains +16. Bait is unchanged. Ticket jackpots and rupee
+  exchange remain deferred. See Abyss Excavation for paid resets.
 - **Dispatch.** New jobs pay the lower of the stage rate and 155 rupees
   per completed battle. Each run independently rolls listed low, middle
   and high skill materials at 50%, 75% and 6%, plus Metron Fragments

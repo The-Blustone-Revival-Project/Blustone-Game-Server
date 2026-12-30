@@ -47,7 +47,7 @@ func TestAbyssLayout(t *testing.T) {
 		key := fmt.Sprintf("Z90%d", i)
 		a, row := rows[areaCount+1+i].(Object), selector[i].(Object)
 		if a["id"] != key || a["type"] != float64(3) || a["serial"] != float64(i) || a["resource_id"] != fmt.Sprintf("ST90%dBG", i) || a["title"] != want.name+" Abyss" ||
-			row["area_id"] != key || row["id"] != key || row["res_id"] != want.art || row["valid_day"] != want.days || row["try_cnt"] != float64(1) || row["reset_cnt"] != float64(0) {
+			row["area_id"] != key || row["id"] != key || row["res_id"] != want.art || row["valid_day"] != want.days || row["try_cnt"] != float64(1) || row["reset_cnt"] != float64(2) {
 			t.Fatalf("wrong selector or map %s", key)
 		}
 		for k, ref := range want.preview {

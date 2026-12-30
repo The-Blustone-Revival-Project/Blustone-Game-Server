@@ -14,7 +14,8 @@ type AbyssProgress struct {
 	Cleared          [abyssStages]bool
 	Chests           [3]int
 	Day              int64
-	Remaining, Reset int
+	Remaining, Reset int  // Reset is the total, including legacy Rupee purchases.
+	MandaResets      int  `json:"manda_resets,omitempty"`
 	FreeSpent        *int `json:"free_spent,omitempty"`
 }
 
@@ -46,7 +47,7 @@ func (x *Excavation) progress(area int) *AbyssProgress {
 // Preserve any purchased entries already in the save until the next day.
 func (a *AbyssProgress) roll(day int64, free int) {
 	if a.Day < day {
-		a.Day, a.Reset, a.FreeSpent = day, 0, new(int)
+		a.Day, a.Reset, a.MandaResets, a.FreeSpent = day, 0, 0, new(int)
 	}
 	if a.Reset > 0 {
 		return
@@ -70,7 +71,7 @@ func (a *AbyssProgress) stars() int {
 }
 
 func (a *AbyssProgress) row(id string) Object {
-	return Object{"abyss_id": id, "remain_try_cnt": a.Remaining, "reset_cnt_gold": a.Reset, "reset_cnt_iap": 0}
+	return Object{"abyss_id": id, "remain_try_cnt": a.Remaining, "reset_cnt_gold": a.Reset - a.MandaResets, "reset_cnt_iap": a.MandaResets}
 }
 
 func (p *Player) validExcavation() bool {
@@ -78,7 +79,7 @@ func (p *Player) validExcavation() bool {
 	activeKnown := false
 	for i := range abyssIDs {
 		a := x.progress(i)
-		if a.Reset < 0 || a.Reset > maxAbyssEntries || a.Remaining < 0 || a.Remaining > maxAbyssEntries || (a.FreeSpent != nil && (*a.FreeSpent < 0 || *a.FreeSpent > maxAbyssEntries)) || a.Day < 0 {
+		if a.Reset < 0 || a.Reset > maxAbyssEntries+maxAbyssBonus || a.MandaResets < 0 || a.MandaResets > a.Reset || a.Remaining < 0 || a.Remaining > maxAbyssEntries || (a.FreeSpent != nil && (*a.FreeSpent < 0 || *a.FreeSpent > maxAbyssEntries)) || a.Day < 0 {
 			return false
 		}
 		for _, claimed := range a.Chests {
@@ -134,13 +135,32 @@ func (s *Server) excavate(p *Player, path string, f url.Values, now int64, who I
 	}
 	a, m := x.progress(area), &s.abysses[area]
 	if path == "/abyss/Reset" {
-		if !m.days[weekday] || x.Active != nil || a.Remaining != 0 || a.Reset >= m.paid || f.Get("price_type") != "2" || p.Gold < m.price {
+		bonus := fuelBonus(s.fuel.abyssResets, p.Supply.veteranXP())
+		if !m.days[weekday] || x.Active != nil || a.Remaining != 0 || m.paid == 0 || a.Reset >= m.paid+bonus {
 			return reject("no reset available")
+		}
+		// The retry popup chooses each quote by currency, but checks the sum against one limit.
+		gold, free := p.Gold, p.Free
+		switch f.Get("price_type") {
+		case "2":
+			cost := m.price(a.Reset - a.MandaResets).Rupees
+			if p.Gold < cost {
+				return reject("insufficient rupees")
+			}
+			p.Gold -= cost
+		case "1":
+			cost := m.price(a.MandaResets).Manda
+			if p.Free < cost {
+				return reject("insufficient manda")
+			}
+			p.Free -= cost
+			a.MandaResets++
+		default:
+			return reject("unknown reset currency")
 		}
 		a.Reset++
 		a.Remaining = 1
-		p.Gold -= m.price
-		return ok(Object{"abyss": a.row(id), "user": Object{"gold": pair(p.Gold+m.price, p.Gold), "iap": p.manda(p.Free)}, "achievement": p.goals()})
+		return ok(Object{"abyss": a.row(id), "user": Object{"gold": pair(gold, p.Gold), "iap": p.manda(free)}, "achievement": p.goals()})
 	}
 	stage := f.Get("stage_id")
 	index := m.slot(stage)

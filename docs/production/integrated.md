@@ -372,11 +372,14 @@ Metron's three preview slots produce one fragment stack. Golden also
 credits 7,500 to 60,000 rupees on victory. External abyss.json overrides
 must include the eight `stage_rupees` amounts on Golden. Startup updates
 the client stage reference without regenerating private files. Each map
-defaults to one free entry per open day with purchases disabled.
+defaults to one free entry and two paid resets per open day, plus one
+reset at Guru 3 and above. Replace `entry_price_rupees` with `reset_prices`
+on every map in external overrides. Verify both payment options, the shared
+limit and the Missing Hunter Search retry display on a Guru 3 account.
 Every battle costs 30 Fuel by default. A defeat returns both fuel and the entry
 by default. Include defeat-refunds.json in any mounted balance directory.
 It also controls the separate Cruise fuel refund.
-Configure the [schedule, fuel cost, entry limits and Rupee price](../balance.md#abyss-excavation)
+Configure the [schedule, fuel cost, entry limits and reset prices](../balance.md#abyss-excavation)
 per map. Include abyss.json when mounting an external balance directory. Chests
 still require 3, 6 and 9 stars. The Sunday schedule is inferred from the
 first weekday label. Enemy waves, quantities, costs and guaranteed drops

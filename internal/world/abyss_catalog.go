@@ -23,20 +23,40 @@ func abyssStageID(area, slot int) string {
 	return fmt.Sprintf("a_%02d_%02d", area+1, slot+1)
 }
 
+const abyssResetBenefit = "UPGRADE_NUMBER_ABYSS_RESET"
+const maxAbyssBonus = 1
+
+func abyssBonus(rank int) int {
+	if rank >= 12 { // Guru 3, carried forward until better evidence is available.
+		return maxAbyssBonus
+	}
+	return 0
+}
+
+type abyssPrice struct {
+	Rupees int `json:"rupees"`
+	Manda  int `json:"manda"`
+}
+
+func (m abyssRules) price(used int) abyssPrice {
+	return m.prices[min(used, len(m.prices)-1)]
+}
+
 type abyssSetting struct {
-	StageRupees []int    `json:"stage_rupees,omitempty"`
-	Name        string   `json:"abyss"`
-	Days        []string `json:"days"`
-	Fuel        int      `json:"fuel_cost"`
-	Free        *int     `json:"free_entries"`
-	Price       int      `json:"entry_price_rupees"`
-	Paid        *int     `json:"purchasable_entries"`
+	StageRupees []int        `json:"stage_rupees,omitempty"`
+	Name        string       `json:"abyss"`
+	Days        []string     `json:"days"`
+	Fuel        int          `json:"fuel_cost"`
+	Free        *int         `json:"free_entries"`
+	Prices      []abyssPrice `json:"reset_prices"`
+	Paid        *int         `json:"purchasable_entries"`
 }
 
 type abyssRules struct {
-	payouts                 [abyssStages]int
-	days                    [7]bool
-	free, paid, price, fuel int
+	payouts          [abyssStages]int
+	days             [7]bool
+	free, paid, fuel int
+	prices           []abyssPrice
 }
 
 func (e *economy) configureAbysses(rows []abyssSetting) error {
@@ -54,13 +74,18 @@ func (e *economy) configureAbysses(rows []abyssSetting) error {
 		if r.Fuel < 1 || r.Fuel > 2147483647 {
 			return fmt.Errorf("abyss.json: invalid fuel cost for %s", r.Name)
 		}
-		if r.Price < 1 || r.Price > 2147483647 {
-			return fmt.Errorf("abyss.json: invalid Rupee price for %s", r.Name)
+		if len(r.Prices) == 0 || len(r.Prices) > maxAbyssEntries {
+			return fmt.Errorf("abyss.json: invalid reset price count for %s", r.Name)
+		}
+		for _, price := range r.Prices {
+			if price.Rupees < 1 || price.Rupees > 2147483647 || price.Manda < 1 || price.Manda > 2147483647 {
+				return fmt.Errorf("abyss.json: invalid reset price for %s", r.Name)
+			}
 		}
 		if r.Free == nil || r.Paid == nil || *r.Free < 0 || *r.Paid < 0 || *r.Free > maxAbyssEntries || *r.Paid > maxAbyssEntries || len(r.Days) == 0 {
 			return fmt.Errorf("abyss.json: invalid daily limits or missing weekdays for %s", r.Name)
 		}
-		rules := abyssRules{free: *r.Free, paid: *r.Paid, price: r.Price, fuel: r.Fuel}
+		rules := abyssRules{free: *r.Free, paid: *r.Paid, prices: r.Prices, fuel: r.Fuel}
 		if r.Name == "Golden" {
 			if len(r.StageRupees) != abyssStages {
 				return fmt.Errorf("abyss.json: Golden requires %d stage_rupees", abyssStages)
@@ -149,8 +174,9 @@ func (s *Server) loadAbysses(world mapCatalog) error {
 		}
 		raw, _ := json.Marshal(days)
 		row.Days, row.Tries, row.Resets = string(raw), m.free, m.paid
-		for n := 1; n <= m.paid; n++ {
-			catalog.Prices = append(catalog.Prices, resetPrice{id, n, 2, m.price})
+		for n := 1; m.paid > 0 && n <= m.paid+maxAbyssBonus; n++ {
+			price := m.price(n - 1)
+			catalog.Prices = append(catalog.Prices, resetPrice{id, n, 2, price.Rupees}, resetPrice{id, n, 1, price.Manda})
 		}
 		var items []string
 		rupees := false

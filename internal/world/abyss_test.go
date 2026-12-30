@@ -3,6 +3,7 @@ package world
 
 import (
 	"blustone-game-server/config/balance"
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -102,7 +103,10 @@ func TestAbyssCustomEntries(t *testing.T) {
 			rules[0].Days = []string{"Tuesday"}
 			*rules[0].Free = 2
 			*rules[0].Paid = 2
-			rules[0].Price = 137
+			rules[0].Prices = []abyssPrice{{137, 7}}
+			for i := 1; i < len(rules); i++ {
+				*rules[i].Paid = 0
+			}
 			rules[0].Fuel = 17
 			rules[0], rules[1] = rules[1], rules[0]
 			raw, err = json.Marshal(rules)
@@ -123,12 +127,12 @@ func TestAbyssCustomEntries(t *testing.T) {
 	catalog := call(t, s, "/reference/GetAbyss", id, 1).(Object)
 	row := catalog["list"].([]any)[0].(Object)
 	prices := catalog["reset_price"].([]any)
-	if row["valid_day"] != "[2]" || row["try_cnt"] != 2.0 || row["reset_cnt"] != 2.0 || len(prices) != 2 {
+	if row["valid_day"] != "[2]" || row["try_cnt"] != 2.0 || row["reset_cnt"] != 2.0 || len(prices) != 6 {
 		t.Fatal(catalog)
 	}
 	for n, raw := range prices {
 		price := raw.(Object)
-		if price["id"] != cavern || price["cnt"] != float64(n+1) || price["price"] != 137.0 || price["price_type"] != 2.0 {
+		if price["id"] != cavern || price["cnt"] != float64(n/2+1) || price["price"] != []float64{137, 7}[n%2] || price["price_type"] != float64(2-n%2) {
 			t.Fatal(price)
 		}
 	}
@@ -226,7 +230,9 @@ func TestAbyssMigrationAndLimits(t *testing.T) {
 		func(r []abyssSetting) { r[3].StageRupees = r[3].StageRupees[:7] },
 		func(r []abyssSetting) { r[3].StageRupees[7] = 0 },
 		func(r []abyssSetting) { r[0].StageRupees = r[3].StageRupees },
-		func(r []abyssSetting) { r[0].Price = 0 },
+		func(r []abyssSetting) { r[0].Prices[0].Rupees = 0 },
+		func(r []abyssSetting) { r[0].Prices[1].Manda = 0 },
+		func(r []abyssSetting) { r[0].Prices = nil },
 		func(r []abyssSetting) { *r[0].Paid = -1 },
 		func(r []abyssSetting) { r[0].Free = nil },
 		func(r []abyssSetting) { r[0].Name = r[1].Name },
@@ -238,6 +244,95 @@ func TestAbyssMigrationAndLimits(t *testing.T) {
 		bad(rows)
 		if new(economy).configureAbysses(rows) == nil {
 			t.Fatal("accepted invalid Abyss settings")
+		}
+	}
+}
+
+func TestAbyssVeteranResets(t *testing.T) {
+	s := server(t, ":memory:")
+	const id = 87
+	now := abyssSunday
+	s.Store.now = func() time.Time { return time.Unix(now, 0) }
+	openAbyss(t, s, id)
+	ranks := call(t, s, "/reference/GetLevel", id, 1).(Object)["vip"].([]any)
+	for i, rank := range ranks {
+		found := 0
+		for _, raw := range rank.(Object)["benefit"].([]any) {
+			b := raw.(Object)
+			if b["benefit_id"] == abyssResetBenefit {
+				found++
+				if b["param"] != "1" || b["type"] != 5.0 {
+					t.Fatal(i, b)
+				}
+			}
+		}
+		if (i < 12 && found != 0) || (i >= 12 && found != 1) {
+			t.Fatal(i, found)
+		}
+	}
+	var vip uint32
+	validate := s.Validate
+	s.Validate = func(ctx context.Context, id uint32, otp string) (Identity, error) {
+		who, err := validate(ctx, id, otp)
+		who.VIP = &vip
+		return who, err
+	}
+	set := func(xp, gold, free int) {
+		vip = uint32(xp)
+		t.Helper()
+		if _, err := s.Store.apply(t.Context(), id, func(p *Player, _ int64) Reply {
+			p.Gold, p.Free, p.AP = gold, free, 200
+			return ok(nil)
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	play := func() {
+		t.Helper()
+		start := call(t, s, "/abyss/Start", id, 1, "abyss_id", cavern, "stage_id", "a_01_01", "friend_pvid", "0", "friend_leader_id", "0", "vfid", "").(Object)
+		log := int(start["abyss"].(Object)["log_id"].(float64))
+		call(t, s, "/abyss/Complete", id, 1, "abyss_id", cavern, "stage_id", "a_01_01", "log_id", strconv.Itoa(log), "play_info", `{"clear":1}`)
+	}
+	reset := func(kind string, code int) Object {
+		t.Helper()
+		return call(t, s, "/abyss/Reset", id, code, "abyss_id", cavern, "price_type", kind).(Object)
+	}
+	set(0, 0, 0)
+	play()
+	reset("1", 2001)
+	reset("2", 2001)
+	set(0, 90000, 90)
+	reset("0", 2001)
+	if reset("2", 1)["user"].(Object)["gold"].(Object)["cur"] != 60000.0 {
+		t.Fatal("first Rupee price")
+	}
+	reset("1", 2001)
+	play()
+	if reset("1", 1)["user"].(Object)["iap"].(Object)["free_iap_qty"] != 60.0 {
+		t.Fatal("first Manda price")
+	}
+	play()
+	reset("1", 2001)
+	reset("2", 2001)
+	xp := int(ranks[12].(Object)["min_exp"].(float64))
+	set(xp, 60000, 60)
+	result := reset("1", 1)
+	row := result["abyss"].(Object)
+	if result["user"].(Object)["iap"].(Object)["free_iap_qty"] != 0.0 || row["reset_cnt_gold"] != 1.0 || row["reset_cnt_iap"] != 2.0 {
+		t.Fatal(result)
+	}
+	play()
+	reset("2", 2001)
+	now += daySeconds
+	row = call(t, s, "/lobby/GetAbyss", id, 1).(Object)["list"].([]any)[0].(Object)
+	if row["reset_cnt_gold"] != 0.0 || row["reset_cnt_iap"] != 0.0 || row["remain_try_cnt"] != 1.0 {
+		t.Fatal(row)
+	}
+	for _, cost := range []float64{30000, 60000, 60000} {
+		play()
+		set(xp, 60000, 0)
+		if reset("2", 1)["user"].(Object)["gold"].(Object)["cur"] != 60000-cost {
+			t.Fatal(cost)
 		}
 	}
 }

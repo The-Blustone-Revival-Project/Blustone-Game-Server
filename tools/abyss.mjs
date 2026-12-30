@@ -54,8 +54,11 @@ export function addAbysses(data) {
     data.GetArea.achieve_reward.push(...chests.map(row => ({...row, item_list: '[]', card_list: '[]'})));
     data.GetAbyss.list.push({id: area, area_id: area, valid_day: JSON.stringify(days), try_cnt: rules.free_entries,
       reset_cnt: rules.purchasable_entries, res_id: panel, reward_id_1: preview[0], reward_id_2: preview[1], reward_id_3: preview[2]});
-    for (let cnt = 1; cnt <= rules.purchasable_entries; cnt++) {
-      data.GetAbyss.reset_price.push({id: area, cnt, price_type: 2, price: rules.entry_price_rupees});
+    const limit = rules.purchasable_entries;
+    for (let cnt = 1; limit > 0 && cnt <= limit + 1; cnt++) { // Include Guru 3.
+      const price = rules.reset_prices[Math.min(cnt, rules.reset_prices.length) - 1];
+      data.GetAbyss.reset_price.push({id: area, cnt, price_type: 2, price: price.rupees},
+        {id: area, cnt, price_type: 1, price: price.manda});
     }
   }
 }
