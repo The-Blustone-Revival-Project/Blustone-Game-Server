@@ -120,13 +120,3 @@ func (s *Server) selectionPool(rank int) []string {
 func (s *Server) generalPool(p *Player, rank int) []string {
 	return s.balance.recruitment.pool(s, p.Book, rank, "")
 }
-
-// Legend 1 is the thirteenth ranked Veteran step. Full rosters defer the gift.
-func (s *Server) grantLegendHunter(p *Player, now int64) {
-	const vincent = "010"
-	if p.VincentGranted || len(p.Cards) >= 100 || len(s.fuel.purchases) <= 13 || p.Supply.veteranXP() < s.fuel.purchases[13].minimum || s.birth[vincent] != 4 {
-		return
-	}
-	p.issue(vincent, s.birth[vincent], 0, now)
-	p.VincentGranted = true
-}

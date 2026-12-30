@@ -40,3 +40,16 @@ Use the [API guide](https://github.com/The-Blustone-Revival-Project/Online-Servi
 and client observations together. When a shared compatibility defect appears,
 test it in both projects and port the smallest relevant fix. Keep each
 repository independently buildable. See [setup](setup.md) for local inputs.
+
+## TODO
+
+- [ ] Localize the Legendary 1 Vincent supply parcel using the player's game
+  language. Platform-V stores the login language for chat, but the current
+  `resolve-player-context` response omits it. Lobby entry and special inbox
+  refresh supply no language field. Expose the authenticated player's game
+  language in the existing PV response and pass it through Game Server
+  identity. Render the title when listing the parcel, with English fallback
+  for an unknown or absent preference. Never infer language from the flag.
+  Test English, Korean, Japanese, Simplified Chinese and Traditional Chinese.
+  Change language with a pending gift, verify that lobby and inbox show the
+  new title with the same ID, and confirm a single claim across languages.

@@ -428,9 +428,9 @@ func (s *Server) handle(r *http.Request) Reply {
 	result, err := s.Store.apply(withAction(r.Context(), path, f), who.PVID, func(p *Player, now int64) Reply {
 		p.daily = s.balance.daily
 		p.Supply.PlatformVIP = who.VIP
-		// All three login reads can arrive first. Issue and receipt share a save transaction.
-		if path == "/lobby/Enter" || path == "/lobby/GetCardInven" || path == "/lobby/GetCardBook" {
-			s.grantLegendHunter(p, now)
+		switch path {
+		case "/lobby/Enter", "/lobby/GetNotiInfo", "/supply/RefreshSpecialList":
+			s.offerLegendHunter(p)
 		}
 		p.refillAllowance = refillLimit + fuelBonus(s.fuel.purchases, p.Supply.veteranXP())
 		p.ProfileCountry = who.Country

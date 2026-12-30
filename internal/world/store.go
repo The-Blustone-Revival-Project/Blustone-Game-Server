@@ -191,6 +191,12 @@ func (p *Player) valid(id uint32) bool {
 		return false
 	}
 	ids := map[int]bool{}
+	if parcel := p.Supply.VincentParcel; parcel != 0 {
+		if p.VincentGranted || parcel < 1 || parcel >= p.NextID || parcel == p.Supply.ParcelID || parcel == p.Supply.BoxID {
+			return false
+		}
+		ids[parcel] = true
+	}
 	if box := p.Supply.BoxID; box != 0 {
 		if len(p.Stars) < 30 || box >= p.NextID {
 			return false

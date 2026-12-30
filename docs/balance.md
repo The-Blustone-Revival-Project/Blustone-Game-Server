@@ -25,7 +25,11 @@ subtracts one growth increment before publishing each stat. Use
 
 Each distinct hunter in the book adds one percentage point of critical
 damage (Offense), defense (Defense), attack (Bomber) or health (Support).
-Legendary 1 grants Vincent once per save when there is roster space.
+At Legendary 1, a permanent Supply inbox parcel offers one four-star
+Vincent per save. A full roster leaves the parcel pending. Collect All
+is atomic, so the player can claim other parcels individually or free
+one slot and retry. The gift unlocks Vincent in general draws on collection.
+Existing direct grants retain their receipt and cannot be collected again.
 
 ## Team progression and rupee exchange
 

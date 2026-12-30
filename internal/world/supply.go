@@ -32,6 +32,7 @@ type Calendar struct {
 	Fuel                                            [len(fuelWindows)]int64
 	WelcomeClaimed, AttendanceClaimed, LoginClaimed bool
 	ParcelID                                        int
+	VincentParcel                                   int `json:"vincent_parcel,omitempty"`
 	Expires                                         int64
 	Collected                                       bool
 }
@@ -109,6 +110,7 @@ func (c *Calendar) visit(now int64) {
 type gift struct {
 	gold, ap, free int
 	hunter         string
+	hunterRank     int
 }
 
 var welcome = [...]gift{{gold: 500}, {ap: 20}, {gold: 750}, {free: 10}, {ap: 30}, {gold: 1000}, {hunter: "001"}}
@@ -197,8 +199,30 @@ func (c Calendar) attendance() Object {
 		"attend_log": history(c.Attend, 1), "progress_cnt": c.Attend, "progress_log": history(c.Progress, 7),
 		"attend_newbie_inst": Object{"offer_target_cnt": Object{"cur": offer(c.Newbie, c.WelcomeClaimed, min(7, c.Visits))}}, "attend_newbie_log": history(c.Newbie, 1)}
 }
+
+const vincentRef = "010"
+const vincentRank = 4
+
+// Reserve a save-local ID once. Keep it independent of campaign cleanup,
+// changes in Veteran status and roster capacity. Older direct grants set
+// VincentGranted and must never receive a second copy here.
+func (s *Server) offerLegendHunter(p *Player) {
+	const legendaryOne = 13
+	if p.VincentGranted || p.Supply.VincentParcel != 0 || len(s.fuel.purchases) <= legendaryOne ||
+		p.Supply.veteranXP() < s.fuel.purchases[legendaryOne].minimum || s.birth[vincentRef] != vincentRank {
+		return
+	}
+	p.Supply.VincentParcel = p.NextID
+	p.NextID++
+}
+
 func (c Calendar) specials(now int64) []Object {
 	rows := c.welcomeParcel(now)
+	if c.VincentParcel != 0 {
+		rows = append(rows, Object{"id": c.VincentParcel, "expire_date": 0, "npc_id": "N001", "title": "Legendary 1 Reward — Vincent",
+			"gold": 0, "ap": 0, "bp": 0, "honor": 0, "free_iap": 0, "iap": 0, "user_exp": 0, "vip_exp": 0,
+			"is_skin_duplicate": 0, "str_id": "", "str_param": "", "item_list": "[]", "card_list": `[{"id":"` + vincentRef + `","qty":1}]`, "gem_list": []Object{}, "skin_list": "[]"})
+	}
 	if c.BoxID != 0 && !c.BoxOpened && now < c.BoxExpires {
 		rows = append(rows, Object{"id": c.BoxID, "expire_date": c.BoxExpires, "npc_id": "N001", "title": "Summit supplies",
 			"gold": 0, "ap": 0, "bp": 0, "honor": 0, "free_iap": 0, "iap": 0, "user_exp": 0, "vip_exp": 0,
@@ -226,7 +250,7 @@ func (p *Player) collect(g gift, now int64) Object {
 	u["vip_exp"], u["card_inven_max"] = pair(p.Supply.veteranXP(), p.Supply.veteranXP()), pair(100, 100)
 	cards := []Object{}
 	if g.hunter != "" {
-		id := p.issue(g.hunter, 1, 0, now)
+		id := p.issue(g.hunter, max(1, g.hunterRank), 0, now)
 		cards = append(cards, p.card(id).wire())
 	}
 	return Object{"user": u, "item": []Object{}, "card": cards, "achievement": []Object{}}

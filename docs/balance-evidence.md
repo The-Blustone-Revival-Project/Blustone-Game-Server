@@ -525,9 +525,12 @@ Halloween and use collection book discovery for the three gifted hunters.
 Seasonal hunters remain exclusive to their banner. One free single per banner per local day,
 30 Manda per additional single and 300 per 10+1 are owner decisions.
 The 3× weight per featured hunter within its rarity is provisional.
-No original rate or guarantee was established. Vincent is issued once per save on entering the lobby or reading the
-hunter inventory or book at Legendary 1 or above. The timing and deferral
-until there is space are project choices. No White Island verification or
+No original rate or guarantee was established. Vincent’s Legendary 1 gift is based on player recollection. The delivery
+method is a project choice. Lobby entry, village notification polling or
+an inbox refresh creates a permanent special supply once per save. Only
+collection grants the four-star hunter and records discovery. The client
+reads the card preview as a string containing an array of ID and quantity
+pairs. A zero expiry has a separate display path. Check that display on device. No White Island verification or
 historical event trigger is available for Sunny or Wonderland Tyltyl.
 
 **Type banners.** Owner decision. Attack, Defense, Gunner and Support

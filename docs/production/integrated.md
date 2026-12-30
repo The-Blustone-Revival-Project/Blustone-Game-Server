@@ -543,6 +543,10 @@ Back up the world before upgrading. Existing saves convert team XP on
 their next successful action. An older binary would misread converted
 XP and could discard exchange counters and gift receipts. Restore matching
 data if rolling back. Check a previously capped team, the four revised
-trace prices, a one-percent discovery increase, the Legend 1 Vincent gift
-and both Rupee shop payment methods. Check Area 47 at 30 stars separately
+trace prices, a one-percent discovery increase and both Rupee shop payment methods.
+The parcel title currently uses English. See the [localization TODO](../development.md#todo).
+At Legendary 1 check the Supply indicator, Vincent portrait and zero-expiry
+display. Verify that Vincent appears in inventory only after collection
+and the parcel stays gone after reconnecting. Test Collect All with
+a full roster and again with one free slot. Check Area 47 at 30 stars separately
 from the stage 470 Major Goal.

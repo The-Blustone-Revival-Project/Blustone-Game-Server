@@ -192,7 +192,7 @@ func (p *Player) inboxRows(now int64) []Object {
 }
 
 func (p *Player) claimInbox(ids []int, now int64) Reply {
-	if len(ids) == 0 || len(ids) > len(p.offers)+1 {
+	if len(ids) == 0 || len(ids) > len(p.offers)+2 {
 		return reject("invalid parcel list")
 	}
 	byID := map[int]supplyOffer{}
@@ -202,6 +202,16 @@ func (p *Player) claimInbox(ids []int, now int64) Reply {
 	var total gift
 	stacks := map[string]int{}
 	for _, id := range ids {
+		if id > 0 && id == p.Supply.VincentParcel {
+			if p.VincentGranted || total.hunter != "" {
+				return reject("invalid parcel list")
+			}
+			if len(p.Cards) >= 100 {
+				return reject("inventory full")
+			}
+			total.hunter, total.hunterRank = vincentRef, vincentRank
+			continue
+		}
 		if id == p.Supply.ParcelID && len(p.Supply.welcomeParcel(now)) == 1 {
 			p.Supply.Collected = true
 			total.gold = 250
@@ -239,6 +249,10 @@ func (p *Player) claimInbox(ids []int, now int64) Reply {
 		return reject("wallet full")
 	}
 	out := p.collect(total, now)
+	if total.hunter == vincentRef {
+		p.VincentGranted = true
+		p.Supply.VincentParcel = 0
+	}
 	user := out["user"].(Object)
 	if bp > 0 {
 		user["bp"] = pair(p.BP, p.BP+bp)
