@@ -495,6 +495,13 @@ Seasonal hunters remain exclusive to their banner. One free single per banner pe
 The 3× weight per featured hunter within its rarity is provisional.
 No original rate or guarantee was established. The original gift triggers are outside these pool rules.
 
+**Type banners.** Owner decision. Attack, Defense, Gunner and Support
+filter the general pool by GetCard role 1, 2, 3 and 4 respectively. The
+client packs contain matching sprite IDs for `E_JOB_ATT`, `E_JOB_DEF`,
+`E_JOB_GUN`, `E_JOB_SUP` and `E_SPRING`. CreateEventCell uses the
+local sprite branch for non-HTTP identifiers (ARM64 0x1368bcc–0x1368bec).
+Verify rendering on a device after deployment.
+
 **Selection tickets.** The owner excludes discovery and event hunters
 permanently. The recovered ARM64 client reads `gacha_specific` and
 `gacha_specific_only_4` in `CSRPlayData::ParseUserInfo` (0xf86730–0xf86784).

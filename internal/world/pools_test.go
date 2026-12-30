@@ -102,23 +102,34 @@ func TestActiveRecruitmentBanner(t *testing.T) {
 		return call(t, s, "/shop/GetGachaEventRef2", uid, 1).(Object)["event"].([]any)
 	}
 	offers := menu()
-	if len(offers) != 6 {
+	if len(offers) != 10 {
 		t.Fatal(offers)
 	}
 	rules := &s.balance.recruitment
 	mux := http.NewServeMux()
 	RegisterEvents(mux, nil, "../../.local/reference")
+	native := map[string]string{"attack": "E_JOB_ATT", "defense": "E_JOB_DEF", "gunner": "E_JOB_GUN", "support": "E_JOB_SUP", "spring": "E_SPRING"}
 	for i, key := range rules.Active {
 		ids := rules.Banners[key]
 		row := offers[i].(Object)
 		var targets []struct{ ID string }
-		if json.Unmarshal([]byte(row["target_char_id"].(string)), &targets) != nil || len(targets) != len(ids) || row["res_id"] != eventRoot+"recruit-"+key {
+		if json.Unmarshal([]byte(row["target_char_id"].(string)), &targets) != nil || len(targets) != len(ids) {
 			t.Fatal(row)
 		}
 		for i, target := range targets {
 			if target.ID != ids[i] {
 				t.Fatal(row)
 			}
+		}
+		if sprite, ok := native[key]; ok {
+			if row["res_id"] != sprite {
+				t.Fatal(row)
+			}
+			delete(native, key)
+			continue
+		}
+		if row["res_id"] != eventRoot+"recruit-"+key {
+			t.Fatal(row)
 		}
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, httptest.NewRequest("GET", row["res_id"].(string)+".png", nil))
@@ -129,6 +140,9 @@ func TestActiveRecruitmentBanner(t *testing.T) {
 		} else {
 			t.Fatal(key, w.Code)
 		}
+	}
+	if len(native) != 0 {
+		t.Fatal("missing native banners", native)
 	}
 	stale := offers[0].(Object)["id"].(string)
 	rules.Active = []string{"summer"}
@@ -176,5 +190,58 @@ func TestBannerWeights(t *testing.T) {
 	r.FeaturedWeight = 1
 	if r.validate(s) == nil {
 		t.Fatal("missing boost accepted")
+	}
+}
+
+func TestRoleRecruitment(t *testing.T) {
+	s := server(t, ":memory:")
+	rules := s.balance.recruitment
+	for _, book := range []map[string]int{nil, {"010": 1, "022": 1, "026": 1, "059": 1, "087": 1, "047": 1}} {
+		for rank := 1; rank <= 4; rank++ {
+			general := rules.pool(s, book, rank, "")
+			var combined []string
+			for i, key := range []string{"attack", "defense", "gunner", "support"} {
+				refs := rules.drawPool(s, book, rank, key)
+				if len(refs) == 0 {
+					t.Fatal(key, rank)
+				}
+				for _, id := range refs {
+					if s.training.hunters[id].role != i+1 {
+						t.Fatal(key, rank, id)
+					}
+				}
+				combined = append(combined, refs...)
+			}
+			slices.Sort(combined)
+			if !slices.Equal(combined, general) {
+				t.Fatal("type pools must partition general pool", rank, combined, general)
+			}
+		}
+	}
+}
+
+func TestRoleBannerBundles(t *testing.T) {
+	s := server(t, ":memory:")
+	const uid = 443
+	trainedParty(t, s, uid)
+	for stage := 6; stage <= 8; stage++ {
+		winStage(t, s, uid, stage)
+	}
+	seedFreeManda(t, s, uid, 1200)
+	for i, key := range []string{"attack", "defense", "gunner", "support"} {
+		s.balance.recruitment.Active = []string{key}
+		row := call(t, s, "/shop/GetGachaEventRef2", uid, 1).(Object)["event"].([]any)[0].(Object)
+		id := row["id"].(string)
+		out := call(t, s, "/shop/GachaEvent", uid, 1, "event_id", id, "ge_id", id, "cnt", "11", "bonus_level", "0").(Object)
+		cards := out["card_list"].([]any)
+		if len(cards) != 11 || out["user"].(Object)["free_iap_qty"] != float64(900-300*i) {
+			t.Fatal(key, out)
+		}
+		for slot, raw := range cards {
+			card := raw.(Object)
+			if s.training.hunters[card["ref_id"].(string)].role != i+1 || (slot == 10 && card["rank"].(float64) < 3) {
+				t.Fatal(key, slot, card)
+			}
+		}
 	}
 }

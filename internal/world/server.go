@@ -226,6 +226,17 @@ func (s *Server) Load(catalog, root string) error {
 	if err := s.training.load(s.refs, s.itemPrices); err != nil {
 		return err
 	}
+	// Role metadata is available only after the training catalog loads.
+	for _, key := range s.balance.recruitment.Active {
+		if banners[key].role == 0 {
+			continue
+		}
+		for rank := 1; rank <= 4; rank++ {
+			if len(s.balance.recruitment.pool(s, nil, rank, key)) == 0 {
+				return fmt.Errorf("empty %s recruitment rank %d", key, rank)
+			}
+		}
+	}
 	if s.Store != nil {
 		s.Store.skillRules = s.training.hunters
 	}

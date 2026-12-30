@@ -36,15 +36,20 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 			}
 			periods = append(periods, Object{"event_id": id, "binding_event_id": id, "is_skin_gacha": 0,
 				"max_cnt_per_day": 1, "price": 0, "price_type": 8, "draw_cnt": 1, "begin_utc": start, "end_utc": end,
-				"title": bannerTitles[banner], "desc": "One free single daily"})
-			// The client parses targets as a JSON string and appends .png to res_id.
+				"title": banners[banner].title, "desc": "One free single daily"})
+			// The client loads native sprite names directly and appends .png only to URLs.
+			resource := banners[banner].sprite
+			if resource == "" {
+				resource = eventRoot + "recruit-" + banner
+			}
+			// Type draws feature no individual hunters. Encode their targets as [].
 			targets := []Object{}
 			for _, ref := range rules.Banners[banner] {
 				targets = append(targets, Object{"id": ref})
 			}
 			encoded, _ := json.Marshal(targets)
-			rows = append(rows, Object{"id": id, "title": bannerTitles[banner], "desc": "One free single daily. Single 30 Manda, 10+1 for 300 Manda.", "option": "",
-				"res_id": eventRoot + "recruit-" + banner, "uri": "", "end_dtm": end, "is_contain_skin": 0,
+			rows = append(rows, Object{"id": id, "title": banners[banner].title, "desc": "One free single daily. Single 30 Manda, 10+1 for 300 Manda.", "option": "",
+				"res_id": resource, "uri": "", "end_dtm": end, "is_contain_skin": 0,
 				"target_char_id": string(encoded), "price_list": []Object{{"price_type": 8, "price": bannerSingle, "cnt": 1}, {"price_type": 8, "price": bannerBundle, "cnt": 11}}})
 			continue
 		}

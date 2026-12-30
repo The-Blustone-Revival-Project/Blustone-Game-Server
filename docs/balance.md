@@ -218,8 +218,21 @@ ordinary hunter of that rank (default 3, integer range 2–100). They stay
 exclusive to the named banner even after discovery. A hunter may appear
 in only one exception list.
 
-The ordered `active_banners` list controls which seasonal offers appear.
-All six are enabled for testing. Use an empty array to hide all seasonal
+Type banners filter each player's general pool by the role in GetCard.
+They use the same star odds and uniform selection within each tier.
+Only matching discovery unlocks join these pools. Starting counts are
+shown below.
+
+| Type | 1★ | 2★ | 3★ | 4★ | Total |
+|---|---:|---:|---:|---:|---:|
+| Attack | 3 | 3 | 10 | 6 | 22 |
+| Defense | 2 | 2 | 9 | 7 | 20 |
+| Gunner | 3 | 2 | 6 | 7 | 18 |
+| Support | 2 | 2 | 6 | 7 | 17 |
+
+The ordered `active_banners` list controls which offers appear.
+All six seasonal and four type banners are enabled for testing.
+Use an empty array to hide all banner
 offers. Restart after editing. Each banner grants one free single per local
 day at 08:00. Repeatable singles cost 30 Manda and 10+1 costs 300 Manda.
 Paid draws earn the usual mileage and leave the free allowance untouched.
@@ -230,8 +243,9 @@ For older external configurations, replace the singular `active_banner`
 and add `featured_weight` using the values from [recruitment.json](../config/balance/recruitment.json).
 Remove the former `lantern` key and move 059 into `halloween`. The old daily
 Lantern claim does not affect the Halloween allowance. Run `tools/New-EventCards.ps1` when
-updating an older reference directory and include the six
-`recruit-*.png` files with the event cards.
+updating an older reference directory and include the five
+`recruit-*.png` files with the event cards. Spring and the four type
+banners use built-in client sprites.
 
 ## Defeat refunds
 

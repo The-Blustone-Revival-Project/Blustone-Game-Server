@@ -36,7 +36,6 @@ New-FixtureEventCard 'stars' 'AIRPORT' 'Midgard Snowfields' 'Earn stars to unloc
 New-FixtureEventCard 'outfits' 'BOUTIQUE' 'Tyltyl collection' 'Try on three outfits in the Dress Shop.' '#782342' '#d6633b' '3'
 New-FixtureEventCard 'recruit-christmas' 'RECRUIT' 'Christmas' 'Free daily draw | 30 / 300 Manda' '#104039' '#ad2548' '10+1'
 New-FixtureEventCard 'recruit-valentine' 'RECRUIT' 'Valentine''s Day' 'Free daily draw | 30 / 300 Manda' '#6a1841' '#e24568' '10+1'
-New-FixtureEventCard 'recruit-spring' 'RECRUIT' 'Spring' 'Free daily draw | 30 / 300 Manda' '#205546' '#559c78' '10+1'
 New-FixtureEventCard 'recruit-summer' 'RECRUIT' 'Summer' 'Free daily draw | 30 / 300 Manda' '#125185' '#00a3bf' '10+1'
 New-FixtureEventCard 'recruit-halloween' 'RECRUIT' 'Halloween' 'Free daily draw | 30 / 300 Manda' '#321945' '#bf5521' '10+1'
 New-FixtureEventCard 'recruit-new-year' 'RECRUIT' 'New Year' 'Free daily draw | 30 / 300 Manda' '#701433' '#c99730' '10+1'

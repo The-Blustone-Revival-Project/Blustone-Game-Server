@@ -6,9 +6,16 @@ import (
 	"slices"
 )
 
-var bannerTitles = map[string]string{
-	"christmas": "Christmas", "valentine": "Valentine's Day", "spring": "Spring",
-	"summer": "Summer", "halloween": "Halloween", "new-year": "New Year",
+// A nonzero role filters the general catalog. Only seasonal banners add hunters.
+var banners = map[string]struct {
+	title, sprite string
+	role          int
+}{
+	"christmas": {title: "Christmas"}, "valentine": {title: "Valentine's Day"},
+	"spring": {title: "Spring", sprite: "E_SPRING"}, "summer": {title: "Summer"},
+	"halloween": {title: "Halloween"}, "new-year": {title: "New Year"},
+	"attack": {"Attack", "E_JOB_ATT", 1}, "defense": {"Defense", "E_JOB_DEF", 2},
+	"gunner": {"Gunner", "E_JOB_GUN", 3}, "support": {"Support", "E_JOB_SUP", 4},
 }
 
 type recruitmentRules struct {
@@ -24,11 +31,11 @@ func (r *recruitmentRules) validate(s *Server) error {
 	if r.FeaturedWeight < 2 || r.FeaturedWeight > 100 {
 		return fmt.Errorf("featured_weight must be between 2 and 100")
 	}
-	if r.Never == nil || r.Discovery == nil || len(r.Banners) != len(bannerTitles) || r.Active == nil {
+	if r.Never == nil || r.Discovery == nil || r.Banners == nil || r.Active == nil {
 		return fmt.Errorf("missing recruitment rules or invalid active banner")
 	}
 	for i, key := range r.Active {
-		if bannerTitles[key] == "" || slices.Contains(r.Active[:i], key) {
+		if banners[key].title == "" || slices.Contains(r.Active[:i], key) {
 			return fmt.Errorf("unknown or duplicate active banner %q", key)
 		}
 	}
@@ -48,7 +55,15 @@ func (r *recruitmentRules) validate(s *Server) error {
 	if err := add(r.Discovery); err != nil {
 		return err
 	}
-	for key := range bannerTitles {
+	for key := range r.Banners {
+		if b, ok := banners[key]; !ok || b.role != 0 {
+			return fmt.Errorf("invalid seasonal banner %q", key)
+		}
+	}
+	for key, b := range banners {
+		if b.role != 0 {
+			continue
+		}
 		if len(r.Banners[key]) == 0 {
 			return fmt.Errorf("missing hunters for %s", key)
 		}
@@ -69,11 +84,15 @@ func (r *recruitmentRules) validate(s *Server) error {
 // An empty banner selects the general pool. Discovery is per save and
 // persists through releasing a hunter. Seasonal ownership never unlocks it.
 func (r recruitmentRules) pool(s *Server, book map[string]int, rank int, banner string) []string {
-	if banner != "" && len(r.Banners[banner]) == 0 {
+	b, known := banners[banner]
+	if banner != "" && !known {
 		return nil
 	}
 	refs := s.catalogRank(rank)
 	return slices.DeleteFunc(refs, func(id string) bool {
+		if b.role != 0 && s.training.hunters[id].role != b.role {
+			return true
+		}
 		return r.restricted[id] && !slices.Contains(r.Banners[banner], id) &&
 			!(book[id] > 0 && slices.Contains(r.Discovery, id))
 	})

@@ -16,7 +16,7 @@
     "active_banners": {
       "type": "array",
       "uniqueItems": true,
-      "items": {"enum": ["christmas", "valentine", "spring", "summer", "halloween", "new-year"]}
+      "items": {"enum": ["christmas", "valentine", "spring", "summer", "halloween", "new-year", "attack", "defense", "gunner", "support"]}
     },
     "never": {"$ref": "#/$defs/hunters"},
     "after_discovery": {"$ref": "#/$defs/hunters"},
