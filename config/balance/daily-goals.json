@@ -8,5 +8,5 @@
   {"id": "skills", "target": 3, "npc": "N002", "title": "Train Skills", "desc": "Don't forget about training your skills!", "shortcut": "SKILL_UP", "item": "local_metron_fragment", "qty": 10},
   {"id": "areas", "target": 15, "npc": "N001", "title": "Clear Areas", "desc": "Clear Expedition Areas 15 times!", "shortcut": "MISSION_CLEAR", "ap": 30},
   {"id": "fish", "target": 1, "npc": "N001", "title": "Fishing", "desc": "Aim for a great success at Ice Fishing!", "shortcut": "FISHING", "gold": 1000},
-  {"id": "TODAY_QUEST", "target": 7, "npc": "N001", "title": "Bonus Goal Reward", "desc": "Finish seven daily goals to receive the completion reward.", "shortcut": "", "free": 5, "item": "LU003", "qty": 1}
+  {"id": "TODAY_QUEST", "target": 7, "npc": "N001", "title": "Bonus Goal Reward", "desc": "Collect seven daily goal rewards to receive the bonus.", "shortcut": "", "free": 5, "item": "LU003", "qty": 1}
 ]

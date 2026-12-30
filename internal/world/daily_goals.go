@@ -96,10 +96,12 @@ func (p *Player) goalReceipt(raw json.RawMessage) Reply {
 	return ok(json.RawMessage(updated))
 }
 
-func (p *Player) completedDaily() int {
+// Both goal views preview the previous bonus count plus one on collection.
+// Count distinct paid goals so an uncollected reward is never counted twice.
+func (p *Player) collectedDaily() int {
 	n := 0
 	for _, g := range p.daily {
-		if g.ID != "TODAY_QUEST" && p.Journal.Progress[g.ID] >= g.Target {
+		if g.ID != "TODAY_QUEST" && p.Journal.Paid[g.ID] {
 			n++
 		}
 	}
@@ -111,7 +113,7 @@ func (p *Player) dailyRows() []Object {
 	for _, g := range p.daily {
 		value, paid := min(g.Target, p.Journal.Progress[g.ID]), p.Journal.Paid[g.ID]
 		if g.ID == "TODAY_QUEST" {
-			value, paid = min(g.Target, p.completedDaily()), p.Journal.SummaryClaimed
+			value, paid = min(g.Target, p.collectedDaily()), p.Journal.SummaryClaimed
 			// The client checks only progress when enabling the bonus button.
 			if paid {
 				value = 0
@@ -138,7 +140,7 @@ func (p *Player) claimDaily(f url.Values) Reply {
 				out["reward"] = Object{"gold": pair(p.Gold, p.Gold)}
 				return ok(out)
 			}
-			if p.completedDaily() < g.Target {
+			if p.collectedDaily() < g.Target {
 				return reject("daily bonus unavailable")
 			}
 			p.Journal.SummaryClaimed = true

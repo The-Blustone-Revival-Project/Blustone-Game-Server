@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -166,13 +167,27 @@ func TestDailySummary(t *testing.T) {
 	claim(2001)
 	_, err := s.Store.apply(t.Context(), 79, func(p *Player, _ int64) Reply {
 		p.daily = s.balance.daily
-		for _, g := range p.daily[1:8] {
+		for _, g := range p.daily[:8] {
 			p.advanceDaily(g.ID, g.Target)
 		}
 		return ok(nil)
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	// Finishing several activities before opening Goals must not pre-credit
+	// the next collection. Both native views animate the saved count plus one.
+	checkDailyUpdate(t, s, 79, settle(), "TODAY_QUEST", 0)
+	claim(2001)
+	for i, g := range s.balance.daily[:7] {
+		if i == 6 {
+			s.Store.Close()
+			s = server(t, db)
+			checkDailyUpdate(t, s, 79, settle(), "TODAY_QUEST", 6)
+			claim(2001)
+		}
+		out := call(t, s, "/dailyquest/RequestReward", 79, 1, "daily_quest_id", g.ID, "target_val", strconv.Itoa(g.Target)).(Object)
+		checkDailyUpdate(t, s, 79, out, "TODAY_QUEST", float64(i+1))
 	}
 	checkDailyUpdate(t, s, 79, settle(), "TODAY_QUEST", 7)
 	receipt := claim(1)
@@ -193,7 +208,8 @@ func TestDailySummary(t *testing.T) {
 	if bonus["cur_val"] != 0.0 || bonus["is_rewarded"] != 1.0 {
 		t.Fatal(bonus)
 	}
-	call(t, s, "/dailyquest/RequestReward", 79, 1, "daily_quest_id", "areas", "target_val", "15")
+	more := call(t, s, "/dailyquest/RequestReward", 79, 1, "daily_quest_id", "areas", "target_val", "15").(Object)
+	checkDailyUpdate(t, s, 79, more, "TODAY_QUEST", 0)
 	call(t, s, "/dailyquest/RequestReward", 79, 2001, "daily_quest_id", "areas", "target_val", "15")
 	if claim(1)["reward"].(Object)["item"] != nil {
 		t.Fatal("duplicate grant")

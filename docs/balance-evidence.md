@@ -603,10 +603,17 @@ The screenshot confirms the quantities and the player
 identified the items as 5 Manda, 20 Veteran points and 1 high-quality
 fishing bait. The local catalog calls the bait LU003. The bonus does
 not count toward the seven. The panel also states that major goals do
-not reset. Whether each daily reward must be claimed first is unknown.
+not reset. The original server's exact eligibility rule remains unconfirmed.
 
-All nine goals now appear together. Seven completed activities qualify
-even before claiming individual payouts. Working triggers are a ranked
+**Collection timing (strong inference).** On 30 December 2026 a player
+reported an automatic claim after the sixth collection. Test rejected
+the early bonus and accepted it after the seventh. Both recovered
+client paths (popup and full list) capture the pre-claim TODAY_QUEST
+value and preview an increase of one when collecting a daily reward.
+Count each paid daily goal once for both the counter and eligibility.
+A completed activity still shows as ready to collect immediately.
+
+All nine goals appear together. Working triggers are a ranked
 Fight Club result (win or loss), a recruitment draw or trace exchange,
 each skill level purchased, manual victories and completed dispatch runs,
 a successful non-tutorial catch, the last chest on any Mirage floor,

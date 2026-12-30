@@ -250,7 +250,7 @@ call rolls back the local claim. Old sign-in requests keep their format.
 Include daily-goals.json and fishing.json in any WORLD_BALANCE_DIR
 override. The embedded defaults include both. The daily goal IDs are
 bound to gameplay events. List daily goals in first-to-last sequence and keep TODAY_QUEST last. The full list displays higher serials first within the same claim status and type. Its target selects the
-number of completed goals needed for the bonus. Player days start at 08:00 local time. See the [deployment notes](production/integrated.md) for the coordinated UTC exceptions.
+number of distinct daily goal rewards to collect for the bonus. Player days start at 08:00 local time. See the [deployment notes](production/integrated.md) for the coordinated UTC exceptions.
 
 Fishing prices are bronze, silver and gold in that order. The three
 distance rows run from near to far. Silver and gold are percentages,

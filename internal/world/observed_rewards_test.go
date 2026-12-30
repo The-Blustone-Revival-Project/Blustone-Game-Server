@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"testing"
 )
 
@@ -48,6 +49,9 @@ func TestDailyVeteranBonusRollback(t *testing.T) {
 		return ok(nil)
 	}); err != nil {
 		t.Fatal(err)
+	}
+	for _, g := range s.balance.daily[:7] {
+		call(t, s, "/dailyquest/RequestReward", 42, 1, "daily_quest_id", g.ID, "target_val", strconv.Itoa(g.Target))
 	}
 	claim(6)
 	receipt := claim(1)["reward"].(Object)
