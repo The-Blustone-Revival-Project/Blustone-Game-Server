@@ -244,7 +244,8 @@ and add `featured_weight` using the values from [recruitment.json](../config/bal
 Remove the former `lantern` key and move 059 into `halloween`. The old daily
 Lantern claim does not affect the Halloween allowance. Run `tools/New-EventCards.ps1` when
 updating an older reference directory and include the five
-`recruit-*.png` files with the event cards. Spring and the four type
+`recruit-*.png` files with the event cards. These use the 602 × 665 Spring
+canvas with the lower 150 pixels reserved for client controls. Spring and the four type
 banners use built-in client sprites.
 
 ## Defeat refunds

@@ -134,7 +134,7 @@ func TestActiveRecruitmentBanner(t *testing.T) {
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, httptest.NewRequest("GET", row["res_id"].(string)+".png", nil))
 		if w.Code == 200 {
-			if c, err := png.DecodeConfig(w.Body); err != nil || c.Width != 640 || c.Height != 280 {
+			if c, err := png.DecodeConfig(w.Body); err != nil || c.Width != 602 || c.Height != 665 {
 				t.Fatal(key, err)
 			}
 		} else {
