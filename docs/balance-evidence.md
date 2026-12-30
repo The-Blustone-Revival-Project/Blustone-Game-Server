@@ -207,8 +207,14 @@ server checks, including both modes that read the Abyss key.
 | Flat 30 Fuel across all 40 stages | Operator choice | The screenshot supports one price. Applying it across all difficulties is a balance choice. Each map can override fuel_cost. |
 | Refunding fuel on defeat in Cruise and Abyss | Operator choice | Full refunds match player recollection. The screenshot confirms a displayed cost only. Both modes have independent switches. |
 | Returning an entry on defeat | Operator choice | Matches a playerâ€™s recollection of the original service. Applies to free and purchased entries independently of fuel reimbursement. |
-| 500 Rupees per extra entry | Unconfirmed | Retains the earlier test refill price. The server now grants one entry per purchase. The original price and whether it escalated are unknown. |
-| Multiple purchase prices | Unconfirmed | One numbered price row per permitted purchase. Covered by server tests. Verify in the stock client before enabling paid entries. |
+| Two resets | Player report | One player recalled two available resets. Their veteran rank and whether the allowance included a veteran bonus are unknown. |
+| First reset | Player report | 30,000 rupees or 30 Manda. |
+| Second reset | Player report | 60,000 rupees or 60 Manda. |
+| 500 rupees per extra entry | Operator choice | Inactive test price. Purchases are disabled. The server currently supports a flat rupee price only. |
+
+The reported prices double on the second reset. Confirm whether switching
+currencies advances the same counter and whether the Guru 3 Abyss Reset +1
+benefit is included in the two reported resets before setting a base limit.
 
 ## Rupee and Mirage shops
 
