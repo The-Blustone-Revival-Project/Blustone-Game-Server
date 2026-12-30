@@ -21,9 +21,9 @@ hunters. Awakened forms remain attached to their original progression.
 Optional `level_one` and `next_rank` set HP, ATK and DEF at level one
 for the starting and immediately following ranks respectively. The loader
 subtracts one growth increment before publishing each stat. Use
-`TestTraceHunterOrder` to check roster membership, ranks and trace costs.
-Its power checks reflect provisional tuning. The client can reorder
-same-rarity cards independently of their strength.
+`TestTraceHunterCatalog` to check roster membership, ranks and trace costs.
+The separate strength tests use level-one benchmarks and promotion checks.
+The client can reorder same-rarity cards independently of their strength.
 
 Each distinct hunter in the book adds one percentage point of critical
 damage (Offense), defense (Defense), attack (Bomber) or health (Support).

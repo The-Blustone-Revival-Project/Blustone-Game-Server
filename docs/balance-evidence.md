@@ -689,13 +689,13 @@ of the test player's current inventory.
 | Bomber | 007 Metis | 098 Valentine Selene |
 | Support | 016 Bruce Bang | 094 Summer Leon |
 
-The directory provides no reliable same-rarity power constraints. The
-existing adjacent power checks preserve an earlier tuning choice. Revisit
-them when independent stat measurements conflict. Do not tune stats to
-correct display order.
+The directory provides no reliable same-rarity power constraints.
+[Strength tests](../internal/world/strength_test.go) use independent
+level-one observations, the current Teddy Bomber projection and promotion
+checks. Do not tune stats to correct display order.
 
-**Current implementation.** [Trace order test](../internal/world/trace_order_test.go)
-checks all 98 entries against the recorded groups below, with 97 eligible
+**Current implementation.** The [catalog test](../internal/world/trace_catalog_test.go)
+checks all 98 entries by role and rarity regardless of order, with 97 eligible
 for the rank catalog and Captain treated separately. The four corrections
 give 11/11/34/41. Halloween Riko borrows Riko’s missing two-star curve.
 [Balance overrides](../config/balance/hunter-ranks.json) approximate the
