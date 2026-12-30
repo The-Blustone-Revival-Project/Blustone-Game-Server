@@ -23,10 +23,11 @@ completion screenshot shows Team Level 109 in play, confirming progression
 beyond 99. Neither image establishes the XP thresholds or level-up rewards.
 
 **Player recollection.** The XP required for each successive team level
-grew exponentially. With regular fuel deliveries and natural fuel recovery,
-reaching team level 150 took about five years. This is an estimate based
-on play during the original service. The exact growth rate and per-level
-XP requirements remain unconfirmed.
+grew exponentially. No player reached team level 150 before the original
+service ended. Based on the pace of play, the player estimates that reaching
+150 would have taken about five years with regular fuel deliveries and
+natural fuel recovery. The exact growth rate and per-level XP requirements
+remain unconfirmed.
 
 **Server discrepancy.** At review, `teamLevel` in
 [mission.go](../internal/world/mission.go) caps team progression at 100.
