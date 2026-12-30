@@ -18,6 +18,26 @@ stat rows from another hunter. Recruitment, trace exchanges and the client
 catalog use the same base rank. Existing instances keep their current rank.
 The server keeps older lower ranks after the main progression for saved
 hunters. Awakened forms remain attached to their original progression.
+Optional `level_one` and `next_rank` set HP, ATK and DEF at level one
+for the starting and immediately following ranks respectively. The loader
+subtracts one growth increment before publishing each stat. Use
+`TestTraceHunterOrder` to check tuning against the original directory.
+
+Each distinct hunter in the book adds one percentage point of critical
+damage (Offense), defense (Defense), attack (Bomber) or health (Support).
+Legendary 1 grants Vincent once per save when there is roster space.
+
+## Team progression and rupee exchange
+
+Team level caps at 150. Ten 100-XP steps precede an estimated exponential
+curve reaching 1,916,250 XP. Existing saves convert once, preserving earned
+levels and fractional progress. Surplus above the old level 100 threshold
+carries forward. Newly crossed levels during conversion raise capacity
+without paying retroactive fuel.
+
+The Rupee shop gives 5,000 per coupon or five Manda, five times per local
+day before Veteran bonuses. Guru 1, 2 and 3 allow 17, 19 and 21 exchanges
+respectively. Legendary keeps 21. The allowance resets at local 08:00.
 
 ## Cruise dispatches
 

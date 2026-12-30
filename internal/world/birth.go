@@ -6,9 +6,13 @@ import (
 	"fmt"
 )
 
+type startingStats struct{ HP, Atk, Def int }
+
 type birthRule struct {
 	Rank     int
 	Fallback string
+	LevelOne *startingStats `json:"level_one"`
+	NextRank *startingStats `json:"next_rank"`
 }
 
 // The first ordinary stat row determines the base rank for both the client
@@ -85,6 +89,27 @@ func (s *Server) applyBirthRanks(rules map[string]birthRule) error {
 			}
 			if row == nil {
 				return fmt.Errorf("missing rank %d stats for %s", rank, id)
+			}
+			var base *startingStats
+			switch rank {
+			case rule.Rank:
+				base = rule.LevelOne
+			case rule.Rank + 1:
+				base = rule.NextRank
+			}
+			if base != nil {
+				var values Object
+				if err := json.Unmarshal(row, &values); err != nil {
+					return err
+				}
+				for key, n := range map[string]int{"hp": base.HP, "atk": base.Atk, "def": base.Def} {
+					var growth int
+					if _, err := fmt.Sscan(fmt.Sprint(values[key+"_up"]), &growth); err != nil || n <= growth || n > 100000 {
+						return fmt.Errorf("invalid %s level one %s", id, key)
+					}
+					values[key] = fmt.Sprint(n - growth)
+				}
+				row, _ = json.Marshal(values)
 			}
 			rows = append(rows, row)
 		}

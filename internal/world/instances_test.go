@@ -74,7 +74,11 @@ func TestBookRoleCoverage(t *testing.T) {
 			t.Fatal("invalid role effect")
 		}
 		for _, k := range []string{"atk", "def", "hp", "crt_chance", "crt_dmg"} {
-			if v, ok := stats[k]; !ok || v != 0 {
+			want := 0
+			if k == [5]string{"", "crt_dmg", "def", "atk", "hp"}[role] {
+				want = next[role] * 10000
+			}
+			if v, ok := stats[k]; !ok || v != want {
 				t.Fatal("unexpected bonus", k)
 			}
 		}

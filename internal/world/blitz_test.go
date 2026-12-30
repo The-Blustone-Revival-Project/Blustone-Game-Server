@@ -27,7 +27,7 @@ func TestTeamStrength(t *testing.T) {
 		}
 		total += cp
 	}
-	if total != 2125 {
+	if total != 2123 {
 		t.Fatal("party strength", total)
 	}
 }

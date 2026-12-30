@@ -38,6 +38,8 @@ type Tutorial struct {
 	Done int `json:"is_cleared"`
 }
 type Player struct {
+	VincentGranted     bool `json:"vincent_granted,omitempty"`
+	TeamCurve          bool `json:"team_curve,omitempty"`
 	refillAllowance    int
 	daily              []dailyGoal
 	skillRules         map[string]skillRequirements
@@ -118,7 +120,7 @@ type Item struct {
 }
 
 func fresh(id uint32, now int64) *Player {
-	return &Player{Version: 1, Scenario: "tutorial-fresh", PVID: id, Cards: []Card{
+	return &Player{TeamCurve: true, Version: 1, Scenario: "tutorial-fresh", PVID: id, Cards: []Card{
 		{ID: 1, Ref: "009", Rank: 1, Lock: 1, Registered: now - 1},
 		{ID: 2, Ref: "004", Rank: 1, Lock: 1, Registered: now}},
 		Book: map[string]int{"009": 1, "004": 1}, NextID: 3, Leader: 1, Deck: [5]int{1, 2}, Gold: 10000, AP: 50, MaxAP: 50, BP: inviteRules{}.withDefaults().Cap, Updated: now,
@@ -185,7 +187,7 @@ func (p *Player) valid(id uint32) bool {
 	if !p.validFishing() || !p.Guild.valid() || p.BP < 0 || !p.Refills.valid() || !p.validClub() || !p.validSearch() || !p.validExcavation() || !p.validMirage() {
 		return false
 	}
-	if !p.Supply.valid() || p.Version != 1 || p.PVID != id || p.Scenario != "tutorial-fresh" || p.AP < 0 || p.Gold < 0 || p.Free < 0 || p.card(p.Leader) == nil || !p.formation(p.Deck) {
+	if !p.Supply.valid() || p.XP < 0 || p.Version != 1 || p.PVID != id || p.Scenario != "tutorial-fresh" || p.AP < 0 || p.Gold < 0 || p.Free < 0 || p.card(p.Leader) == nil || !p.formation(p.Deck) {
 		return false
 	}
 	ids := map[int]bool{}
@@ -347,6 +349,7 @@ func (s *Store) apply(ctx context.Context, id uint32, run func(*Player, int64) R
 	case json.Unmarshal(before, &p) != nil || !p.valid(id):
 		return Reply{}, fmt.Errorf("unsupported or inconsistent player")
 	}
+	p.migrateTeamXP()
 	p.initCruiseGoal()
 	p.initSkills(s.skillRules)
 	p.invites = s.invites.withDefaults()

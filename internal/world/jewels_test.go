@@ -183,6 +183,7 @@ func TestJewelPreview(t *testing.T) {
 	if _, got := s.strength.withJewels(c, "", jewels); got != 8389 {
 		t.Errorf("Harley first Transcendence preview: %d", got)
 	}
+	// Two Defense discoveries, plus one Support discovery when Tyltyl completes Fate.
 	book := map[string]int{"009": 2, "046": 4}
 	if fateActive(c.Ref, book) {
 		t.Fatal("missing Tyltyl")
@@ -191,11 +192,11 @@ func TestJewelPreview(t *testing.T) {
 	if fateActive("017", book) {
 		t.Fatal("unrelated Fate bonus")
 	}
-	if _, got := s.strength.projectHunter(c, "", jewels, book); got != 8427 {
+	if _, got := s.strength.projectHunter(c, "", jewels, book); got != 8552 {
 		t.Errorf("Harley Transcendence with Fate: %d", got)
 	}
 	c.Overcome = 0
-	if view, got := s.strength.projectHunter(c, "", jewels, book); got != 7292 || view["hp"] != "1258" {
+	if view, got := s.strength.projectHunter(c, "", jewels, book); got != 7400 || view["hp"] != "1269" {
 		t.Errorf("Harley with Fate: %d HP %v", got, view["hp"])
 	}
 }

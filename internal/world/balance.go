@@ -324,9 +324,9 @@ func (s *Server) publishVeteranLevels(days []int, maxRuns int) error {
 		if bonus := abyssBonus(index); bonus > 0 {
 			benefits = append(benefits, Object{"benefit_id": abyssResetBenefit, "type": 5, "title": "Abyss Reset", "desc": "", "param": fmt.Sprint(bonus)})
 		}
-		for key, title := range []string{"Fuel Recharge", "Invitations Recharge"} {
+		for key, title := range []string{"Fuel Recharge", "Invitations Recharge", "Rupee Exchange"} {
 			if bonus := refillBonus(index); bonus > 0 {
-				benefits = append(benefits, Object{"benefit_id": []string{"UPGRADE_NUMBER_AP_CHARGE", "UPGRADE_NUMBER_BP_CHARGE"}[key], "type": 5, "title": title, "desc": "", "param": fmt.Sprint(bonus)})
+				benefits = append(benefits, Object{"benefit_id": []string{"UPGRADE_NUMBER_AP_CHARGE", "UPGRADE_NUMBER_BP_CHARGE", "UPGRADE_NUMBER_GOLD_EXCHANGE"}[key], "type": 5, "title": title, "desc": "", "param": fmt.Sprint(bonus)})
 			}
 		}
 		row["benefit"], _ = json.Marshal(benefits)

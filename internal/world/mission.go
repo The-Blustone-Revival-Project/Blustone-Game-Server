@@ -153,9 +153,8 @@ func stars(n int) []Object {
 	}
 	return out
 }
-func starLog(n int) string  { raw, _ := json.Marshal(stars(n)); return string(raw) }
-func pair(a, b int) Object  { return Object{"prev": a, "cur": b} }
-func teamLevel(exp int) int { return min(100, 1+exp/100) }
+func starLog(n int) string { raw, _ := json.Marshal(stars(n)); return string(raw) }
+func pair(a, b int) Object { return Object{"prev": a, "cur": b} }
 
 func (p *Player) rewardUser(gold, exp, refund int) Object {
 	goldBefore, expBefore, apBefore, capBefore := p.Gold, p.XP, p.AP, p.MaxAP

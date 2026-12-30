@@ -534,3 +534,15 @@ The previous run's earned chests remain claimable through the reward API
 until their respective thresholds are reached again. This lets the stock
 client request the last chest after the victory response. Verify map refresh
 and the final chest on a live client before relying on that display behavior.
+
+## Catalog and team progression rollout
+
+Ship the matching hunter-ranks.json with external balance directories.
+Restart the client to refresh GetCard, GetCardBook, GetItem and GetLevel.
+Back up the world before upgrading. Existing saves convert team XP on
+their next successful action. An older binary would misread converted
+XP and could discard exchange counters and gift receipts. Restore matching
+data if rolling back. Check a previously capped team, the four revised
+trace prices, a one-percent discovery increase, the Legend 1 Vincent gift
+and both Rupee shop payment methods. Check Area 47 at 30 stars separately
+from the stage 470 Major Goal.

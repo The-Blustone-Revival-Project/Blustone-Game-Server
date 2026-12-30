@@ -26,6 +26,28 @@ func (s *Server) publishObservedRewards() error {
 	if s.itemPrices == nil {
 		return nil
 	}
+	var book []struct {
+		Role   int    `json:"card_role"`
+		Count  int    `json:"target_cnt"`
+		Effect string `json:"effect"`
+	}
+	const bookPath = "/reference/GetCardBook"
+	if err := json.Unmarshal(s.refs[bookPath], &book); err != nil {
+		return err
+	}
+	for i, r := range book {
+		if r.Role < 0 || r.Role > 4 || r.Count < 0 {
+			return fmt.Errorf("invalid hunter book threshold")
+		}
+		effect := map[string]int{"atk": 0, "def": 0, "hp": 0, "crt_chance": 0, "crt_dmg": 0}
+		// The client divides by 10,000 to display a percentage.
+		if r.Role > 0 {
+			effect[[5]string{"", "crt_dmg", "def", "atk", "hp"}[r.Role]] = r.Count * 10000
+		}
+		raw, _ := json.Marshal(effect)
+		book[i].Effect = string(raw)
+	}
+	s.refs[bookPath], _ = json.Marshal(book)
 	s.refs["/reference/GetGuildContributionReward"], _ = json.Marshal(contributionRefs())
 	var battle, items, levels Object
 	var stages []Object
@@ -71,10 +93,22 @@ func (s *Server) publishObservedRewards() error {
 		}
 		offer["price_list"] = prices
 	}
+	// The gold popup resolves use type 11, then multiplies effect by provide_qty.
+	rupeePrices := []Object{}
+	for i := 1; i <= rupeeLimit+16; i++ {
+		rupeePrices = append(rupeePrices, Object{"price_type": 1, "buy_cnt": i, "price": refillPrices[1]})
+	}
+	items["global_item"] = append(offers, Object{"item_id": rupeeID, "buy_limit": rupeeLimit, "provide_qty": 1, "type": 1, "ticket_ref_id": "local_rupee_coupon", "ticket_qty": 1, "price_list": rupeePrices})
 	s.traces = map[string]searchOffer{}
 	rows, _ := items["item"].([]any)
 	for _, raw := range rows {
 		row, _ := raw.(Object)
+		switch row["id"] {
+		case rupeeID:
+			row["use_type"], row["effect"] = 11, fmt.Sprint(rupeeAmount)
+		case "local_rupee_coupon":
+			row["desc"] = "Exchange for 5,000 rupees at the Rupee shop."
+		}
 		if row["use_type"] != 3.0 {
 			continue
 		}
@@ -100,6 +134,11 @@ func (s *Server) publishObservedRewards() error {
 			s.searches[ref] = offer
 		}
 	}
+	user := make([]Object, teamCap)
+	for i, xp := range teamThresholds {
+		user[i] = Object{"min_exp": xp}
+	}
+	levels["user"] = user
 	fees, _ := levels["skill"].([]any)
 	for _, raw := range fees {
 		row, _ := raw.(Object)

@@ -9,6 +9,10 @@ import (
 )
 
 const refillLimit = 3
+const rupeeLimit = 5
+const rupeeAmount = 5000
+const rupeeIndex = 2
+const rupeeID = "RP1"
 
 var refillNames = [...]string{"local_ap", "local_bp"}
 var refillAmounts = [...]int{60, 2}
@@ -80,10 +84,16 @@ type purchases struct{ Manda, Gold, Coupon int }
 
 func (c purchases) total() int { return c.Manda + c.Gold + c.Coupon }
 
-type refillCounts [2]purchases
+type refillCounts [3]purchases
 
 func (r refillCounts) valid() bool {
-	for _, c := range r {
+	for i, c := range r {
+		if i == rupeeIndex {
+			if c.Gold != 0 || c.Manda < 0 || c.Coupon < 0 || c.Manda > rupeeLimit+16 || c.Coupon > rupeeLimit+16 || c.total() > rupeeLimit+16 {
+				return false
+			}
+			continue
+		}
 		if c.Manda < 0 || c.Gold < 0 || c.Coupon < 0 || c.Manda > maxRefills || c.Gold > maxRefills || c.Coupon > maxRefills || c.total() > maxRefills {
 			return false
 		}
@@ -91,8 +101,12 @@ func (r refillCounts) valid() bool {
 	return true
 }
 func (r refillCounts) inventory() []Object {
-	rows := make([]Object, 0, 6)
+	rows := make([]Object, 0, 8)
 	for i, c := range r {
+		if i == rupeeIndex {
+			rows = append(rows, Object{"item_id": rupeeID, "price_type": 1, "buy_cnt": c.Manda}, Object{"item_id": rupeeID, "price_type": 4, "buy_cnt": c.Coupon})
+			continue
+		}
 		for _, v := range [][2]int{{1, c.Manda}, {2, c.Gold}, {4, c.Coupon}} {
 			rows = append(rows, Object{"item_id": refillNames[i], "price_type": v[0], "buy_cnt": v[1]})
 		}
@@ -104,14 +118,28 @@ func (p *Player) buyRefill(f url.Values) Reply {
 	qty, q := number(f, "qty")
 	payment, m := number(f, "price_type")
 	id, o := number(f, "item_inst_id")
-	if idx < 0 || !q || qty != 1 || !m || !o || (payment == 4) != (id != 0) || p.Refills[idx].total() >= p.refillAllowance {
+	limit := p.refillAllowance
+	if f.Get("target_ref_id") == rupeeID {
+		idx = rupeeIndex
+		limit += rupeeLimit - refillLimit
+		if payment != 1 && payment != 4 {
+			return reject("invalid rupee payment")
+		}
+	}
+	if idx < 0 || !q || qty != 1 || !m || !o || (payment == 4) != (id != 0) || p.Refills[idx].total() >= limit {
 		return reject("invalid or exhausted refill")
 	}
 	resource, current := "ap", &p.AP
 	if idx == 1 {
 		resource, current = "bp", &p.BP
 	}
-	if *current > 2147483647-refillAmounts[idx] {
+	amount, coupon := rupeeAmount, "local_rupee_coupon"
+	if idx == rupeeIndex {
+		resource, current = "gold", &p.Gold
+	} else {
+		amount, coupon = refillAmounts[idx], refillNames[idx]+"_coupon"
+	}
+	if *current > 2147483647-amount {
 		return reject("capacity exceeded")
 	}
 	c := &p.Refills[idx]
@@ -137,7 +165,7 @@ func (p *Player) buyRefill(f url.Values) Reply {
 		count = &c.Gold
 	case 4:
 		n := slices.IndexFunc(p.Items, func(item Item) bool { return item.ID == id })
-		if n < 0 || p.Items[n].Ref != refillNames[idx]+"_coupon" || p.Items[n].Lock != 0 || p.Items[n].Qty < 1 {
+		if n < 0 || p.Items[n].Ref != coupon || p.Items[n].Lock != 0 || p.Items[n].Qty < 1 {
 			return reject("coupon unavailable")
 		}
 		p.Items[n].Qty--
@@ -150,10 +178,12 @@ func (p *Player) buyRefill(f url.Values) Reply {
 		return reject("unknown payment")
 	}
 	*count++
-	out["target_inst"] = Object{"item_id": refillNames[idx], "price_type": payment, "buy_cnt": pair(*count-1, *count)}
-	delta := pair(*current, *current+refillAmounts[idx])
-	*current += refillAmounts[idx]
-	delta[resource+"_charge_time"] = p.chargeTime(resource)
+	out["target_inst"] = Object{"item_id": f.Get("target_ref_id"), "price_type": payment, "buy_cnt": pair(*count-1, *count)}
+	delta := pair(*current, *current+amount)
+	*current += amount
+	if idx != rupeeIndex {
+		delta[resource+"_charge_time"] = p.chargeTime(resource)
+	}
 	user[resource] = delta
 	return ok(out)
 }

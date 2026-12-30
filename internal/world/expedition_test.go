@@ -13,6 +13,10 @@ func TestExpeditionCatalog(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "expedition.db")
 	s := server(t, db)
 	opening(t, s, 15)
+	// A full 500-stage sweep now takes more fuel than the level-up awards.
+	if _, err := s.Store.apply(t.Context(), 15, func(p *Player, _ int64) Reply { p.AP += 6000; return ok(nil) }); err != nil {
+		t.Fatal(err)
+	}
 	areas := call(t, s, "/reference/GetArea", 15, 1).(Object)["area"].([]any)
 	if len(areas) != 1+50+abyssCount {
 		t.Fatal("expected 50 destinations and a hidden tutorial")

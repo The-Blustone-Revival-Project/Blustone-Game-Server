@@ -282,7 +282,7 @@ func TestFullDormRejectsBundle(t *testing.T) {
 func TestRecruitCatalogAndOdds(t *testing.T) {
 	s := server(t, ":memory:")
 	seen := map[string]bool{}
-	for rank, want := range []int{0, 11, 10, 38, 38} {
+	for rank, want := range []int{0, 11, 11, 34, 41} {
 		if rank == 0 {
 			continue
 		}

@@ -29,9 +29,12 @@ service ended. Based on the pace of play, the player estimates that reaching
 natural fuel recovery. The exact growth rate and per-level XP requirements
 remain unconfirmed.
 
-**Server discrepancy.** At review, `teamLevel` in
-[mission.go](../internal/world/mission.go) caps team progression at 100.
-This evidence concerns the team, independent of individual hunter levels.
+**Implemented estimate.** [Team levels](../internal/world/team_level.go)
+keep ten 100-XP tutorial steps, then raise the cost by about 5.03% each step.
+Four 45-fuel deliveries and 240 recovered fuel per day at 30 XP per 12 fuel
+give 1,050 XP per day on average. At that pace 1,916,250 XP takes 1,825 days.
+This estimate excludes bonus fuel, missed recovery and other game modes.
+Individual hunter levels are independent.
 
 ## Searching Hunter
 
@@ -355,15 +358,18 @@ a list of `CSRSyncShop::BONUS_ITEM` entries to the result popup. The shared
 purchase handler can add inventory items. The callbacks do not establish
 the original reward tables.
 
-**Guru 3 rupee exchange offer (pending implementation).** The Rupee
+**Guru 3 rupee exchange offer.** The Rupee
 purchase screenshot confirms 21/21 daily purchases and a standard payout
 of 5,000 rupees for one coupon or five Manda. These are the displayed
 first-purchase prices. Later prices are unverified. The observed total
 supersedes the estimate of 19 based on fuel and invitation allowances.
-**Balance decision (pending implementation).** Use five daily rupee
+**Balance decision.** Use five daily rupee
 exchanges as the base allowance. Adding the documented Guru 3 bonus of
 16 gives the observed total of 21. The historical base is inferred,
 assuming no other bonuses. This decision applies only to rupee exchanges.
+The gold popup selects use type 11. Later purchases retain the same price.
+Using the fuel bonus schedule of +12/+14 at Guru 1/2 and carrying +16
+into Legendary are provisional. The coupon and Manda share one quota.
 
 **Confirmed rupee exchange outcome.** The "Very Successful Purchase"
 screen shows 1,600%, 80,000 rupees and a separate extra bonus of three
@@ -519,7 +525,10 @@ Halloween and use collection book discovery for the three gifted hunters.
 Seasonal hunters remain exclusive to their banner. One free single per banner per local day,
 30 Manda per additional single and 300 per 10+1 are owner decisions.
 The 3× weight per featured hunter within its rarity is provisional.
-No original rate or guarantee was established. The original gift triggers are outside these pool rules.
+No original rate or guarantee was established. Vincent is issued once per save on entering the lobby or reading the
+hunter inventory or book at Legendary 1 or above. The timing and deferral
+until there is space are project choices. No White Island verification or
+historical event trigger is available for Sunny or Wonderland Tyltyl.
 
 **Type banners.** Owner decision. Attack, Defense, Gunner and Support
 filter the general pool by GetCard role 1, 2, 3 and 4 respectively. The
@@ -543,7 +552,13 @@ event cards for now. The eight recovered 612 × 560 seasonal images are
 News posts. The Halloween post shows Jack O’Lantern with other hunters.
 It supports the grouping but does not establish the original pool odds.
 
-## Hunter collection bonuses (pending implementation)
+## Hunter collection bonuses
+
+The client reads integer effect fields and divides by 10,000 for percentage
+display. Each distinct discovery in the save contributes once, including
+Captain. Offense adds critical damage points. Other roles add percentages
+of base stats alongside jewel and Fate multipliers. Stacking is inferred.
+Untouched base previews exclude these player-specific bonuses.
 
 **Offense.** The Trace Hunter screenshot shows 28/29 Offense hunters
 discovered, with Critical Damage Bonus at 28.0% and a preview of 29.0%
@@ -588,7 +603,7 @@ same rarity remains an assumption. Some local item records match the 20,
 40, 80, 160 progression, but others contain placeholder quantities.
 Keep the tutorial's 10-trace Lapis recruitment separate from this progression.
 
-### Gameplay 3 catalog audit (corrections pending)
+### Gameplay 3 catalog audit
 
 Source: owner-supplied *Gameplay 3.mp4*, 5:24–6:30, Trace Hunter.
 All 98 entries appear across Offense (29), Defense (25), Bomber (21)
@@ -608,7 +623,7 @@ group first, with stronger entries generally first within each group.
 Equal-score ordering is unverified. Use the timestamps for evidence,
 not as a fixed server display sequence.
 
-**Base power validation requirement (pending implementation).** Preserve
+**Base power validation.** Preserve
 the observed sequence within each role, observed base rarity and trace
 eligibility group. Read each rarity column below from top to bottom and
 each cell left to right. Split each role at these observed boundaries,
@@ -631,9 +646,21 @@ boundary. Check actual display order separately for ties. Preserve measured
 stats and investigate conflicts before adjusting estimates. Ordering alone
 cannot establish exact power gaps or individual HP, ATK and DEF values.
 
-**Server comparison.** Checked the loaded card reference, birth ranks,
+**Current implementation.** [Trace order test](../internal/world/trace_order_test.go)
+checks all 98 entries against the recorded groups below, with 97 eligible
+for the rank catalog and Captain treated separately. The four corrections
+give 11/11/34/41. Halloween Riko borrows Riko’s missing two-star curve.
+[Balance overrides](../config/balance/hunter-ranks.json) approximate the
+observed level-one strengths for Riko, Rebecca, Sunny, Denali and Lapis.
+For conflicting or tied sequences, nearby ratings were pooled and separated
+by small provisional gaps, retaining similar stat proportions. These are
+tuning choices, not recovered individual stats. Lapis and Balian also have
+estimated two-star values to avoid losing power on promotion. Teddy Bomber’s
+measured stats take priority over the unexplained power difference.
+
+**Historical comparison at 54cc751.** Checked the loaded card reference, birth ranks,
 ordinary draw pools and trace exchange offers after rank overrides.
-Of 97 recruitable hunters, 93 agree. All four discrepancies currently
+Of 97 recruitable hunters, 93 agree. All four discrepancies originally
 start at 3★ and cost 80 traces. The footage supports 2★ and 40 for 034,
 and 4★ and 160 for 088, 095 and 085. Applying only these changes would
 move the 1★ through 4★ counts from 11/10/38/38 to 11/11/34/41.
@@ -765,7 +792,7 @@ do not compare equal ranks across tiers or establish the scoring formula.
 461–470 shows 14/30 stars and a Manda icon above the 30-star chest.
 The amount is unknown. This screenshot does not establish a Manda reward
 for clearing stage 470 alone or for other areas. The separate Major Goal
-below shows 7,000 rupees.
+below shows 7,000 rupees. The current 30-star chest retains its provisional 30 Manda and ticket. A regression test checks single collection.
 
 ## Cruise Major Goal
 
@@ -1007,8 +1034,8 @@ Only the matching observations above have direct historical support.
 - **Purchases.** 60 fuel or two invitations cost 5,000 rupees, five Manda
   or one matching coupon. A shared base limit of three per resource plus
   12, 14 or 16 at Guru 1, 2 or 3 reproduces the observed totals.
-  Legendary retains +16. Bait is unchanged. Ticket jackpots and rupee
-  exchange remain deferred. See Abyss Excavation for paid resets.
+  Legendary retains +16. Bait is unchanged. Rupee exchange grants 5,000 per coupon or five Manda.
+  Ticket jackpots remain deferred. See Abyss Excavation for paid resets.
 - **Dispatch.** New jobs pay the lower of the stage rate and 155 rupees
   per completed battle. Each run independently rolls listed low, middle
   and high skill materials at 50%, 75% and 6%, plus Metron Fragments
