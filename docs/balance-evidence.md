@@ -15,6 +15,17 @@ calculation can still be uncertain.
 | Unconfirmed | No evidence supports this particular number yet. |
 | Operator choice | An intentional setting for this server. Historical accuracy is not a goal for this setting. |
 
+## Team level cap
+
+**Confirmed announcement.** The Blustone 2.5.9.0 Update Preview screenshot
+announces a team level cap increase from 99 to 150. The separate dispatch
+completion screenshot shows Team Level 109 in play, confirming progression
+beyond 99. Neither image establishes the XP thresholds or level-up rewards.
+
+**Server discrepancy.** At review, `teamLevel` in
+[mission.go](../internal/world/mission.go) caps team progression at 100.
+This evidence concerns the team, independent of individual hunter levels.
+
 ## Searching Hunter
 
 | Setting | Evidence and confidence |
