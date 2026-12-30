@@ -146,3 +146,38 @@ Rejected requests, rolled-back changes and tutorial replays that grant
 nothing emit no outcomes. A repeat that commits another purchase counts
 again. Logs are best effort after commit and subject to collector outages
 and retention. Use saved inventory for reconciliation.
+
+### Android Back during a 10+1 reveal
+
+Use an isolated lab account with room for at least 22 more hunters. The
+following steps can spend a second ticket or another 300 Manda.
+
+1. Start with three GC10 tickets in one stack. Recruit once, reveal a card
+   and open its info button. From **See Details**, tap the in-game arrow,
+   then **Okay** on **Recruited**. Verify the same partial grid returns
+   and only one request reached `/shop/GachaPremium`.
+2. Open the portrait again. Send a short Android Back press while
+   **Recruited** is visible. Check for the opening movie and another
+   request. Opening details and locking a hunter are both optional.
+3. Compare with **Reveal All** followed by **One more time!**. This goes
+   directly to the next grid. Repeat with Manda and with a single ticket.
+   Check the persisted roster, payment, locks and mileage after reconnect.
+
+In BlueStacks the short press could restart the purchase. With tickets the
+roster went from 3 to 14 to 25. With Manda the second draw cost another
+300. With no ticket left the extra request failed and the first grant
+remained. A longer press returned to the grid in one trial. Timing is a
+suspected factor. Use the on-screen controls for the workaround.
+
+The two navigation paths can produce identical request bodies. In an
+isolated Transport replay experiment, Back and then an explicit repeat
+both hit the same cached Manda response. There was no intervening game
+request. A blanket cache can show old cards as a new purchase. Splitting
+three coupons into individual inventory rows also failed the test. The
+client offered a Manda repeat with two coupons still in the save.
+
+A fix should consume the purchase intent once and restore the existing
+result on scene re-entry. Only a deliberate repeat should create a new
+intent. Verify both payment paths, including a last ticket, partial reveals
+and rapid Back presses. A server-only fallback that limits each visit to
+one bundle would also affect the explicit repeat button.
