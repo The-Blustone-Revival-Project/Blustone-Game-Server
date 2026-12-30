@@ -203,9 +203,13 @@ Rank-specific tickets retain their guarantees. The tutorial has its own reward.
 [Recruitment settings](../config/balance/recruitment.json) list exceptions
 by hunter ID. All other ordinary hunters enter the general pool automatically.
 `never` excludes hunters from these draws. `after_discovery` uses each
-save's collection book, including hunters later released. Selection ticket
-lists and redemptions follow general eligibility. Trace exchanges, tutorial
-grants and outfits have independent rules.
+save's collection book, including hunters later released.
+
+Selection tickets use only the original unrestricted catalog. Even after
+discovery or during a banner, the server excludes every hunter listed in
+`never`, `after_discovery` or `banners` from both selection menus and
+redemptions. Trace exchanges, tutorial grants and outfits have independent
+rules.
 
 Each seasonal pool adds its own `banners` entries to that player's general
 pool. These additions have the usual odds within their rank. They stay

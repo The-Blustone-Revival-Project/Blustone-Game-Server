@@ -70,6 +70,12 @@ func (r recruitmentRules) pool(s *Server, book map[string]int, rank int, banner 
 	})
 }
 
+// Selection tickets always use the unrestricted catalog. Neither discovery
+// nor an active banner can add hunters to the menu or authorize redemption.
+func (s *Server) selectionPool(rank int) []string {
+	return s.balance.recruitment.pool(s, nil, rank, "")
+}
+
 func (s *Server) generalPool(p *Player, rank int) []string {
 	return s.balance.recruitment.pool(s, p.Book, rank, "")
 }

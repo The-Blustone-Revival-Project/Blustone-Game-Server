@@ -494,6 +494,14 @@ Seasonal hunters remain exclusive to their banner. These assumptions,
 the event price and daily limit, and the absence of boosted rates are
 provisional. The original gift triggers are outside these pool rules.
 
+**Selection tickets.** The owner excludes discovery and event hunters
+permanently. The recovered ARM64 client reads `gacha_specific` and
+`gacha_specific_only_4` in `CSRPlayData::ParseUserInfo` (0xf86730–0xf86784).
+`CSRPopUpCardBook::Create` retrieves the first list via `GetSelectGachaList`
+(0xfbd6bc) and the second via `GetMarker` (0xfbdaf4). The supply refresh
+callback updates the first list (0x154702c–0x1547040). Validate ticket
+redemptions against the same permanent exclusions as the advertised lists.
+
 **Artwork search.** The recovered EV_BANNER, UI_GACHA and package images
 include currency offers and seasonal package promotions. No complete set
 of matching recruitment cards was verified. Use the project's generated

@@ -57,6 +57,14 @@ func TestRecruitmentPools(t *testing.T) {
 		t.Fatal("incorrect discovery unlocks")
 	}
 	for key, ids := range extras {
+		s.balance.recruitment.Active = key
+		for rank := 1; rank <= 4; rank++ {
+			for _, ref := range s.selectionPool(rank) {
+				if !slices.Contains(base, ref) {
+					t.Fatal("special hunter in selection pool", key, ref)
+				}
+			}
+		}
 		for _, player := range []*Player{p, {}} {
 			want := append(all(player, ""), ids...)
 			slices.Sort(want)

@@ -26,13 +26,30 @@ func TestDailySignInTickets(t *testing.T) {
 		now = now.Add(24 * time.Hour)
 	}
 
+	// Exercise both kinds of unlock while the selection tickets are held.
+	s.balance.recruitment.Active = "christmas"
+	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, _ int64) Reply {
+		for _, ref := range []string{"010", "022", "026", "097", "082"} {
+			p.Book[ref] = s.birth[ref]
+		}
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
 	lobby := call(t, s, "/lobby/Enter", uid, 1).(Object)
 	three := lobby["gacha_specific"].([]any)
 	four := lobby["gacha_specific_only_4"].([]any)
 	refresh := call(t, s, "/supply/RefreshSpecialList", uid, 1).(Object)
-	if len(three) == 0 || len(four) == 0 || !reflect.DeepEqual(three, refresh["gacha_specific"]) ||
+	if len(three) != 31 || len(four) != 27 || !reflect.DeepEqual(three, refresh["gacha_specific"]) ||
 		!reflect.DeepEqual(three, call(t, s, "/shop/GachaSpecificList", uid, 1)) {
 		t.Fatal("selection roster missing or inconsistent")
+	}
+	for _, list := range [][]any{three, four} {
+		for _, ref := range list {
+			if s.balance.recruitment.restricted[ref.(string)] {
+				t.Fatal("restricted ticket option", ref)
+			}
+		}
 	}
 	logs := captureRecruitments(s)
 	premium := func(ref, kind, count string, code int) Object {
@@ -85,7 +102,7 @@ func TestDailySignInTickets(t *testing.T) {
 		logs = captureRecruitments(s)
 		id := tickets[choice.ref]
 		// A forged same-rarity selection cannot bypass the pool or spend a ticket.
-		for _, restricted := range []string{"051", "047", "097"} {
+		for _, restricted := range []string{"051", "047", "097", "010", "082"} {
 			call(t, s, use, uid, 2001, "inst_id", id, "target_ref_id", restricted)
 		}
 		call(t, s, use, uid, 2001, "inst_id", id, "target_ref_id", choice.wrong)

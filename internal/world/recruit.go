@@ -254,7 +254,7 @@ func (s *Server) selectRecruit(p *Player, f url.Values, now int64, draws *recrui
 	}
 	rank := map[string]int{"GC9": 3, "GC12": 4}[p.Items[slot].Ref]
 	ref := f.Get("target_ref_id")
-	if rank == 0 || !slices.Contains(s.generalPool(p, rank), ref) {
+	if rank == 0 || !slices.Contains(s.selectionPool(rank), ref) {
 		return reject("hunter outside selection list")
 	}
 	draws.source, draws.ticket = "selection", p.Items[slot].Ref
