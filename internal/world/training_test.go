@@ -37,9 +37,6 @@ func TestSkillGrowth(t *testing.T) {
 			if id == "025" && idx == 1 && (name != "RIP-Teddy" || !strings.Contains(desc, "teddy bear")) {
 				t.Fatal("missing observed Teddy Bomber training text")
 			}
-			if id == "004_1" && idx == 4 && !strings.Contains(desc, "damage") {
-				t.Fatal("awakened skill was matched to the base hunter")
-			}
 			trainable++
 			var growing int
 			for _, v := range effects {
@@ -69,7 +66,7 @@ func TestSkillGrowth(t *testing.T) {
 			}
 		}
 	}
-	if primary == nil || trainable != 565 {
+	if primary == nil || trainable != 98*5 {
 		t.Fatal("unexpected training roster", trainable)
 	}
 	primary["up_number"] = 0

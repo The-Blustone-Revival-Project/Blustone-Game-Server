@@ -19,6 +19,9 @@ func (c Card) wire() Object {
 func (p *Player) book() []Object {
 	rows := []Object{}
 	for _, ref := range slices.Sorted(maps.Keys(p.Book)) {
+		if awakenedAlias(ref) {
+			continue
+		}
 		rows = append(rows, Object{"ref_id": ref, "rank": p.Book[ref]})
 	}
 	return rows

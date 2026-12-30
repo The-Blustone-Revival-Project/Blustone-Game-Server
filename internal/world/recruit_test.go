@@ -338,7 +338,7 @@ func TestCorrectedBirthRanks(t *testing.T) {
 		t.Fatal("lost existing Florist Judith stats")
 	}
 	for _, id := range []string{"004_1", "026_1"} {
-		if first[id] != 5 || s.birth[id] != 0 {
+		if first[id] != 0 || s.birth[id] != 0 {
 			t.Fatal("changed awakened form", id)
 		}
 	}

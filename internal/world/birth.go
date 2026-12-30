@@ -4,7 +4,61 @@ package world
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 )
+
+func awakenedAlias(id string) bool {
+	base, step, ok := strings.Cut(id, "_")
+	return ok && len(base) == 3 && step != "" && strings.Trim(base+step, "0123456789") == ""
+}
+
+// Awakening is an instance step on a base hunter. The resource export also
+// contains NNN_step display aliases and synthetic one-trace items. Strip both
+// before building any indexes (including owner supplies) or publishing refs.
+// Keep the base card's complete stat array, including its awakened ranks.
+func filterAwakenedAliases(name string, data []byte) ([]byte, error) {
+	var items map[string]json.RawMessage
+	if name == "GetItem" {
+		if err := json.Unmarshal(data, &items); err != nil {
+			return nil, err
+		}
+		data = items["item"]
+	}
+	var rows []json.RawMessage
+	if err := json.Unmarshal(data, &rows); err != nil {
+		return nil, err
+	}
+	kept := rows[:0]
+	for _, row := range rows {
+		var key struct {
+			ID      string
+			UseType int `json:"use_type"`
+			Effect  json.RawMessage
+		}
+		if err := json.Unmarshal(row, &key); err != nil {
+			return nil, err
+		}
+		if items != nil {
+			if key.UseType != 3 {
+				kept = append(kept, row)
+				continue
+			}
+			if err := json.Unmarshal(key.Effect, &key.ID); err != nil {
+				return nil, err
+			}
+		}
+		if awakenedAlias(key.ID) {
+			continue
+		}
+		kept = append(kept, row)
+	}
+	raw, err := json.Marshal(kept)
+	if err != nil || items == nil {
+		return raw, err
+	}
+	items["item"] = raw
+	return json.Marshal(items)
+}
 
 type startingStats struct{ HP, Atk, Def int }
 

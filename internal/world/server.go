@@ -128,6 +128,12 @@ func (s *Server) Load(catalog, root string) error {
 		if err != nil || !json.Valid(data) || !s.catalog[path] {
 			return fmt.Errorf("invalid reference %s", name)
 		}
+		if name == "GetCard" || name == "GetItem" {
+			data, err = filterAwakenedAliases(name, data)
+			if err != nil {
+				return fmt.Errorf("%s: %w", name, err)
+			}
+		}
 		if name == "GetTargetStageMonster" {
 			if err = json.Unmarshal(data, &s.waves); err != nil {
 				return err
@@ -762,7 +768,13 @@ func (p *Player) route(path string, f url.Values, who Identity, now int64) Reply
 		if len(p.Stars) >= 27 {
 			offers = append(offers, Object{"item_id": "LU003", "price_type": 1, "buy_cnt": p.Fishing.Purchases})
 		}
-		return ok(Object{"item": append([]Item{}, p.Items...), "global_item": offers})
+		// Older owner supplies could contain placeholder traces. Do not send
+		// missing item references to the client or mutate the stored inventory.
+		items := slices.DeleteFunc(append([]Item{}, p.Items...), func(it Item) bool {
+			id, trace := strings.CutPrefix(it.Ref, "local_library_trace_")
+			return trace && awakenedAlias(id)
+		})
+		return ok(Object{"item": items, "global_item": offers})
 	case "/shop/BuyGlobalItem":
 		if f.Get("target_ref_id") == "LU003" {
 			return p.buyBait(f)

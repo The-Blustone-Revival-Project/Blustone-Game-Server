@@ -650,6 +650,12 @@ group first, with stronger entries generally first within each group.
 Equal-score ordering is unverified. Use the timestamps for evidence,
 not as a fixed server display sequence.
 
+**Awakened forms.** The Test phone screenshot showed seven extra Offense
+portraits at 0/1. These match the seven standalone awakened Offense IDs in
+the resource export. Exclude all 15 awakened aliases and their placeholder
+traces from the published catalog. Preserve awakening steps on the original
+hunter. Verify the published roster against all 98 entries in the footage.
+
 **Base power validation.** Preserve
 the observed sequence within each role, observed base rarity and trace
 eligibility group. Read each rarity column below from top to bottom and

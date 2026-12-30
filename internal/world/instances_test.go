@@ -84,8 +84,10 @@ func TestBookRoleCoverage(t *testing.T) {
 		}
 		next[role]++
 	}
+	// The imported bonus table can extend beyond the playable roster.
+	// Every reachable count must still have a contiguous threshold.
 	for role, maxCount := range limits {
-		if maxCount < 2 || next[role] != maxCount+1 {
+		if maxCount < 2 || next[role] < maxCount+1 {
 			t.Fatal("short role table", role, next[role], maxCount)
 		}
 	}
