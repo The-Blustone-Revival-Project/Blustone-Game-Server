@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math/rand/v2"
 	"net/http"
 	"net/url"
 	"os"
@@ -502,6 +503,8 @@ func (s *Server) handle(r *http.Request) Reply {
 			}
 		}
 		switch path {
+		case "/lobby/GetGemInven", "/lobby/GetGemGachaInfo", "/gem/DailyFreeGacha", "/gem/PaidGacha", "/gem/MileageGacha", "/gem/Sell", "/card_handler/EquipGem":
+			return p.jewels(path, f, now, s.balance.gems, rand.IntN)
 		case "/gem/LevelUp":
 			if p.Supply.rewardDay(now) < p.Mine.Day || !p.done(49, 0) {
 				return reject("Jewel Mine unavailable")
@@ -764,8 +767,6 @@ func (p *Player) route(path string, f url.Values, who Identity, now int64) Reply
 		return p.buyRefill(f)
 	case "/lobby/GetSkinInst", "/skin/Buy", "/skin/Seen", "/skin/PutOn":
 		return p.boutique(path, f)
-	case "/lobby/GetGemInven", "/lobby/GetGemGachaInfo", "/gem/DailyFreeGacha", "/gem/PaidGacha", "/gem/MileageGacha", "/gem/Sell", "/card_handler/EquipGem":
-		return p.jewels(path, f, now)
 	case "/lobby/GetGachaMileage":
 		return ok(p.gachaMileage())
 	case "/lobby/GetWeather":

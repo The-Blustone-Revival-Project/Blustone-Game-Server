@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["percent_by_star"],
+  "properties": {
+    "percent_by_star": {
+      "description": "Percentages for one through five stars in order. The server requires a total of 100.",
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": { "type": "number", "exclusiveMinimum": 0, "maximum": 100, "multipleOf": 0.1 }
+    }
+  }
+}

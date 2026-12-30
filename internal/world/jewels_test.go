@@ -5,11 +5,76 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
 )
+
+func TestGemGachaOdds(t *testing.T) {
+	odds := server(t, ":memory:").balance.gems
+	counts := [5]int{}
+	for roll := range 1000 {
+		counts[odds.rank(roll)-1]++
+	}
+	if counts != [5]int{450, 300, 180, 60, 10} {
+		t.Fatal(counts)
+	}
+	for _, rates := range []string{"[50,30,19,1]", "[45,30,18,7,0]", "[45,30,18,6,2]", "[45,30,18,5,1]", "[45,30,18,6,0.95,0.05]"} {
+		var g gemGacha
+		if json.Unmarshal([]byte(rates), &g.Rates) == nil && g.valid() {
+			t.Fatal(rates)
+		}
+	}
+	var custom gemGacha
+	if err := json.Unmarshal([]byte(`{"percent_by_star":[50,30,15,4.5,0.5]}`), &custom); err != nil || !custom.valid() || custom.rank(994) != 4 || custom.rank(995) != 5 {
+		t.Fatal(custom, err)
+	}
+}
+
+func TestGemGachaEverySlotRolls(t *testing.T) {
+	odds := server(t, ":memory:").balance.gems
+	for _, tc := range []struct {
+		path, form string
+		count      int
+	}{
+		{"/gem/DailyFreeGacha", "effect_id=1", 1},
+		{"/gem/PaidGacha", "pool_id=1&price_type=1&repat_count=1", 1},
+		{"/gem/PaidGacha", "pool_id=1&price_type=1&repat_count=10", 11},
+		{"/gem/MileageGacha", "effect_id=1&mile=10", 1},
+		{"/gem/MileageGacha", "effect_id=1&mile=30", 1},
+		{"/gem/MileageGacha", "effect_id=1&mile=50", 1},
+	} {
+		form, err := url.ParseQuery(tc.form)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, roll := range []int{0, 999} {
+			p := Player{NextID: 1, Free: 250, Tutorial: []Tutorial{{Kind: 49}}}
+			p.Mine.Mile = 400
+			if tc.path == "/gem/MileageGacha" {
+				p.Mine.Mile = 500
+			}
+			calls := 0
+			result := p.jewels(tc.path, form, 1800000000, odds, func(n int) int {
+				if n != 1000 {
+					t.Fatal(n)
+				}
+				calls++
+				return roll
+			})
+			if result.Code != 1 || calls != tc.count || len(p.Mine.Owned) != tc.count {
+				t.Fatal(tc, result, calls)
+			}
+			for _, j := range p.Mine.Owned {
+				if j.Rank != odds.rank(roll) {
+					t.Fatal(tc, roll, j)
+				}
+			}
+		}
+	}
+}
 
 func TestJewelMine(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "jewels.db")
@@ -42,7 +107,8 @@ func TestJewelMine(t *testing.T) {
 	call(t, s, free, id, 2001, "effect_id", "13")
 	first := draw(1)["gem"].([]any)[0].(Object)
 	j := fmt.Sprint(first["inst_id"])
-	if first["ref_id"] != "local_jewel_1_1_1" || !reflect.DeepEqual(inv()[0], first) {
+	firstRank := first["rank"].(float64)
+	if first["ref_id"] != fmt.Sprint("local_jewel_1_1_", firstRank) || !reflect.DeepEqual(inv()[0], first) {
 		t.Fatal("first draw")
 	}
 	draw(2001)
@@ -87,7 +153,7 @@ func TestJewelMine(t *testing.T) {
 	if !reflect.DeepEqual(detached["user"], put("0,0", "0,0", 1)["user"]) {
 		t.Fatal("duplicate removal")
 	}
-	if call(t, s, sell, id, 1, "inst_id", j).(Object)["user"].(Object)["gold"].(Object)["cur"] != before-5500+75 {
+	if call(t, s, sell, id, 1, "inst_id", j).(Object)["user"].(Object)["gold"].(Object)["cur"] != before-5500+75*firstRank {
 		t.Fatal("sale")
 	}
 	call(t, s, sell, id, 2001, "inst_id", j)
@@ -97,7 +163,7 @@ func TestJewelMine(t *testing.T) {
 		t.Fatal(err)
 	}
 	bundle := paid(10, 1)
-	if len(inv()) != 11 || inv()[10].(Object)["rank"] != float64(4) || bundle["user"].(Object)["free_iap_qty"] != float64(0) {
+	if len(inv()) != 11 || !reflect.DeepEqual(inv(), bundle["gem"]) || bundle["user"].(Object)["free_iap_qty"] != float64(0) {
 		t.Fatal("bundle")
 	}
 	call(t, s, mileage, id, 1, "mile", "10", "effect_id", "1")
@@ -113,7 +179,7 @@ func TestJewelMine(t *testing.T) {
 	}
 	s.Store.now = func() time.Time { return time.Unix(1800000000+daySeconds, 0) }
 	other := call(t, s, free, id, 1, "effect_id", "12").(Object)
-	if other["daily_free"] != float64(0) || other["gem"].([]any)[0].(Object)["ref_id"] != "local_jewel_2_12_1" {
+	if other["daily_free"] != float64(0) || other["gem"].([]any)[0].(Object)["ref_id"] != fmt.Sprint("local_jewel_2_12_", other["gem"].([]any)[0].(Object)["rank"]) {
 		t.Fatal("targeted free draw")
 	}
 	draw(2001)

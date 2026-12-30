@@ -140,6 +140,16 @@ That collection screen does not independently establish a guild level.
 A before-and-after price comparison across a level change would further
 test the interpretation.
 
+## Gem gacha
+
+**Operator decision.** All five ranks must be obtainable without a
+guaranteed high rank. The [default percentages](../config/balance/gem-gacha.json)
+of 45, 30, 18, 6 and 1 are provisional server tuning. Applying the same
+curve to free, paid, bonus and mileage gems is a design choice. The
+original odds are unknown. The local reference catalog covers all five
+ranks for each of 12 families and three equipment slots. Its pool art
+does not establish the original odds.
+
 ## Gem polishing
 
 The following applies to every destination level from 2 through 15 in

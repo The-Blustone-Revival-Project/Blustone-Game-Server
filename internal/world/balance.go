@@ -49,6 +49,7 @@ type dispatchRules struct {
 }
 
 type economy struct {
+	gems        gemGacha
 	recruitment recruitmentRules
 	daily       []dailyGoal
 	dispatch    dispatchRules
@@ -91,6 +92,12 @@ func (s *Server) readBalance(source fs.FS) error {
 	}
 	if err := read("gem-polishing.json", &cfg); err != nil {
 		return err
+	}
+	if err := read("gem-gacha.json", &cfg.gems); err != nil {
+		return err
+	}
+	if !cfg.gems.valid() {
+		return fmt.Errorf("gem-gacha.json requires five positive percentages totaling 100")
 	}
 	if err := read("guild-benefits.json", &cfg.tiers); err != nil {
 		return err

@@ -245,6 +245,11 @@ Mirage runs keep the deadline set at enrollment. For mounted balance files
 rename `first_hour_utc` to `first_hour_local` in markets.json, use 0 for
 Rupee and 8 for Mirage, and include daily-goals.json and fishing.json.
 
+Include [gem-gacha.json](../../config/balance/gem-gacha.json) in mounted
+balance directories before starting the new server. Check the Jewel Mine
+previews and result screens for a low-rank paid draw and mileage claim.
+The stock client may still show fixed artwork for these pools.
+
 An integrated world uses the current PV `world_context.activity_clock`.
 PV supplies the offset for the native `GetExtra.local_time` gauge and
 five absolute `boundaries_utc` timestamps. The world uses the latter for

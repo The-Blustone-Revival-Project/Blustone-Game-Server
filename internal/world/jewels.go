@@ -9,6 +9,34 @@ import (
 	"strconv"
 )
 
+type gemGacha struct {
+	Rates []percent `json:"percent_by_star"`
+}
+
+func (g gemGacha) valid() bool {
+	if len(g.Rates) != 5 {
+		return false
+	}
+	total := 0
+	for _, rate := range g.Rates {
+		if rate.units == 0 {
+			return false
+		}
+		total += rate.units
+	}
+	return total == 1000
+}
+
+func (g gemGacha) rank(roll int) int {
+	for i, rate := range g.Rates {
+		roll -= rate.units
+		if roll < 0 {
+			return i + 1
+		}
+	}
+	panic("gem roll outside validated distribution")
+}
+
 type jewelMine struct {
 	Day      int64
 	FreeUsed bool
@@ -103,7 +131,7 @@ func (m *jewelMine) info() Object {
 	}
 	return Object{"daily_free": free, "mileage": m.balance()}
 }
-func (p *Player) jewels(path string, f url.Values, now int64) Reply {
+func (p *Player) jewels(path string, f url.Values, now int64, odds gemGacha, roll func(int) int) Reply {
 	m := &p.Mine
 	if day := p.Supply.rewardDay(now); day > m.Day {
 		m.Day, m.FreeUsed, m.Paid = day, false, 0
@@ -127,7 +155,7 @@ func (p *Player) jewels(path string, f url.Values, now int64) Reply {
 	case "/card_handler/EquipGem":
 		return p.mountJewels(f)
 	}
-	count, rank := 1, 1
+	count := 1
 	key := "effect_id"
 	if path == "/gem/PaidGacha" {
 		key = "pool_id"
@@ -150,7 +178,7 @@ func (p *Player) jewels(path string, f url.Values, now int64) Reply {
 		p.Free -= 25 * n
 		m.Mile += 10 * n
 		m.Paid += n
-		count, rank = n, 3
+		count = n
 		if n == 10 {
 			count++
 		}
@@ -161,7 +189,6 @@ func (p *Player) jewels(path string, f url.Values, now int64) Reply {
 			return reject("no mileage reward")
 		}
 		m.Claimed[i] = true
-		rank = 3 + i
 		if !slices.Contains(m.Claimed[:], false) {
 			m.Awards++
 			m.Mile = 0
@@ -173,13 +200,10 @@ func (p *Player) jewels(path string, f url.Values, now int64) Reply {
 	if m.spare()+count > 300 {
 		return reject("jewel inventory full")
 	}
-	// Cycle through the three parts within the chosen family. Use the
-	// displayed minimum rank and guarantee a four-star bonus in a bundle.
+	// Keep the family and part rotation. Every slot rolls independently.
 	rows := []Object{}
 	for i := 0; i < count; i++ {
-		if i == 10 {
-			rank = 4
-		}
+		rank := odds.rank(roll(1000))
 		j := jewel{ID: p.NextID, Part: 1 + m.Draws%3, Family: family, Rank: rank, Level: 1}
 		p.NextID++
 		m.Draws++

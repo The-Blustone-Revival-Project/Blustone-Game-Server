@@ -146,6 +146,20 @@ original icon or use an empty object to disable all overrides. Reward IDs,
 prices and inventory quantities stay unchanged. Refresh client reference
 data when testing. Artwork hardcoded in the client is outside this setting.
 
+## Gem gacha
+
+[gem-gacha.json](../config/balance/gem-gacha.json) sets the Jewel Mine's
+`percent_by_star` in ascending order from one through five stars. The
+defaults are 45%, 30%, 18%, 6% and 1%. Use five positive percentages in
+increments of 0.1 percentage points totaling 100. Invalid settings prevent
+startup. Restart the server after changing the file.
+
+Daily free draws, paid singles, all eleven slots of a 10+1 and each
+mileage redemption use independent rolls from this distribution. There
+is no minimum above one star. At the defaults a bundle has about a 10.5%
+chance of at least one five-star gem. The selected family, rotating
+equipment slots, prices and mileage milestones are unchanged.
+
 ## Gem polishing
 
 Each row in [gem-polishing.json](../config/balance/gem-polishing.json) names
