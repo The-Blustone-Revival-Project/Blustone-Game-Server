@@ -295,12 +295,18 @@ func (s *Server) searchPower(p *Player, power int) bool {
 	return 2*total >= 3*power
 }
 
+func (p *Player) searchPartyBusy() bool {
+	// Timed Cruise dispatch has its own saved party and settlement.
+	// Keep the guided dispatch exclusive until its tutorial finishes.
+	return p.Battle != nil || p.Club.Active != 0 || (p.dispatchActive() && p.Dispatch.Count == 0)
+}
+
 // After a cold start between victory and the guided exchange, the client
 // can request the same battle again. Reuse the settled log. End will only
 // replay its preview, with no second item delta, charge or helper use.
 func (p *Player) canResumeSearch() bool {
 	x := &p.Search
-	if x.Active != nil || !p.done(37, 0) || p.done(37, 1) || !x.Cleared[guideSearch] || x.Last == nil || x.Last.Log != 1 || x.Last.Wave != x.Last.Max || p.Battle != nil || p.Club.Active != 0 || p.dispatchActive() {
+	if x.Active != nil || !p.done(37, 0) || p.done(37, 1) || !x.Cleared[guideSearch] || x.Last == nil || x.Last.Log != 1 || x.Last.Wave != x.Last.Max || p.searchPartyBusy() {
 		return false
 	}
 	return slices.ContainsFunc(x.Plays, func(play searchPlay) bool { return play.Ref == guideSearch && play.Log == x.Last.Log })
@@ -317,7 +323,7 @@ func (p *Player) beginSearch(id string, r searchOffer, h string) Reply {
 		}
 		return x.Active.beginReceipt([]Object{})
 	}
-	if p.Battle != nil || p.Club.Active != 0 || p.dispatchActive() || x.spent(h) || x.used(id) >= r.Limit || id != guideSearch && x.Target != "" && x.Target != id {
+	if p.searchPartyBusy() || x.spent(h) || x.used(id) >= r.Limit || id != guideSearch && x.Target != "" && x.Target != id {
 		return reject("Search unavailable")
 	}
 	guided := id == guideSearch && h == lantern && p.done(37, 0) && !p.done(37, 1) && x.LastID == 0

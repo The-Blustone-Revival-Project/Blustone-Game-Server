@@ -27,6 +27,9 @@ func TestSearch(t *testing.T) {
 		return op("End", code, "log_id", strconv.Itoa(id), "cleared_wave", strconv.Itoa(n), "play_info", `{"clear":1,"item_use":[]}`)
 	}
 	ack := func(step string, code int) { call(t, s, "/tuto/Clear", 9, code, "type", "37", "step", step) }
+	// Cruise dispatch runs in the background through both Search modes.
+	call(t, s, "/world/SetDeck", 9, 1, "deck_info", `[{"type":2,"list":[1]}]`)
+	job := call(t, s, "/mission/Entrust", 9, 1, "stage_id", stageID(4), "cnt", "1", "is_tuto", "0", "deck_type", "2").(Object)
 	ack("1", 2001)
 	ack("0", 1)
 	start("017", "other", 2001)
@@ -83,6 +86,7 @@ func TestSearch(t *testing.T) {
 	start(sienna, "", 2001)
 	s.Store.now = func() time.Time { return time.Unix(1800000000+daySeconds, 0) }
 	op("Reward", 2001, "ref_id", "017", "inst_id", strconv.Itoa(int(expiring["inst_id"].(float64))))
+	call(t, s, "/mission/EndEntrust", 9, 1, "entrust_id", strconv.Itoa(int(job["entrust_id"].(float64))))
 	winStage(t, s, 9, 11)
 	if len(start(sienna, lantern, 1)["consume_result"].([]any)) != 1 {
 		t.Fatal("missing spend")
