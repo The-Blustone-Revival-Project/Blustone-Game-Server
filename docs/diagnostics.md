@@ -226,3 +226,24 @@ In the same client the card information button covers the revealed card.
 The visible information symbol is a separate sprite. Tapping the center
 of a revealed card without a visible symbol still opened its portrait.
 Hiding the symbol alone would leave this route available.
+
+## 10+1 repeat purchase protection
+
+A successful premium bundle sets a persistent per-player flag. Until the
+same player calls `/shop/GetGachaEventRef2`, further 10+1 requests return
+success with empty card and consumption lists and zero cost. Look for
+`draw_blocked_by_reveal=true` in request diagnostics. An inventory refresh
+or period lookup alone leaves the flag set. Single draws are unchanged.
+
+The menu fetch is a proxy for leaving the reveal. The server cannot tell
+Android Back from an intentional "One more time!" purchase. Advise players
+to choose Okay and start another bundle from Recruit Hunters.
+
+Verified with the same BlueStacks client after adding protection:
+
+- Back from the first portrait triggered a blocked request, a brief network
+  warning and a menu refresh. The roster stayed at 25 and the second ticket
+  remained available. Buying from the menu then added exactly 11 hunters.
+- With no tickets left, "One more time!" showed a warning and returned to
+  the village. The balance stayed at 1,800 Manda and the roster at 36.
+  Reopening Recruit Hunters cleared the flag.

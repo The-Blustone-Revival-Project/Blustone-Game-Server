@@ -135,6 +135,8 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 		return ok(out)
 	}
 	if path == "/shop/GetGachaEventRef2" {
+		// This menu request also runs when there are no event offers.
+		p.ViewingBundleResults = false
 		return ok(Object{"event": rows, "period": periods})
 	}
 	if list {

@@ -100,6 +100,7 @@ type Player struct {
 	MileageHalf                   bool
 	MileageFull                   bool `json:",omitempty"`
 	RecruitCount                  int
+	ViewingBundleResults          bool `json:"viewing_bundle_results,omitempty"`
 	Attempt                       int
 	Battle                        *Battle
 	Last                          *Settlement

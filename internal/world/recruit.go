@@ -127,6 +127,11 @@ func (s *Server) publishSlingshot(r slingshotRules) error {
 // A missing, locked or incompatible ticket cannot fall back to Manda.
 func (s *Server) recruit(p *Player, f url.Values, now int64, draws *recruitmentBatch) Reply {
 	count, okCount := number(f, "cnt")
+	// The reveal grid can re-enter the purchase scene on Android Back.
+	// Check before capacity or payment, even if the last ticket was spent.
+	if okCount && count == 11 && p.ViewingBundleResults {
+		return p.recruitResult(count, 0, p.Mileage, []Object{}, []Object{})
+	}
 	kind, okKind := number(f, "gacha_type")
 	ticket, okTicket := number(f, "item_inst_id")
 	if !okCount || !okKind || (!okTicket && f.Get("item_inst_id") != "") || p.Battle != nil || (count != 1 && count != 11) || len(p.Cards)+count > 100 {
@@ -211,7 +216,14 @@ func (s *Server) recruit(p *Player, f url.Values, now int64, draws *recruitmentB
 	p.Mileage += cost / 3
 	p.Free -= cost
 	p.Gold += bonus
-	out := Object{"cnt": count, "cost": cost, "granted": count, "card": cards, "achievement": p.goals(),
+	if count == 11 {
+		p.ViewingBundleResults = true
+	}
+	return p.recruitResult(count, cost, before, cards, consumed)
+}
+
+func (p *Player) recruitResult(count, cost, before int, cards, consumed []Object) Reply {
+	out := Object{"cnt": count, "cost": cost, "granted": len(cards), "card": cards, "achievement": p.goals(),
 		"user":               Object{"iap_qty": 0, "free_iap_qty": p.Free, "gold": Object{"cur": p.Gold}},
 		"consumed_inst_list": consumed, "point": pair(before, p.Mileage)}
 	if count == 1 {

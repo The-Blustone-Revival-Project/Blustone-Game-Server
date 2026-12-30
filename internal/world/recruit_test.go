@@ -252,6 +252,10 @@ func TestMandaTenPlusOne(t *testing.T) {
 	}
 	s.Store.Close()
 	s = server(t, db)
+	if got := draw("1", "11", "0", 1); len(got["card"].([]any)) != 0 {
+		t.Fatal("lost reveal protection on restart")
+	}
+	call(t, s, "/shop/GetGachaEventRef2", id, 1)
 	draw("1", "11", "0", 2001)
 	saved := inventory()
 	if len(saved) != before+11 {
@@ -362,7 +366,7 @@ func TestBundleAfterHunterDetails(t *testing.T) {
 		f["bonus_level"][0] = level
 		var batch recruitmentBatch
 		r := s.recruit(p, f, 152, &batch)
-		if r.Code != 2001 || !slices.Equal(before, p.Cards) || len(p.Items) != 0 || p.Free != 600 || p.Mileage != 0 || len(batch.grants) != 0 {
+		if r.Code != 1 || len(r.Data.(Object)["card"].([]Object)) != 0 || !slices.Equal(before, p.Cards) || len(p.Items) != 0 || p.Free != 600 || p.Mileage != 0 || len(batch.grants) != 0 {
 			t.Fatal("repeat changed the original bundle or balance", level)
 		}
 	}
@@ -398,6 +402,7 @@ func TestSlingshotBundle(t *testing.T) {
 	}
 	draw := func(kind, item, level string, code int) Object {
 		t.Helper()
+		call(t, s, "/shop/GetGachaEventRef2", uid, 1)
 		return call(t, s, "/shop/GachaPremium", uid, code, "cnt", "11", "gacha_type", kind, "item_inst_id", item, "bonus_level", level).(Object)
 	}
 	check := func(out Object, want, free int) {
@@ -467,5 +472,57 @@ func TestSlingshotPaidSingle(t *testing.T) {
 	out := call(t, s, "/shop/GachaPremium", uid, 1, "cnt", "1", "gacha_type", "1", "item_inst_id", "0", "bonus_level", "1").(Object)
 	if out["user"].(Object)["gold"].(Object)["cur"] != float64(100+s.balance.slingshot.Good) {
 		t.Fatal(out["user"])
+	}
+}
+
+func TestBundleMenuBoundary(t *testing.T) {
+	s := server(t, ":memory:")
+	const uid = 814
+	const menu = "/shop/GetGachaEventRef2"
+	trainedParty(t, s, uid)
+	var ticket string
+	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, _ int64) Reply {
+		p.Free = 900
+		p.Gold = 10000
+		p.Mileage = 0
+		ticket = strconv.Itoa(p.NextID)
+		p.Items = append(p.Items, Item{ID: p.NextID, Ref: "GC10", Qty: 2})
+		p.NextID++
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	logs := captureRecruitments(s)
+	draw := func(kind, item string) Object {
+		t.Helper()
+		return call(t, s, "/shop/GachaPremium", uid, 1, "cnt", "11", "gacha_type", kind, "item_inst_id", item, "bonus_level", "2").(Object)
+	}
+	blocked := func(out Object, free, mileage, gold int) {
+		t.Helper()
+		user := out["user"].(Object)
+		point := out["point"].(Object)
+		if out["cnt"] != 11.0 || out["cost"] != 0.0 || out["granted"] != 0.0 || len(out["card"].([]any)) != 0 || len(out["consumed_inst_list"].([]any)) != 0 ||
+			user["free_iap_qty"] != float64(free) || user["gold"].(Object)["cur"] != float64(gold) || point["cur"] != float64(mileage) || point["prev"] != float64(mileage) {
+			t.Fatal(out)
+		}
+	}
+	first := draw("7", ticket)
+	if first["granted"] != 11.0 {
+		t.Fatal(first)
+	}
+	gold := 10000 + s.balance.slingshot.Great
+	blocked(draw("7", ticket), 900, 0, gold)
+	call(t, s, "/gacha_period/GetInst", uid, 1)
+	call(t, s, "/world/RefreshInven", uid, 1, "item_ref_list", `["GC10"]`)
+	call(t, s, menu, uid+1, 1)
+	blocked(draw("1", "0"), 900, 0, gold)
+	call(t, s, menu, uid, 1)
+	if draw("1", "0")["granted"] != 11.0 {
+		t.Fatal("menu did not release guard")
+	}
+	blocked(draw("1", "0"), 600, 100, gold+s.balance.slingshot.Great)
+	call(t, s, menu, uid, 1)
+	if draw("7", ticket)["granted"] != 11.0 || len(logs(t)) != 33 {
+		t.Fatal("remaining ticket or recruitment analytics")
 	}
 }

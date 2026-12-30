@@ -555,6 +555,7 @@ func (s *Server) handle(r *http.Request) Reply {
 			count := recruitOption(f, "cnt", 11)
 			diagnostics.Annotate(r, "recruitment",
 				"draw_count", count,
+				"draw_blocked_by_reveal", count == 11 && p.ViewingBundleResults,
 				"draw_type", recruitOption(f, "gacha_type", 8),
 				"draw_bonus", recruitOption(f, "bonus_level", 3),
 				"draw_payment", p.recruitmentPayment(f),

@@ -67,6 +67,7 @@ func TestDailySignInTickets(t *testing.T) {
 	if len(premium("GC10", "7", "11", 1)["card"].([]any)) != 11 {
 		t.Fatal("expected ten plus one")
 	}
+	call(t, s, "/shop/GetGachaEventRef2", uid, 1)
 	premium("GC10", "7", "11", 2001)
 
 	if events := logs(t); len(events) != 13 || events[0]["ticket"] != "GC7" || events[12]["ticket"] != "GC10" || events[12]["source"] != "ticket" {
