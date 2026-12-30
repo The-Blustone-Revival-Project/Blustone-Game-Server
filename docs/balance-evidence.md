@@ -207,14 +207,17 @@ server checks, including both modes that read the Abyss key.
 | Flat 30 Fuel across all 40 stages | Operator choice | The screenshot supports one price. Applying it across all difficulties is a balance choice. Each map can override fuel_cost. |
 | Refunding fuel on defeat in Cruise and Abyss | Operator choice | Full refunds match player recollection. The screenshot confirms a displayed cost only. Both modes have independent switches. |
 | Returning an entry on defeat | Operator choice | Matches a playerâ€™s recollection of the original service. Applies to free and purchased entries independently of fuel reimbursement. |
-| Two resets | Player report | One player recalled two available resets. Their veteran rank and whether the allowance included a veteran bonus are unknown. |
+| Reset limit | Unconfirmed | The player described pricing only. The number of allowed resets remains unknown. |
 | First reset | Player report | 30,000 rupees or 30 Manda. |
-| Second reset | Player report | 60,000 rupees or 60 Manda. |
+| Second and all later resets | Player report | 60,000 rupees or 60 Manda each. The price stays flat after the second reset. |
+| Golden Abyss stage 8 victory | Player report | 60,000 rupees. |
+| Golden Abyss stages 1–7 | Operator choice | Increase by 7,500 rupees per stage, preserving the existing linear progression. The original intermediate payouts are unknown. |
 | 500 rupees per extra entry | Operator choice | Inactive test price. Purchases are disabled. The server currently supports a flat rupee price only. |
 
-The reported prices double on the second reset. Confirm whether switching
-currencies advances the same counter and whether the Guru 3 Abyss Reset +1
-benefit is included in the two reported resets before setting a base limit.
+The first rupee reset would leave 30,000 rupees after a stage 8 victory.
+Later rupee resets would break even on a win, before considering fuel and
+materials. Confirm whether switching currencies advances the same counter
+and how veteran bonuses affect the allowance before setting a base limit.
 
 ## Rupee and Mirage shops
 

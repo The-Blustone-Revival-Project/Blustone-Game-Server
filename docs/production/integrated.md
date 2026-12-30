@@ -369,7 +369,9 @@ without granting its rewards again.
 
 These are test settings. A win grants two of each distinct material.
 Metron's three preview slots produce one fragment stack. Golden also
-credits 100 Rupees per stage number directly to the balance. Each map
+credits 7,500 to 60,000 rupees on victory. External abyss.json overrides
+must include the eight `stage_rupees` amounts on Golden. Startup updates
+the client stage reference without regenerating private files. Each map
 defaults to one free entry per open day with purchases disabled.
 Every battle costs 30 Fuel by default. A defeat returns both fuel and the entry
 by default. Include defeat-refunds.json in any mounted balance directory.

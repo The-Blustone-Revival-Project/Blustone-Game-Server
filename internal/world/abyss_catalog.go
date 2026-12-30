@@ -24,15 +24,17 @@ func abyssStageID(area, slot int) string {
 }
 
 type abyssSetting struct {
-	Name  string   `json:"abyss"`
-	Days  []string `json:"days"`
-	Fuel  int      `json:"fuel_cost"`
-	Free  *int     `json:"free_entries"`
-	Price int      `json:"entry_price_rupees"`
-	Paid  *int     `json:"purchasable_entries"`
+	StageRupees []int    `json:"stage_rupees,omitempty"`
+	Name        string   `json:"abyss"`
+	Days        []string `json:"days"`
+	Fuel        int      `json:"fuel_cost"`
+	Free        *int     `json:"free_entries"`
+	Price       int      `json:"entry_price_rupees"`
+	Paid        *int     `json:"purchasable_entries"`
 }
 
 type abyssRules struct {
+	payouts                 [abyssStages]int
 	days                    [7]bool
 	free, paid, price, fuel int
 }
@@ -59,6 +61,19 @@ func (e *economy) configureAbysses(rows []abyssSetting) error {
 			return fmt.Errorf("abyss.json: invalid daily limits or missing weekdays for %s", r.Name)
 		}
 		rules := abyssRules{free: *r.Free, paid: *r.Paid, price: r.Price, fuel: r.Fuel}
+		if r.Name == "Golden" {
+			if len(r.StageRupees) != abyssStages {
+				return fmt.Errorf("abyss.json: Golden requires %d stage_rupees", abyssStages)
+			}
+			for slot, amount := range r.StageRupees {
+				if amount < 1 || amount > 2147483647 {
+					return fmt.Errorf("abyss.json: invalid Golden payout for stage %d", slot+1)
+				}
+				rules.payouts[slot] = amount
+			}
+		} else if r.StageRupees != nil {
+			return fmt.Errorf("abyss.json: stage_rupees only applies to Golden")
+		}
 		for _, name := range r.Days {
 			day := 0
 			for day < 7 && time.Weekday(day).String() != name {
@@ -163,11 +178,15 @@ func (s *Server) loadAbysses(world mapCatalog) error {
 			if err := json.Unmarshal(rows[pos], &rawStage); err != nil || rawStage == nil {
 				return fmt.Errorf("invalid Abyss stage %s", key)
 			}
+			if rupees {
+				s.stages[pos].Gold = m.payouts[slot]
+				rawStage["gold"], _ = json.Marshal(m.payouts[slot])
+			}
 			rawStage["ap_cost"], _ = json.Marshal(m.fuel)
 			rows[pos], _ = json.Marshal(rawStage)
 			s.stages[pos].Cost = m.fuel
 			stage := s.stages[pos]
-			if stage.Cost <= 0 || stage.Gold < 0 || (stage.Gold > 0) != rupees || !slices.Equal(stage.Items, items) {
+			if stage.Cost <= 0 || stage.Gold != m.payouts[slot] || (stage.Gold > 0) != rupees || !slices.Equal(stage.Items, items) {
 				return fmt.Errorf("inconsistent Abyss stage rewards for %s", key)
 			}
 			m.stages[slot] = stage

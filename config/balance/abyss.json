@@ -2,6 +2,6 @@
   {"abyss": "Cryogenic", "days": ["Sunday", "Monday", "Thursday"], "fuel_cost": 30, "free_entries": 1, "purchasable_entries": 0, "entry_price_rupees": 500},
   {"abyss": "Electric", "days": ["Sunday", "Tuesday", "Friday"], "fuel_cost": 30, "free_entries": 1, "purchasable_entries": 0, "entry_price_rupees": 500},
   {"abyss": "Volcanic", "days": ["Sunday", "Wednesday", "Saturday"], "fuel_cost": 30, "free_entries": 1, "purchasable_entries": 0, "entry_price_rupees": 500},
-  {"abyss": "Golden", "days": ["Sunday", "Monday", "Wednesday", "Friday"], "fuel_cost": 30, "free_entries": 1, "purchasable_entries": 0, "entry_price_rupees": 500},
+  {"abyss": "Golden", "days": ["Sunday", "Monday", "Wednesday", "Friday"], "fuel_cost": 30, "free_entries": 1, "purchasable_entries": 0, "entry_price_rupees": 500, "stage_rupees": [7500, 15000, 22500, 30000, 37500, 45000, 52500, 60000]},
   {"abyss": "Metron", "days": ["Sunday", "Tuesday", "Thursday", "Saturday"], "fuel_cost": 30, "free_entries": 1, "purchasable_entries": 0, "entry_price_rupees": 500}
 ]

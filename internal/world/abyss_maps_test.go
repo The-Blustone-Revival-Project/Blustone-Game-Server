@@ -30,9 +30,11 @@ func TestAbyssLayout(t *testing.T) {
 	s := server(t, ":memory:")
 	const id = 81
 	costs := map[string]float64{}
+	payouts := map[string]float64{}
 	for _, raw := range call(t, s, "/reference/GetStage", id, 1).([]any) {
 		row := raw.(Object)
 		costs[row["id"].(string)] = row["ap_cost"].(float64)
+		payouts[row["id"].(string)], _ = row["gold"].(float64)
 	}
 	selector := call(t, s, "/reference/GetAbyss", id, 1).(Object)["list"].([]any)
 	areas := call(t, s, "/reference/GetArea", id, 1).(Object)
@@ -59,6 +61,9 @@ func TestAbyssLayout(t *testing.T) {
 		}
 		for k, r := range loc {
 			stage := fmt.Sprintf("a_%02d_%02d", i+1, k+1)
+			if want.name == "Golden" && payouts[stage] != float64(7500*(k+1)) {
+				t.Fatal("wrong advertised payout", stage, payouts[stage])
+			}
 			if costs[stage] != 30 || s.abysses[i].stages[k].Cost != 30 {
 				t.Fatal("wrong fuel cost", stage)
 			}
@@ -166,7 +171,7 @@ func TestAbyssPayouts(t *testing.T) {
 			gold := r["user"].(Object)["gold"].(Object)
 			amount := 0
 			if want.preview[2] == "RP1" {
-				amount = 100 * (slot + 1)
+				amount = 7500 * (slot + 1)
 			}
 			if gold["cur"].(float64)-gold["prev"].(float64) != float64(amount) {
 				t.Fatal(stage, gold)
