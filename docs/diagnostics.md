@@ -181,3 +181,21 @@ result on scene re-entry. Only a deliberate repeat should create a new
 intent. Verify both payment paths, including a last ticket, partial reveals
 and rapid Back presses. A server-only fallback that limits each visit to
 one bundle would also affect the explicit repeat button.
+
+#### Empty result experiment
+
+In two BlueStacks trials, the first 10+1 used one of two stacked GC10
+tickets. Only the second request received a synthetic success response
+with `result_code=1`, `cnt=11`, empty `card` and `consumed_inst_list` arrays,
+zero cost and grants, and unchanged balances and mileage.
+
+| Trigger for second request | Destination |
+| --- | --- |
+| Short Android Back from the portrait during a partial reveal | Recruit Hunters |
+| One more time! after Reveal All | Village |
+
+Both paths displayed “Network communication is not stable. Please try
+again. (1)” and discarded the reveal screen. The saved hunter IDs, ticket
+count, Manda, mileage and recruitment count stayed unchanged on the
+second request. An empty success cannot resume a reveal. These trials
+used ticket purchases only.
