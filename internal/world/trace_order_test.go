@@ -8,7 +8,8 @@ import (
 )
 
 // Gameplay 3, 5:24–6:30. Separate Recruit (R) from Items Collected (C).
-// Never compare across roles, rarities, or the inventory boundary.
+// The score checks below preserve provisional tuning only. The client
+// copies previews before sorting, so these checks cannot predict UI order.
 func TestTraceHunterOrder(t *testing.T) {
 	s := server(t, ":memory:")
 	p := Player{skillRules: s.training.hunters}

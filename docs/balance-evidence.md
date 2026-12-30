@@ -649,15 +649,25 @@ variant names come from the server, matched by portrait, role and element
 where visible. Bold entries differ from the effective base ranks at
 `54cc751`.
 
-**Display order (client behavior).** In the recovered ARM64 client,
-`CSRCardBookPageDraw::SetRole` selects cards by role, constructs preview
-cards with `GetMinRank` and calls a local sort at 0xb6b850. Its comparison
-uses rank times combat points (0xb71290–0xb712e8). The page checks
-`GetInstItemCnt` against the trace requirement and moves qualifying
-entries to the front (0xb6bb40–0xb6bca4). Gameplay 3 shows the Recruit
-group first, with stronger entries generally first within each group.
-Equal-score ordering is unverified. Use the timestamps for evidence,
-not as a fixed server display sequence.
+**Display order (strong inference for the examined ARM64 build).**
+After selecting a role, `CSRCardBookPageDraw::SetRole` first sorts by
+minimum rank (0xb6b4e0 calling 0xb70288). Equal ranks can change order
+when the roster changes. The later comparison at 0xb71290 multiplies
+rank by combat points, but the preview passes through a card copy after
+validation and before that sort. In an isolated replay of the copy
+constructor at 0xb5db8c with empty collections and stubbed string and
+stat constructors, rank 4 survived and combat points at offset 0x6b8
+went from 5260.9 to zero.
+
+**Local reproduction.** Run the two sort routines (0xb70288, 0xb711a4)
+on ascending reference IDs per role, using minimum ranks and zero copied
+combat points. With the extra awakened IDs the first 15 Offense positions
+match the two Test phone screenshots, including Katrina, Summer Bella,
+Valentine Genovia and Vincent in that order. Without aliases, partition
+each sorted role by the footage's Recruit eligibility, preserving order
+within both groups (client trace check at 0xb6bb40). All 98 positions in
+the eight groups match Gameplay 3. This is an isolated replay. Verify the
+clean catalog on a device after deployment.
 
 **Awakened forms.** The Test phone screenshot showed seven extra Offense
 portraits at 0/1. These match the seven standalone awakened Offense IDs in
@@ -665,7 +675,7 @@ the resource export. Exclude all 15 awakened aliases and their placeholder
 traces from the published catalog. Preserve awakening steps on the original
 hunter. Verify the published roster against all 98 entries in the footage.
 
-**Base power validation.** Preserve
+**Directory comparison.** Preserve
 the observed sequence within each role, observed base rarity and trace
 eligibility group. Read each rarity column below from top to bottom and
 each cell left to right. Split each role at these observed boundaries,
@@ -679,14 +689,10 @@ of the test player's current inventory.
 | Bomber | 007 Metis | 098 Valentine Selene |
 | Support | 016 Bruce Bang | 094 Summer Leon |
 
-Compare adjacent hunters in each resulting sequence using the client's
-base preview power at full precision. Flag any increase from left to
-right for review. Report ties separately until the client tie-break is
-known. For example, 021 Rebecca must rank at least as high as 002 Mowgli.
-The video establishes no comparison with 032 Scar across the eligibility
-boundary. Check actual display order separately for ties. Preserve measured
-stats and investigate conflicts before adjusting estimates. Ordering alone
-cannot establish exact power gaps or individual HP, ATK and DEF values.
+The directory provides no reliable same-rarity power constraints. The
+existing adjacent power checks preserve an earlier tuning choice. Revisit
+them when independent stat measurements conflict. Do not tune stats to
+correct display order.
 
 **Current implementation.** [Trace order test](../internal/world/trace_order_test.go)
 checks all 98 entries against the recorded groups below, with 97 eligible
