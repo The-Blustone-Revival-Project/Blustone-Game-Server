@@ -59,6 +59,7 @@ type searchRun struct {
 	Guided bool
 }
 type searchResult struct {
+	Guided    bool `json:",omitempty"`
 	Log, Wave int
 	Boxes     []Object
 	Max       int
@@ -259,7 +260,7 @@ func (s *Server) search(p *Player, path string, f url.Values, now int64, who Ide
 			if !x.Cleared[id] || x.Active != nil || !s.searchPower(p, r.Power) {
 				return reject("manual clear and sufficient strength required")
 			}
-			begin := p.beginSearch(id, r, "")
+			begin := p.beginSearch(id, r, "", false)
 			if begin.Code != 1 {
 				return begin
 			}
@@ -269,11 +270,21 @@ func (s *Server) search(p *Player, path string, f url.Values, now int64, who Ide
 			}
 			return ok(Object{"begin": begin.Data, "end": end.Data})
 		}
+		if f.Get("wave_info") != "0" && f.Get("wave_info") != "1" {
+			return reject("invalid Search wave request")
+		}
+		if id == guideSearch && p.done(37, 0) && !p.done(37, 1) {
+			h, valid := p.lessonPartner(f)
+			if !valid {
+				return reject("invalid lesson partner")
+			}
+			return p.beginSearch(id, r, h, true)
+		}
 		h, _, valid := p.helper(f, who)
-		if !valid || f.Get("wave_info") != "0" && f.Get("wave_info") != "1" {
+		if !valid {
 			return reject("invalid Search helper")
 		}
-		return p.beginSearch(id, r, h)
+		return p.beginSearch(id, r, h, false)
 	}
 	return Reply{}
 }
@@ -301,32 +312,48 @@ func (p *Player) searchPartyBusy() bool {
 	return p.Battle != nil || p.Club.Active != 0 || (p.dispatchActive() && p.Dispatch.Count == 0)
 }
 
+// Select Partner can show only recommendations in the Lapis lesson. The
+// client already has the selected card. Never borrow another save, create a
+// friendship or record a player's ID based on this display-only selection.
+func (p *Player) lessonPartner(f url.Values) (string, bool) {
+	peer, err := strconv.ParseUint(f.Get("friend_pvid"), 10, 32)
+	if err != nil || uint32(peer) == p.PVID {
+		return "", false
+	}
+	if peer == 0 {
+		h, _, valid := p.helper(f, Identity{})
+		return h, valid && h == lantern
+	}
+	_, err = strconv.ParseUint(f.Get("friend_leader_id"), 10, 64)
+	return "", err == nil && (f.Get("vfid") == "" || f.Get("vfid") == "0")
+}
+
 // After a cold start between victory and the guided exchange, the client
 // can request the same battle again. Reuse the settled log. End will only
 // replay its preview, with no second item delta, charge or helper use.
 func (p *Player) canResumeSearch() bool {
 	x := &p.Search
-	if x.Active != nil || !p.done(37, 0) || p.done(37, 1) || !x.Cleared[guideSearch] || x.Last == nil || x.Last.Log != 1 || x.Last.Wave != x.Last.Max || p.searchPartyBusy() {
+	if x.Active != nil || !p.done(37, 0) || p.done(37, 1) || !x.Cleared[guideSearch] || x.Last == nil || x.Last.Wave != x.Last.Max || p.searchPartyBusy() {
 		return false
 	}
-	return slices.ContainsFunc(x.Plays, func(play searchPlay) bool { return play.Ref == guideSearch && play.Log == x.Last.Log })
+	// Older saves have no Guided marker and always used log 1.
+	return x.Last.Guided || (x.Last.Log == 1 && slices.ContainsFunc(x.Plays, func(play searchPlay) bool { return play.Ref == guideSearch && play.Log == x.Last.Log }))
 }
-func (p *Player) beginSearch(id string, r searchOffer, h string) Reply {
+func (p *Player) beginSearch(id string, r searchOffer, h string, guided bool) Reply {
 	x := &p.Search
-	if id == guideSearch && h == lantern && p.canResumeSearch() {
+	if guided && p.canResumeSearch() {
 		previous := searchRun{Play: searchPlay{Ref: id, Log: x.Last.Log}, Terms: r, Party: p.Deck, Helper: h, Guided: true}
 		return previous.beginReceipt([]Object{})
 	}
 	if x.Active != nil {
-		if x.Active.Play.Ref != id || x.Active.Helper != h {
+		if x.Active.Play.Ref != id || (!x.Active.Guided && x.Active.Helper != h) {
 			return reject("Search busy")
 		}
 		return x.Active.beginReceipt([]Object{})
 	}
-	if p.searchPartyBusy() || x.spent(h) || x.used(id) >= r.Limit {
+	if p.searchPartyBusy() || (guided && x.Cleared[id]) || (!guided && (x.spent(h) || x.used(id) >= r.Limit)) {
 		return reject("Search unavailable")
 	}
-	guided := id == guideSearch && h == lantern && p.done(37, 0) && !p.done(37, 1) && x.LastID == 0
 	consumed := []Object{}
 	if !guided {
 		index := slices.IndexFunc(p.Items, func(i Item) bool { return i.Ref == "AIRSHIP_TICKET" && i.Lock == 0 && i.Qty >= r.Cost })
@@ -340,7 +367,11 @@ func (p *Player) beginSearch(id string, r searchOffer, h string) Reply {
 			p.Items = slices.Delete(p.Items, index, index+1)
 		}
 	}
-	x.useHelper(h)
+	// Reserve Lantern only on successful lesson settlement so a defeat
+	// cannot hide the only available partner on the retry screen.
+	if !guided {
+		x.useHelper(h)
+	}
 	if id != guideSearch {
 		// Reset omits ref_id. Remember the latest ordinary target for that request only.
 		x.Target = id
@@ -372,9 +403,13 @@ func (p *Player) endSearch(log, wave int, win bool) Reply {
 	if a.Play.Log != log || wave > maxWave || wave < 0 || win != (wave == maxWave) {
 		return reject("Search result mismatch")
 	}
-	r := &searchResult{Log: log, Wave: wave, Max: maxWave, Boxes: []Object{}}
+	r := &searchResult{Guided: a.Guided, Log: log, Wave: wave, Max: maxWave, Boxes: []Object{}}
 	totals := map[string]int{}
+	// A failed lesson can be retried for free. Only victory awards lesson traces.
 	for _, qty := range a.Terms.Boxes[:wave] {
+		if a.Guided && !win {
+			break
+		}
 		ref := a.Terms.TraceID
 		if qty == 0 {
 			if a.Terms.NonTraceBoxItem == "" {
@@ -398,6 +433,9 @@ func (p *Player) endSearch(log, wave int, win bool) Reply {
 		items = append(items, p.grantStack(id, totals[id]))
 	}
 	if win {
+		if a.Guided {
+			x.useHelper(a.Helper)
+		}
 		p.advanceDaily("search", 1)
 		if x.Cleared == nil {
 			x.Cleared = map[string]bool{}
@@ -409,7 +447,9 @@ func (p *Player) endSearch(log, wave int, win bool) Reply {
 			p.NextID++
 		}
 	}
-	x.Plays = append(x.Plays, a.Play)
+	if !a.Guided || win {
+		x.Plays = append(x.Plays, a.Play)
+	}
 	x.Active, x.Last = nil, r
 	return r.receipt(p, items)
 }

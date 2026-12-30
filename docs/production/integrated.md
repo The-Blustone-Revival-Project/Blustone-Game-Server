@@ -295,6 +295,16 @@ The [ordinary search map](../../config/balance/hunter-search.json) follows the
 progress-filtered Hunter List. It orders the
 `/explore/GetRef` rows and numbers their display serials from 1 to 30.
 Lapis keeps tutorial reference `017`. Joy precedes Locke at the turn.
+
+For the guided Lapis battle, verify a save just after tutorial 37 step 0.
+Select a recommended player even if Hunter Union is absent. The lesson
+uses the client selection without granting access to another player's save.
+Expect no Helium charge, ten traces on victory and one Lapis after step 1.
+A rejected start can be retried from the same save after the update.
+Check that a defeat permits another attempt and reopening the battle
+after victory cannot pay twice. Ordinary Search and Abyss still require
+an accepted friendship for a real helper.
+
 The complete catalog still supplies recruitment and trace exchanges.
 Existing exported tables work without regeneration.
 

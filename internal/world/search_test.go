@@ -190,3 +190,101 @@ func TestGuidedDefeatNoRefund(t *testing.T) {
 		t.Fatal(response, p.Items)
 	}
 }
+
+func TestLapisTutorialPartner(t *testing.T) {
+	for _, accepted := range []bool{false, true} {
+		t.Run(map[bool]string{false: "recommended", true: "friend"}[accepted], func(t *testing.T) {
+			db := filepath.Join(t.TempDir(), "partner.db")
+			s := server(t, db)
+			const uid = 42
+			opening(t, s, uid)
+			for i := 1; i <= 10; i++ {
+				winStage(t, s, uid, i)
+			}
+			if _, err := s.Store.apply(t.Context(), 43, func(p *Player, now int64) Reply {
+				p.Leader = p.issue("004", 1, 0, now)
+				return ok(nil)
+			}); err != nil {
+				t.Fatal(err)
+			}
+			connect := func() {
+				s.Validate = func(ctx context.Context, id uint32, otp string) (Identity, error) {
+					who := Identity{Valid: true, PVID: id, VIP: new(uint32), PeerVIP: map[uint32]uint32{43: 0}}
+					if accepted {
+						who.Friends = []uint32{43}
+					}
+					return who, nil
+				}
+			}
+			connect()
+			profile := call(t, s, "/world/GetUserDetail", uid, 1, "list", "[43]").([]any)[0].(Object)
+			leader := strconv.Itoa(int(profile["inst_id_leader"].(float64)))
+			begin := func(peer, card, vfid string, code int) Object {
+				return call(t, s, "/explore/Begin", uid, code, "owner", "0", "type", "1", "ref_id", "017", "inst_id", "0", "friend_pvid", peer, "friend_leader_id", card, "vfid", vfid, "wave_info", "1").(Object)
+			}
+			ack(t, s, uid, 37, 0, 1)
+			// Reopen a save at the checkpoint left by a rejected partner.
+			s.Store.Close()
+			s = server(t, db)
+			connect()
+			begin("42", leader, "", 2001)
+			begin("43", leader, lantern, 2001)
+			begin("43", "bad", "", 2001)
+			check := func(result Object) {
+				t.Helper()
+				if result["log_id"] != 1.0 || len(result["consume_result"].([]any)) != 0 {
+					t.Fatal(result)
+				}
+			}
+			check(begin("43", leader, "", 1))
+			s.Store.Close()
+			s = server(t, db)
+			connect()
+			check(begin("44", "9000000001", "0", 1))
+			finish := func() []any {
+				return call(t, s, "/explore/End", uid, 1, "log_id", "1", "cleared_wave", "2", "play_info", `{"clear":1,"item_use":[]}`).(Object)["item"].([]any)
+			}
+			if items := finish(); len(items) != 1 || items[0].(Object)["added"] != 10.0 {
+				t.Fatal(items)
+			}
+			if used := call(t, s, "/abyss/GetHelperList", uid, 1).(Object); len(used["friend"].([]any)) != 0 || len(used["virtual"].([]any)) != 0 {
+				t.Fatal("lesson consumed a partner", used)
+			}
+			check(begin("43", leader, "", 1))
+			if len(finish()) != 0 {
+				t.Fatal("duplicate tutorial reward")
+			}
+			ack(t, s, uid, 37, 1, 1)
+			ack(t, s, uid, 37, 1, 1)
+			if len(call(t, s, "/lobby/GetCardInven", uid, 1).([]any)) != 3 {
+				t.Fatal("expected one Lapis")
+			}
+			begin("44", "9000000001", "", 2001)
+		})
+	}
+}
+
+func TestLapisTutorialDefeatRetry(t *testing.T) {
+	s := server(t, ":memory:")
+	const uid = 56
+	opening(t, s, uid)
+	for stage := 1; stage <= 10; stage++ {
+		winStage(t, s, uid, stage)
+	}
+	ack(t, s, uid, 37, 0, 1)
+	start := func(log int) {
+		got := call(t, s, "/explore/Begin", uid, 1, "owner", "0", "type", "1", "ref_id", "017", "inst_id", "0", "friend_pvid", "0", "friend_leader_id", "0", "vfid", lantern, "wave_info", "0").(Object)
+		if got["log_id"] != float64(log) || len(got["consume_result"].([]any)) != 0 {
+			t.Fatal(got)
+		}
+	}
+	start(1)
+	loss := call(t, s, "/explore/End", uid, 1, "log_id", "1", "cleared_wave", "1", "play_info", `{"clear":0,"item_use":[]}`).(Object)
+	if len(loss["item"].([]any)) != 0 || len(call(t, s, "/explore/GetInst", uid, 1).(Object)["play_log"].([]any)) != 0 {
+		t.Fatal(loss)
+	}
+	start(2)
+	call(t, s, "/explore/End", uid, 1, "log_id", "2", "cleared_wave", "2", "play_info", `{"clear":1,"item_use":[]}`)
+	start(2)
+	ack(t, s, uid, 37, 1, 1)
+}
