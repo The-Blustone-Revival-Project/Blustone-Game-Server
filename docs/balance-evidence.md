@@ -587,33 +587,41 @@ Captain. Offense adds critical damage points. Other roles add percentages
 of base stats alongside jewel and Fate multipliers. Stacking is inferred.
 Untouched base previews exclude these player-specific bonuses.
 
-**Offense.** The Trace Hunter screenshot shows 28/29 Offense hunters
-discovered, with Critical Damage Bonus at 28.0% and a preview of 29.0%
-for the next discovery. The player reports that each distinct Offense
-hunter discovered adds one percentage point to critical damage for all
-hunters. The 28 to 29 step is confirmed. Applying that rate across the
-full count range is a strong inference. The screen does not establish a
-permanent cap of 29 or independently show which hunters receive the bonus.
+**Discovery counter (confirmed).** Another player's original "Find a hunter"
+Defense screenshot shows six distinct cards, four in color and two gray.
+The counter reads 4/5, the bar is about 80% full and Defense Bonus reads
+4.0% to 5.0%. Five therefore represents the next bonus threshold. The
+client uses the current and next target counts for both the fraction and
+the bar. Count the roster independently. The display at full collection
+remains unverified in original footage.
 
-**Defense.** The Trace Hunter screenshot shows 24/25 Defense hunters
-discovered and a Defense Bonus of 24.0%, with 25.0% previewed for the
-next discovery. This confirms a one percentage point increase for the
-25th hunter. The player reports the same increase for each distinct
-Defense hunter discovered. Applying it across the full range is a strong
-inference. The displayed roster size does not establish a bonus cap.
+**Offense.** The Trace Hunter screenshot shows 28/29 on the Offense tab,
+with Critical Damage Bonus at 28.0% and a preview of 29.0% for the next
+discovery. The player reports that each distinct Offense hunter
+discovered adds one percentage point to critical damage for all hunters.
+The 28 to 29 step is confirmed. Applying that rate across the full count
+range is a strong inference. The screen does not establish a permanent
+cap of 29 or independently show which hunters receive the bonus.
 
-**Bomber.** The Trace Hunter screenshot shows 20/21 Bombers discovered
+**Defense.** The Trace Hunter screenshot shows 24/25 on the Defense tab
+and a Defense Bonus of 24.0%, with 25.0% previewed for the next
+discovery. This confirms a one percentage point increase for the 25th
+hunter. The player reports the same increase for each distinct Defense
+hunter discovered. Applying it across the full range is a strong
+inference. This preview does not establish a bonus cap.
+
+**Bomber.** The Trace Hunter screenshot shows 20/21 on the Bomber tab
 and an Attack Bonus of 20.0%, with 21.0% previewed for the next discovery.
 The 21st Bomber adds one percentage point. The player reports this rate
 for each distinct Bomber discovered. Applying it across the full range
 is a strong inference. The screenshot does not establish a bonus cap.
 
-**Support (healers).** The Trace Hunter screenshot shows 22/23 Support
-hunters discovered and a Health Bonus of 22.0%, with 23.0% previewed
-for the next discovery. This confirms a one percentage point increase
-for the 23rd Support hunter. The player reports a health bonus for each
-distinct Support hunter discovered. Applying the same rate across the
-full range is a strong inference.
+**Support (healers).** The Trace Hunter screenshot shows 22/23 on the
+Support tab and a Health Bonus of 22.0%, with 23.0% previewed for the
+next discovery. This confirms a one percentage point increase for the
+23rd Support hunter. The player reports a health bonus for each distinct
+Support hunter discovered. Applying the same rate across the full range
+is a strong inference.
 
 ## Hunter trace recruitment
 
@@ -633,12 +641,13 @@ Keep the tutorial's 10-trace Lapis recruitment separate from this progression.
 ### Gameplay 3 catalog audit
 
 Source: owner-supplied *Gameplay 3.mp4*, 5:24–6:30, Trace Hunter.
-All 98 entries appear across Offense (29), Defense (25), Bomber (21)
-and Support (23). The denominators are observed directly. Base stars
-are inferred with high confidence from those costs and portrait borders.
-Each timestamp identifies a readable frame. IDs and variant names come
-from the server, matched by portrait, role and element where visible.
-Bold entries differ from the effective base ranks at `54cc751`.
+All 98 entries appear across Offense (29), Defense (25), Bomber (21) and
+Support (23). These totals come from the individual entries in the
+footage. Base stars are inferred with high confidence from those costs
+and portrait borders. Each timestamp identifies a readable frame. IDs and
+variant names come from the server, matched by portrait, role and element
+where visible. Bold entries differ from the effective base ranks at
+`54cc751`.
 
 **Display order (client behavior).** In the recovered ARM64 client,
 `CSRCardBookPageDraw::SetRole` selects cards by role, constructs preview
