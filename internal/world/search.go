@@ -323,7 +323,7 @@ func (p *Player) beginSearch(id string, r searchOffer, h string) Reply {
 		}
 		return x.Active.beginReceipt([]Object{})
 	}
-	if p.searchPartyBusy() || x.spent(h) || x.used(id) >= r.Limit || id != guideSearch && x.Target != "" && x.Target != id {
+	if p.searchPartyBusy() || x.spent(h) || x.used(id) >= r.Limit {
 		return reject("Search unavailable")
 	}
 	guided := id == guideSearch && h == lantern && p.done(37, 0) && !p.done(37, 1) && x.LastID == 0
@@ -342,6 +342,7 @@ func (p *Player) beginSearch(id string, r searchOffer, h string) Reply {
 	}
 	x.useHelper(h)
 	if id != guideSearch {
+		// Reset omits ref_id. Remember the latest ordinary target for that request only.
 		x.Target = id
 	}
 	x.LastID++

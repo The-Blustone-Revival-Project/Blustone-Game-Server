@@ -590,8 +590,10 @@ Guild Blitz phases stay coordinated in UTC.
 The server now returns the original capsule cost once on a reported loss,
 separately from cleared-wave rewards. Free tutorial attempts have no cost
 to refund. Attempt limits and helper usage still apply. The player recalls
-switching to an easier hunter after defeat. The current daily target
-restriction remains in effect pending separate review.
+switching to an easier hunter after defeat. The Test client also allowed selecting Joy after
+a different hunter was cleared, but the server rejected the switch.
+We allow switching after settlement and count attempts per hunter.
+This is a compatibility decision. Original daily restrictions are unconfirmed.
 
 **Bonus Goal Reward.** The player recalls that completing any seven
 daily goals may qualify even when more are offered. The panel says

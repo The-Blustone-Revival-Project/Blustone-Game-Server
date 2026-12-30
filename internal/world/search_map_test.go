@@ -49,7 +49,7 @@ func TestSearchMap(t *testing.T) {
 			row["cost"] != float64(offer.Cost) || row["target_stage_id"] != offer.Stage || row["max_play_cnt"] != float64(offer.Limit) {
 			t.Fatalf("position %d expected card %s, got %v", i+1, card, row)
 		}
-		// A separate progressed player per node keeps the daily target rule intact.
+		// Isolate each node to check its first host prize.
 		player := 100 + i
 		if _, err := s.Store.apply(context.Background(), uint32(player), func(p *Player, _ int64) Reply {
 			for stage := 1; stage <= 20; stage++ {
@@ -205,15 +205,50 @@ func TestSearchMapExistingSaves(t *testing.T) {
 	end(24, 1)
 
 	// The retired battle must no longer block missions. Stage 11 gives
-	// enough capsules to prove the target restriction still lasts today.
+	// enough capsules to verify that the spent helper stays unavailable today.
 	winStage(t, s, 22, 11)
 	if qty(22, "AIRSHIP_TICKET") != s.searches[sienna].Cost {
 		t.Fatal("expected enough capsules for Sienna")
 	}
-	begin(22, sienna, "", 2001)
+	begin(22, sienna, lantern, 2001)
 	tomorrow := s.Store.now().Add(24 * time.Hour)
 	s.Store.now = func() time.Time { return tomorrow }
 	if begin(22, sienna, lantern, 1)["log_id"] != 2.0 {
-		t.Fatal("daily reset must release the target and preserve the log counter")
+		t.Fatal("daily reset must release the helper and preserve the log counter")
+	}
+}
+
+func TestSearchSwitchToJoy(t *testing.T) {
+	s := server(t, ":memory:")
+	const first, joy = "local_search_card_008", "local_search_card_035"
+	const player = 78
+	if _, err := s.Store.apply(t.Context(), player, func(p *Player, _ int64) Reply {
+		for stage := 1; stage <= 20; stage++ {
+			p.Stars[stageID(stage)] = 3
+		}
+		p.grantStack("AIRSHIP_TICKET", (s.searches[first].Limit+1)*s.searches[first].Cost+s.searches[joy].Cost)
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	begin := func(ref string, code int) Object {
+		t.Helper()
+		return call(t, s, "/explore/Begin", player, code, "ref_id", ref, "type", "1", "inst_id", "0", "owner", "0", "friend_pvid", "0", "friend_leader_id", "0", "wave_info", "1").(Object)
+	}
+	win := func(ref string) {
+		t.Helper()
+		log := begin(ref, 1)["log_id"].(float64)
+		call(t, s, "/explore/End", player, 1, "log_id", strconv.Itoa(int(log)), "cleared_wave", strconv.Itoa(len(s.searches[ref].Waves)), "play_info", `{"clear":1,"item_use":[]}`)
+	}
+	win(first)
+	win(joy)
+	for i := 1; i < s.searches[first].Limit; i++ {
+		win(first)
+	}
+	begin(first, 2001)
+	state := call(t, s, "/explore/GetInst", player, 1).(Object)
+	prizes := state["inst"].([]any)
+	if len(prizes) != 1 || prizes[0].(Object)["ref_id"] != first || len(state["cleared_explore"].([]any)) != 2 {
+		t.Fatal("switching hunters must preserve the first prize and both clears")
 	}
 }
