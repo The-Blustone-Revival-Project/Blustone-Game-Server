@@ -632,9 +632,23 @@ progress remains intact. This display workaround does not change payouts.
 Gameplay 3.mp4 at 04:23 through 04:32 shows the bonus, the active Cruise
 milestone and nine completed dailies. In order they are Fishing, Clear
 Areas, Train Skills, Recruit Hunters, Challenge, Clear Mirage Ruins,
-Explore the Abyss, Hunter Search and Receive Supplies. The recovered
-CSRSceneAchieveList::SetData sort (01415c04) prioritizes status and
-type, then higher serial within the group. The player confirmed the bottom row was first and the top daily was last.
+Explore the Abyss, Hunter Search and Receive Supplies. The inspected ARM64 client sorts in
+CSRSceneAchieveList::SetData (helper 0x1315c04). Claimed rows lose
+69,905 points, an unclaimed row at target gains 4,096, the bonus gains
+65,536 and non-linear rows gain 256. Serial breaks ties only. Thus an
+unclaimed bonus leads. At equal status ordinary daily goals precede
+Clear Stage. A claimed bonus follows all unclaimed rows and precedes
+claimed dailies. ParseDailyQuest2 assigns type 1 to TODAY_QUEST and
+type 2 to other dailies. ParseLinearQuest2 assigns type 3. Changing
+response order or serial cannot pin either row.
+
+CSRCellAchieveBonus::SetData (0x131163c) switches between progress and
+Receive using current versus target alone. Only the normal cell checks
+the rewarded flag to display completion (0x13121cc). Keep is_rewarded=1
+and cur_val=0 after bonus collection to suppress Receive. Reporting 7/7
+would show Receive again even though the click handler checks the flag.
+
+The player confirmed the bottom row was first and the top daily was last.
 Send Receive Supplies through Fishing in ascending serial order (1 to 9).
 This keeps the completed list in the observed reverse order. Players may
 still complete activities in any order. The bonus keeps type 1 and serial 10. The displayed 6/7
