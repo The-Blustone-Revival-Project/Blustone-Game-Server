@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["good_rupees", "great_rupees", "perfect_rupees", "enable_perfect"],
+  "properties": {
+    "good_rupees": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+    "enable_perfect": { "type": "boolean" },
+    "perfect_rupees": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+    "great_rupees": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+  }
+}

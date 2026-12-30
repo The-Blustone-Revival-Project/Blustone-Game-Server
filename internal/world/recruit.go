@@ -2,6 +2,9 @@
 package world
 
 import (
+	"encoding/json"
+	"fmt"
+	"math"
 	"math/rand/v2"
 	"net/url"
 	"slices"
@@ -68,6 +71,58 @@ func (p *Player) recruitmentPayment(f url.Values) string {
 	}
 }
 
+type slingshotRules struct {
+	Good          int  `json:"good_rupees"`
+	Great         int  `json:"great_rupees"`
+	Perfect       int  `json:"perfect_rupees"`
+	EnablePerfect bool `json:"enable_perfect"`
+}
+
+// Only publish and pay levels the configured client can report.
+func (r slingshotRules) rewards() []int {
+	amounts := []int{r.Good, r.Great, r.Perfect}
+	if !r.EnablePerfect {
+		return amounts[:2]
+	}
+	return amounts
+}
+
+func (r slingshotRules) reward(f url.Values, gold int) (int, bool) {
+	level, valid := number(f, "bonus_level")
+	amounts := r.rewards()
+	if !valid || len(f["bonus_level"]) != 1 || level > len(amounts) {
+		return 0, false
+	}
+	if level == 0 {
+		return 0, true
+	}
+	amount := amounts[level-1]
+	return amount, gold <= math.MaxInt32-amount
+}
+
+// The client only enables the shot when both levels are positive.
+func (s *Server) publishSlingshot(r slingshotRules) error {
+	if r.Good < 1 || r.Great < r.Good || r.Perfect < r.Great || r.Perfect > math.MaxInt32 {
+		return fmt.Errorf("slingshot.json: expected 1 <= good_rupees <= great_rupees <= perfect_rupees <= 2147483647")
+	}
+	const path = "/reference/GetGacha"
+	raw, ok := s.refs[path]
+	if !ok {
+		return nil
+	}
+	var table map[string]json.RawMessage
+	if json.Unmarshal(raw, &table) != nil || table == nil {
+		return fmt.Errorf("invalid recruitment reference")
+	}
+	var rows []Object
+	for i, amount := range r.rewards() {
+		rows = append(rows, Object{"level": i + 1, "bonus": amount})
+	}
+	table["bonus"], _ = json.Marshal(rows)
+	s.refs[path], _ = json.Marshal(table)
+	return nil
+}
+
 // No billing. A ticket request is always bound to its exact inventory row.
 // A missing, locked or incompatible ticket cannot fall back to Manda.
 func (s *Server) recruit(p *Player, f url.Values, now int64, draws *recruitmentBatch) Reply {
@@ -112,6 +167,15 @@ func (s *Server) recruit(p *Player, f url.Values, now int64, draws *recruitmentB
 			return reject("insufficient free Manda")
 		}
 	}
+	// The same reference also enables paid singles. Ticket singles skip the shot.
+	bonus := 0
+	if (count == 11 || cost > 0) && f.Has("bonus_level") {
+		var valid bool
+		bonus, valid = s.balance.slingshot.reward(f, p.Gold)
+		if !valid {
+			return reject("invalid slingshot reward")
+		}
+	}
 	draws.source, draws.cost = "manda", cost
 	if slot >= 0 {
 		draws.source, draws.ticket = "ticket", p.Items[slot].Ref
@@ -146,6 +210,7 @@ func (s *Server) recruit(p *Player, f url.Values, now int64, draws *recruitmentB
 	before := p.Mileage
 	p.Mileage += cost / 3
 	p.Free -= cost
+	p.Gold += bonus
 	out := Object{"cnt": count, "cost": cost, "granted": count, "card": cards, "achievement": p.goals(),
 		"user":               Object{"iap_qty": 0, "free_iap_qty": p.Free, "gold": Object{"cur": p.Gold}},
 		"consumed_inst_list": consumed, "point": pair(before, p.Mileage)}

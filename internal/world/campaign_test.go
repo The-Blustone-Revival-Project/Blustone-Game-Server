@@ -58,7 +58,14 @@ func TestTimedRecruit(t *testing.T) {
 	draw(regular, period, period, "1", "2", 2001)
 	draw(regular, offer, offer, "11", "2", 2001)
 	draw(regular, offer, offer, "1", "-1", 2001)
+	gold := 0
+	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, _ int64) Reply { gold = p.Gold; return ok(nil) }); err != nil {
+		t.Fatal(err)
+	}
 	first := draw(regular, offer, offer, "1", "2", 1)
+	if first["user"].(Object)["gold"].(Object)["cur"] != float64(gold+s.balance.slingshot.Great) {
+		t.Fatal("event shot was not credited")
+	}
 	if len(first["skin_list"].([]any)) != 0 || len(first["card_list"].([]any)) != 1 || first["user"].(Object)["free_iap_qty"] != float64(4) || first["card_list"].([]any)[0].(Object)["ref_id"] != "015" {
 		t.Fatal(first)
 	}

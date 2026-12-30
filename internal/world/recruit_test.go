@@ -3,6 +3,7 @@ package world
 
 import (
 	"fmt"
+	"net/url"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -364,5 +365,107 @@ func TestBundleAfterHunterDetails(t *testing.T) {
 		if r.Code != 2001 || !slices.Equal(before, p.Cards) || len(p.Items) != 0 || p.Free != 600 || p.Mileage != 0 || len(batch.grants) != 0 {
 			t.Fatal("repeat changed the original bundle or balance", level)
 		}
+	}
+}
+
+func TestSlingshotBundle(t *testing.T) {
+	const uid = 811
+	db := filepath.Join(t.TempDir(), "shot.db")
+	s := server(t, db)
+	trainedParty(t, s, uid)
+	rules := s.balance.slingshot
+	ref := call(t, s, "/reference/GetGacha", uid, 1).(Object)
+	rows := ref["bonus"].([]any)
+	if len(rows) != 2 || ref["mileage"] == nil || ref["gacha"] == nil {
+		t.Fatal(ref)
+	}
+	for i, amount := range []int{rules.Good, rules.Great} {
+		row := rows[i].(Object)
+		if row["level"] != float64(i+1) || row["bonus"] != float64(amount) || amount <= 0 {
+			t.Fatal(row)
+		}
+	}
+	ticket := ""
+	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, _ int64) Reply {
+		p.Free = 900
+		p.Gold = 10000
+		ticket = strconv.Itoa(p.NextID)
+		p.Items = append(p.Items, Item{ID: p.NextID, Ref: "GC10", Qty: 1})
+		p.NextID++
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	draw := func(kind, item, level string, code int) Object {
+		t.Helper()
+		return call(t, s, "/shop/GachaPremium", uid, code, "cnt", "11", "gacha_type", kind, "item_inst_id", item, "bonus_level", level).(Object)
+	}
+	check := func(out Object, want, free int) {
+		t.Helper()
+		user := out["user"].(Object)
+		if user["gold"].(Object)["cur"] != float64(want) || user["free_iap_qty"] != float64(free) || len(out["card"].([]any)) != 11 {
+			t.Fatal(user)
+		}
+	}
+	for _, level := range []string{"-1", "3", "oops"} {
+		draw("1", "0", level, 2001)
+	}
+	check(draw("1", "0", "0", 1), 10000, 600)
+	check(draw("1", "0", "1", 1), 10000+rules.Good, 300)
+	total := 10000 + rules.Good + rules.Great
+	check(draw("1", "0", "2", 1), total, 0)
+	draw("1", "0", "2", 2001)
+	check(draw("7", ticket, "1", 1), total+rules.Good, 0)
+	draw("7", ticket, "2", 2001)
+	s.Store.Close()
+	s = server(t, db)
+	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, _ int64) Reply {
+		if p.Gold != total+rules.Good || p.Free != 0 {
+			t.Fatalf("saved balances %d %d", p.Gold, p.Free)
+		}
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSlingshotLevels(t *testing.T) {
+	s := server(t, ":memory:")
+	r := s.balance.slingshot
+	r.EnablePerfect = true
+	if err := s.publishSlingshot(r); err != nil {
+		t.Fatal(err)
+	}
+	ref := call(t, s, "/reference/GetGacha", 812, 1).(Object)
+	if rows := ref["bonus"].([]any); len(rows) != 3 || rows[2].(Object)["bonus"] != float64(r.Perfect) {
+		t.Fatal(rows)
+	}
+	f := url.Values{"bonus_level": {"3"}}
+	if qty, ok := r.reward(f, 0); !ok || qty != r.Perfect {
+		t.Fatal(qty, ok)
+	}
+	if _, ok := r.reward(f, 2147483647); ok {
+		t.Fatal("overflow")
+	}
+	f.Add("bonus_level", "0")
+	if _, ok := r.reward(f, 0); ok {
+		t.Fatal("ambiguous shot")
+	}
+	r.Good = 0
+	if err := s.publishSlingshot(r); err == nil {
+		t.Fatal("zero reward")
+	}
+}
+
+func TestSlingshotPaidSingle(t *testing.T) {
+	s := server(t, ":memory:")
+	const uid = 813
+	trainedParty(t, s, uid)
+	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, _ int64) Reply { p.Free = 30; p.Gold = 100; return ok(nil) }); err != nil {
+		t.Fatal(err)
+	}
+	out := call(t, s, "/shop/GachaPremium", uid, 1, "cnt", "1", "gacha_type", "1", "item_inst_id", "0", "bonus_level", "1").(Object)
+	if out["user"].(Object)["gold"].(Object)["cur"] != float64(100+s.balance.slingshot.Good) {
+		t.Fatal(out["user"])
 	}
 }

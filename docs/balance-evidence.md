@@ -824,3 +824,19 @@ down and adds one. At an exact multiple the server adds one second to the
 preview divisor so a refreshed quote agrees with the actual run count.
 A client still using an earlier divisor can briefly disagree near a price
 change. The server rejects mismatches without charging Manda.
+
+## Recruitment slingshot
+
+- **Confirmed** in client 2.8.0.1 and the local Android 9 lab. Two positive
+  bonus levels enable the slingshot for paid Manda recruitment, including
+  10+1, single and paid event pulls. The ticket bundle bypasses it. A
+  direct repeat sends level 0. See [reproduction notes](diagnostics.md#first-response-and-slingshot-experiment).
+- **Confirmed** in the client logic and layout. The two hit areas select
+  Good (1) and Great (2). The reference values supply the displayed Rupee
+  amounts. Lab misses reported 0. Positive credits were tested with
+  synthetic requests, not a recorded successful shot.
+- **Unconfirmed** historical payouts. The project defaults of 300 and
+  1,000 Rupees are provisional. Perfect is a requested third tier with
+  a provisional value of 3,000. No third hit area or level-3 sender was
+  found in this build. Its setting is disabled and level 3 is rejected
+  by default.

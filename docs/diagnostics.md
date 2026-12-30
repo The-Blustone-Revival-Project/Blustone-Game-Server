@@ -221,3 +221,8 @@ only. The experiment did not establish historical amounts or award rules.
 
 Neither path restored the partial grid. Do not rely on bonus settings to
 prevent repeat charges.
+
+In the same client the card information button covers the revealed card.
+The visible information symbol is a separate sprite. Tapping the center
+of a revealed card without a visible symbol still opened its portrait.
+Hiding the symbol alone would leave this route available.

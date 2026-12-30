@@ -259,3 +259,19 @@ Initial sets the starting gauge out of 100. Gain, drain and burn control
 the normal increase, decay and burn penalty. Keep existing species IDs
 when editing the pool to preserve saved catches. See balance-evidence.md
 for the observed values and assumptions.
+
+## Recruitment slingshot
+
+[Slingshot settings](../config/balance/slingshot.json) control both the
+amounts published in `/reference/GetGacha` and the Rupees credited in the
+draw transaction. A miss pays zero. A successful shot pays once per
+purchase, including a 10+1 bundle. Good and Great must be positive and
+the amounts must be in ascending order. Keep `enable_perfect` off for
+2.8.0.1. Only enable it for a client that can earn and report level 3.
+
+The client shares the slingshot settings across paid singles, bundles
+and events. The stock 10+1 ticket and direct repeat paths skip the shot.
+The server accepts a supported shot level on 10+1 ticket requests from
+clients that play it. Ticket singles, free events and the tutorial do
+not pay shot bonuses. The client reports the level. The server checks
+the level and payment, but cannot verify aim from the request.

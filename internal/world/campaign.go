@@ -96,12 +96,15 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 		if c.path != path || f.Get("event_id") != id || f.Get("ge_id") != id {
 			continue
 		}
-		bonus, err := strconv.ParseInt(f.Get("bonus_level"), 10, 32)
-		if err != nil || bonus < 0 || bonus > 2 || f.Get("cnt") != "1" || p.Battle != nil || p.Abyss.Active != nil || p.Free < c.cost {
+		bonus, valid := s.balance.slingshot.reward(f, p.Gold)
+		if !valid || f.Get("cnt") != "1" || p.Battle != nil || p.Abyss.Active != nil || p.Free < c.cost {
 			return reject("event draw unavailable")
 		}
 		before := p.Free
 		p.Free -= c.cost
+		if c.cost > 0 {
+			p.Gold += bonus
+		}
 		p.Journal.RecruitDraws[i] = true
 		out := Object{"cnt": 1, "cost": c.cost, "granted": 1, "event_id": id, "left_count": 0,
 			"user":  Object{"iap_qty": 0, "free_iap_qty": p.Free, "iap": p.manda(before), "gold": Object{"cur": p.Gold}},

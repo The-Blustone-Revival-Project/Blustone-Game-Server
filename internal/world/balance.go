@@ -50,6 +50,7 @@ type dispatchRules struct {
 type economy struct {
 	daily       []dailyGoal
 	dispatch    dispatchRules
+	slingshot   slingshotRules
 	refunds     defeatRefunds
 	abyss       [abyssCount]abyssRules
 	searchRoute []searchNode
@@ -156,6 +157,12 @@ func (s *Server) readBalance(source fs.FS) error {
 		return err
 	}
 	if err := s.applyItemIcons(icons); err != nil {
+		return err
+	}
+	if err := read("slingshot.json", &cfg.slingshot); err != nil {
+		return err
+	}
+	if err := s.publishSlingshot(cfg.slingshot); err != nil {
 		return err
 	}
 	var fourth fourthTranscendence
