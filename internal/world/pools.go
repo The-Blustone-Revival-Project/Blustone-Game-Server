@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package world
+
+import (
+	"fmt"
+	"slices"
+)
+
+var bannerTitles = map[string]string{
+	"christmas": "Christmas", "valentine": "Valentine's Day", "spring": "Spring",
+	"summer": "Summer", "halloween": "Halloween", "lantern": "Lantern", "new-year": "New Year",
+}
+
+type recruitmentRules struct {
+	Active     string              `json:"active_banner"`
+	Never      []string            `json:"never"`
+	Discovery  []string            `json:"after_discovery"`
+	Banners    map[string][]string `json:"banners"`
+	restricted map[string]bool
+}
+
+func (r *recruitmentRules) validate(s *Server) error {
+	if r.Never == nil || r.Discovery == nil || len(r.Banners) != len(bannerTitles) || (r.Active != "" && bannerTitles[r.Active] == "") {
+		return fmt.Errorf("missing recruitment rules or invalid active banner")
+	}
+	r.restricted = map[string]bool{}
+	add := func(ids []string) error {
+		for _, id := range ids {
+			if len(id) != 3 || id < "001" || id > "899" || id == "009" || r.restricted[id] || (s.birth != nil && (s.birth[id] < 1 || s.birth[id] > 4)) {
+				return fmt.Errorf("invalid or duplicate restricted hunter %q", id)
+			}
+			r.restricted[id] = true
+		}
+		return nil
+	}
+	if err := add(r.Never); err != nil {
+		return err
+	}
+	if err := add(r.Discovery); err != nil {
+		return err
+	}
+	for key := range bannerTitles {
+		if len(r.Banners[key]) == 0 {
+			return fmt.Errorf("missing hunters for %s", key)
+		}
+		if err := add(r.Banners[key]); err != nil {
+			return err
+		}
+	}
+	if s.birth != nil {
+		for rank := 1; rank <= 4; rank++ {
+			if len(r.pool(s, nil, rank, "")) == 0 {
+				return fmt.Errorf("empty general rank %d", rank)
+			}
+		}
+	}
+	return nil
+}
+
+// An empty banner selects the general pool. Discovery is per save and
+// persists through releasing a hunter. Seasonal ownership never unlocks it.
+func (r recruitmentRules) pool(s *Server, book map[string]int, rank int, banner string) []string {
+	if banner != "" && len(r.Banners[banner]) == 0 {
+		return nil
+	}
+	refs := s.catalogRank(rank)
+	return slices.DeleteFunc(refs, func(id string) bool {
+		return r.restricted[id] && !slices.Contains(r.Banners[banner], id) &&
+			!(book[id] > 0 && slices.Contains(r.Discovery, id))
+	})
+}
+
+func (s *Server) generalPool(p *Player, rank int) []string {
+	return s.balance.recruitment.pool(s, p.Book, rank, "")
+}

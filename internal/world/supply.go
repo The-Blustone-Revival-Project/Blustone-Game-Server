@@ -247,7 +247,7 @@ func (s *Server) supply(p *Player, path string, f url.Values, now int64) Reply {
 	case "/supply/Refresh":
 		return ok(c.activities(now))
 	case "/supply/RefreshSpecialList":
-		return ok(Object{"special": p.inboxRows(now), "gacha_specific": s.recruitPool(3)})
+		return ok(Object{"special": p.inboxRows(now), "gacha_specific": s.generalPool(p, 3)})
 	case "/supply/SpecialListReward":
 		var ids []int
 		if json.Unmarshal([]byte(f.Get("id_list")), &ids) != nil {

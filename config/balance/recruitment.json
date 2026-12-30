@@ -1,0 +1,14 @@
+{
+  "active_banner": "",
+  "never": ["047", "051", "046"],
+  "after_discovery": ["010", "022", "026"],
+  "banners": {
+    "christmas": ["097", "082"],
+    "valentine": ["086", "098"],
+    "spring": ["088", "087"],
+    "summer": ["093", "095", "094"],
+    "halloween": ["034", "078", "060"],
+    "lantern": ["059"],
+    "new-year": ["085"]
+  }
+}

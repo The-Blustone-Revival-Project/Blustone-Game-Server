@@ -17,7 +17,7 @@ func TestRecruitMenu(t *testing.T) {
 		t.Fatal("unexpected timed event")
 	}
 	rows := call(t, s, "/shop/GachaSpecificList", 12, 1).([]any)
-	if len(rows) != 38 {
+	if len(rows) != 31 {
 		t.Fatal(len(rows))
 	}
 	last := ""
@@ -286,7 +286,7 @@ func TestRecruitCatalogAndOdds(t *testing.T) {
 		if rank == 0 {
 			continue
 		}
-		pool := s.recruitPool(rank)
+		pool := s.catalogRank(rank)
 		if len(pool) != want {
 			t.Fatalf("rank %d got %d want %d", rank, len(pool), want)
 		}
@@ -321,7 +321,7 @@ func TestCorrectedBirthRanks(t *testing.T) {
 		first[c["id"].(string)] = int(c["stat"].([]any)[0].(Object)["rank"].(float64))
 	}
 	for ref, rank := range map[string]int{"004": 1, "026": 1, "067": 4, "087": 4} {
-		if first[ref] != rank || s.birth[ref] != rank || !slices.Contains(s.recruitPool(rank), ref) {
+		if first[ref] != rank || s.birth[ref] != rank || !slices.Contains(s.catalogRank(rank), ref) {
 			t.Fatalf("wrong base for %s", ref)
 		}
 		trace := s.traces["local_library_trace_"+ref]

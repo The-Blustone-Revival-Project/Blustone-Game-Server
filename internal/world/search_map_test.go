@@ -73,7 +73,7 @@ func TestSearchMap(t *testing.T) {
 			t.Fatalf("wrong clear or host prize for %s", card)
 		}
 	}
-	if !slices.Contains(s.recruitPool(1), "004") {
+	if !slices.Contains(s.generalPool(&Player{}, 1), "004") {
 		t.Fatal("map change shrank the recruitment pool")
 	}
 

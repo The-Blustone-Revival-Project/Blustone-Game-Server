@@ -545,7 +545,7 @@ func (s *Server) handle(r *http.Request) Reply {
 			}
 			return reply
 		case "/shop/GachaSpecificList":
-			return ok(s.recruitPool(3))
+			return ok(s.generalPool(p, 3))
 		case "/shop/GachaPremium":
 			if !p.done(2, 1) {
 				return p.guidedRecruit(f, now, &draws)
@@ -601,8 +601,8 @@ func (s *Server) handle(r *http.Request) Reply {
 				p.Search.Active = nil
 			}
 			out := p.lobby(who)
-			out["gacha_specific"] = s.recruitPool(3)
-			out["gacha_specific_only_4"] = s.recruitPool(4)
+			out["gacha_specific"] = s.generalPool(p, 3)
+			out["gacha_specific_only_4"] = s.generalPool(p, 4)
 			if p.dispatchActive() {
 				out["entrust"] = p.Dispatch.view(now)
 			}

@@ -13,7 +13,11 @@ var defaultPhoto = "http://10.0.2.2:18180/profiles/default-v1.png"
 
 // Serve a fixed allowlist, never a caller-selected path into reference data.
 func RegisterEvents(mux *http.ServeMux, log *slog.Logger, root string) {
-	for _, name := range []string{"stars", "blitz", "supply", "outfits", "patrol", "daily", "wardrobe"} {
+	names := []string{"stars", "blitz", "supply", "outfits", "patrol", "daily", "wardrobe"}
+	for key := range bannerTitles {
+		names = append(names, "recruit-"+key)
+	}
+	for _, name := range names {
 		mux.HandleFunc("GET /resources/events/v2/"+name+".png", func(w http.ResponseWriter, r *http.Request) {
 			if log != nil {
 				log.Info("event_image", "name", name)

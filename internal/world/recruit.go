@@ -12,7 +12,7 @@ import (
 
 // The search map covers only part of the catalog. Birth ranks come from
 // the card references. Exclude the Captain and alternate awakened portraits.
-func (s *Server) recruitPool(rank int) []string {
+func (s *Server) catalogRank(rank int) []string {
 	var refs []string
 	for ref, base := range s.birth {
 		if base == rank && len(ref) == 3 && ref != "009" && s.strength[hunterRank{ref, rank}] != nil {
@@ -192,7 +192,7 @@ func (s *Server) recruit(p *Player, f url.Values, now int64, draws *recruitmentB
 		if base == 0 {
 			base = recruitRank(rand.IntN(100), i == 10)
 		}
-		pool := s.recruitPool(base)
+		pool := s.generalPool(p, base)
 		if len(pool) == 0 {
 			return reject("no eligible recruit")
 		}
@@ -254,7 +254,7 @@ func (s *Server) selectRecruit(p *Player, f url.Values, now int64, draws *recrui
 	}
 	rank := map[string]int{"GC9": 3, "GC12": 4}[p.Items[slot].Ref]
 	ref := f.Get("target_ref_id")
-	if rank == 0 || !slices.Contains(s.recruitPool(rank), ref) {
+	if rank == 0 || !slices.Contains(s.generalPool(p, rank), ref) {
 		return reject("hunter outside selection list")
 	}
 	draws.source, draws.ticket = "selection", p.Items[slot].Ref

@@ -84,6 +84,10 @@ func TestDailySignInTickets(t *testing.T) {
 	} {
 		logs = captureRecruitments(s)
 		id := tickets[choice.ref]
+		// A forged same-rarity selection cannot bypass the pool or spend a ticket.
+		for _, restricted := range []string{"051", "047", "097"} {
+			call(t, s, use, uid, 2001, "inst_id", id, "target_ref_id", restricted)
+		}
 		call(t, s, use, uid, 2001, "inst_id", id, "target_ref_id", choice.wrong)
 		call(t, s, use, uid, 2001, "inst_id", id, "target_ref_id", choice.hunter, "target_id", "1", "qty", "1")
 		call(t, s, use, uid+1, 2001, "inst_id", id, "target_ref_id", choice.hunter)

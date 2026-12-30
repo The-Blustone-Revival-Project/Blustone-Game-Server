@@ -186,18 +186,38 @@ limit follows the stock client. Activity Supply bonuses are separate.
 ## Hunter recruitment
 
 Ordinary Manda and unrestricted ticket draws select a star rank first,
-then choose uniformly among hunters of that rank. The 97 eligible hunters
-exclude the Captain, awakened display variants and training materials.
+then choose uniformly among eligible hunters of that rank. Of the 97
+hunters in the catalog outside the Captain, 77 start in the general pool.
+The counts below apply before discovery unlocks and seasonal additions.
 
 | Stars | Hunters | Ordinary draw | 10+1 bonus slot |
 |---|---:|---:|---:|
 | 1 | 10 | 50% | 0% |
-| 2 | 10 | 30% | 0% |
-| 3 | 40 | 15% | 75% |
-| 4 | 37 | 5% | 25% |
+| 2 | 9 | 30% | 0% |
+| 3 | 31 | 15% | 75% |
+| 4 | 27 | 5% | 25% |
 
 The odds are provisional operator choices in `internal/world/recruit.go`.
 Rank-specific tickets retain their guarantees. The tutorial has its own reward.
+
+[Recruitment settings](../config/balance/recruitment.json) list exceptions
+by hunter ID. All other ordinary hunters enter the general pool automatically.
+`never` excludes hunters from these draws. `after_discovery` uses each
+save's collection book, including hunters later released. Selection ticket
+lists and redemptions follow general eligibility. Trace exchanges, tutorial
+grants and outfits have independent rules.
+
+Each seasonal pool adds its own `banners` entries to that player's general
+pool. These additions have the usual odds within their rank. They stay
+exclusive to the named banner even after discovery. A hunter may appear
+in only one exception list.
+
+Leave `active_banner` empty to keep Snowfield patrol. To run one season,
+set it to a key under `banners` and restart. It replaces that offer for
+one draw per local day at one free Manda, sharing its used flag. Switching
+during the day does not grant another draw. The free daily offer stays
+separate. Run `tools/New-EventCards.ps1` when updating an older reference
+directory and include the seven `recruit-*.png` files with the event cards.
 
 ## Defeat refunds
 

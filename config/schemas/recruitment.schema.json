@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hunter recruitment pools",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["active_banner", "never", "after_discovery", "banners"],
+  "$defs": {
+    "hunters": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[0-9]{3}$"}
+    }
+  },
+  "properties": {
+    "active_banner": {"enum": ["", "christmas", "valentine", "spring", "summer", "halloween", "lantern", "new-year"]},
+    "never": {"$ref": "#/$defs/hunters"},
+    "after_discovery": {"$ref": "#/$defs/hunters"},
+    "banners": {
+      "type": "object",
+      "required": ["christmas", "valentine", "spring", "summer", "halloween", "lantern", "new-year"],
+      "maxProperties": 7,
+      "additionalProperties": {"$ref": "#/$defs/hunters", "minItems": 1}
+    }
+  }
+}

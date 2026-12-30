@@ -3,6 +3,7 @@ package world
 
 import (
 	"encoding/json"
+	"math/rand/v2"
 	"net/url"
 	"slices"
 	"strconv"
@@ -45,13 +46,20 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 		}
 		period := c.path == "/gacha_period/DrawGacha"
 		skin := c.path == "/skin/Gacha"
+		banner := ""
+		featured := []string{c.card}
+		if c.path == "/shop/GachaEvent" && s.balance.recruitment.Active != "" {
+			banner = s.balance.recruitment.Active
+			c.title = bannerTitles[banner]
+			featured = s.balance.recruitment.Banners[banner]
+		}
 		ref := c.card
 		if skin {
 			ref = p.nextOutfit()
 			if ref == "" {
 				continue
 			}
-		} else if len(p.Cards) >= 100 || s.strength[hunterRank{ref, 2}] == nil {
+		} else if len(p.Cards) >= 100 || (banner == "" && s.strength[hunterRank{ref, s.birth[ref]}] == nil) {
 			continue
 		}
 		id := "local_" + strconv.FormatInt(p.Journal.Day, 10) + "_" + strconv.Itoa(i)
@@ -59,6 +67,9 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 		// and draw. Both native selectors must still identify the same prize.
 		if skin {
 			id += "_" + ref
+		}
+		if banner != "" {
+			id += "_" + banner
 		}
 		if list {
 			if path == "/gacha_period/GetInst" {
@@ -71,6 +82,9 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 			// array separately from its period bindings. The target list is
 			// JSON inside a string. CreateEventCell appends .png to res_id.
 			flag, art := 0, "patrol"
+			if banner != "" {
+				art = "recruit-" + banner
+			}
 			if skin {
 				flag, art = 1, "wardrobe"
 			}
@@ -83,7 +97,11 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 			} else {
 				prices = append(prices, Object{"price_type": 8, "price": c.cost, "cnt": 1})
 			}
-			targets, _ := json.Marshal([]Object{{"id": c.card}})
+			targetRows := make([]Object, 0, len(featured))
+			for _, target := range featured {
+				targetRows = append(targetRows, Object{"id": target})
+			}
+			targets, _ := json.Marshal(targetRows)
 			row := Object{"id": id, "title": c.title, "desc": "One draw per day", "option": "",
 				"res_id": eventRoot + art, "uri": "", "end_dtm": end, "is_contain_skin": flag,
 				"target_char_id": string(targets), "price_list": prices}
@@ -99,6 +117,14 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 		bonus, valid := s.balance.slingshot.reward(f, p.Gold)
 		if !valid || f.Get("cnt") != "1" || p.Battle != nil || p.Abyss.Active != nil || p.Free < c.cost {
 			return reject("event draw unavailable")
+		}
+		if banner != "" {
+			rank := recruitRank(rand.IntN(100), false)
+			pool := s.balance.recruitment.pool(s, p.Book, rank, banner)
+			if len(pool) == 0 {
+				return reject("no eligible banner recruit")
+			}
+			ref = pool[rand.IntN(len(pool))]
 		}
 		before := p.Free
 		p.Free -= c.cost
@@ -124,7 +150,7 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 			if period {
 				draws.source = "daily"
 			}
-			key := draws.issue(p, ref, 2, now)
+			key := draws.issue(p, ref, s.birth[ref], now)
 			card := p.card(key).wire()
 			card["index_id"], card["is_duplicate"], card["is_skin"] = 0, duplicate, 0
 			out["daily_quest"] = p.dailyRows()

@@ -48,6 +48,7 @@ type dispatchRules struct {
 }
 
 type economy struct {
+	recruitment recruitmentRules
 	daily       []dailyGoal
 	dispatch    dispatchRules
 	slingshot   slingshotRules
@@ -102,6 +103,12 @@ func (s *Server) readBalance(source fs.FS) error {
 	}
 	if err := s.applyBirthRanks(ranks); err != nil {
 		return err
+	}
+	if err := read("recruitment.json", &cfg.recruitment); err != nil {
+		return err
+	}
+	if err := cfg.recruitment.validate(s); err != nil {
+		return fmt.Errorf("recruitment.json: %w", err)
 	}
 	if err := read("hunter-search.json", &cfg.searchRoute); err != nil {
 		return err
