@@ -329,11 +329,21 @@ a list of `CSRSyncShop::BONUS_ITEM` entries to the result popup. The shared
 purchase handler can add inventory items. The callbacks do not establish
 the original reward tables.
 
+**Guru 3 rupee exchange offer (pending implementation).** The Rupee
+purchase screenshot confirms 21/21 daily purchases and a standard payout
+of 5,000 rupees for one coupon or five Manda. These are the displayed
+first-purchase prices. Later prices are unverified. The observed total
+supersedes the estimate of 19 based on fuel and invitation allowances.
+**Balance decision (pending implementation).** Use five daily rupee
+exchanges as the base allowance. Adding the documented Guru 3 bonus of
+16 gives the observed total of 21. The historical base is inferred,
+assuming no other bonuses. This decision applies only to rupee exchanges.
+
 **Confirmed rupee exchange outcome.** The "Very Successful Purchase"
 screen shows 1,600%, 80,000 rupees and a separate extra bonus of three
 Veteran Point Gift Certificates. The player identifies the payment as
 gold tickets. The receipt does not show the number of tickets spent.
-If 1,600% represents the total payout, the implied base is 5,000 rupees.
+The payout is exactly 16 times the confirmed standard offer.
 One receipt cannot establish the multiplier formula, odds or whether
 the certificates always accompany that payout.
 
@@ -438,20 +448,187 @@ The recovered HUNTER_SHOP and HUNTER_SALE layouts use IT_RC_S and the
 links that counter to LCOIN (Chu-Coin). The screenshot does not name the
 currency or establish refresh times, purchase limits or stock rotation.
 
+## Hunter draw eligibility (firsthand evidence)
+
+The project owner played during the original service and reports the
+following exceptions to general recruitment. This is a partial list.
+An entry in Trace Hunter establishes catalog membership only. It does
+not establish eligibility for a general draw.
+
+| ID | Server name | Reported original availability |
+|---|---|---|
+| 047 | Lily & Lyla | Never in general draws |
+| 097 | Christmas Lily & Lyla | Christmas banner |
+| 051 | Beckhen | Never in general draws |
+| 010 | Vincent | Discovery trigger. Gifted to the player at veteran rank Legend 1 |
+| 093 | Summer Bella | Summer banner |
+| 086 | Valentine Genovia | Valentine's banner |
+| 082 | Christmas Mary | Christmas banner |
+| 046 | Harley | Never in general draws |
+| 088 | Florist Harley | Reported as “Spring Harley” on the “Sprint banner”. Variant mapping inferred, banner spelling unresolved |
+| 095 | Summer Lawrence | Summer banner |
+| 034 | Halloween Riko | Halloween banner |
+| 098 | Valentine Selene | Valentine's banner |
+| 087 | Florist Judith | Spring banner. “Spring Judith” is inferred to be the florist variant |
+| 059 | Halloween Lantern | Lantern banner, as reported |
+| 094 | Summer Leon | Summer banner |
+| 085 | Lunar New Year Alia | New Year's banner |
+| 078 | Halloween Teresa | Halloween banner |
+| 060 | Halloween Denali | Halloween banner |
+| 022 | Sunny | Discovery trigger. Gifted for playing White Island |
+| 026 | Wonderland Tyltyl | Discovery trigger. Gifted through an event whose name is unknown |
+
+Christmas Apollon is an outfit. It imposes no Christmas banner restriction
+on Apollon (055).
+
+“Never” refers only to the general pool. The report does not establish
+whether discovery through a seasonal banner permanently unlocks later
+general draws. Keep banner eligibility and post-discovery eligibility
+separate until confirmed. The gift at Legend 1 is a specific report for
+Vincent. Do not infer other veteran gifts from it.
+
+**Project decisions.** [Recruitment settings](../config/balance/recruitment.json)
+treat the reported Sprint banner as Spring, keep Lantern separate from
+Halloween and use collection book discovery for the three gifted hunters.
+Seasonal hunters remain exclusive to their banner. These assumptions,
+the event price and daily limit, and the absence of boosted rates are
+provisional. The original gift triggers are outside these pool rules.
+
+**Artwork search.** The recovered EV_BANNER, UI_GACHA and package images
+include currency offers and seasonal package promotions. No complete set
+of matching recruitment cards was verified. Use the project's generated
+event cards for now.
+
+## Hunter collection bonuses (pending implementation)
+
+**Offense.** The Trace Hunter screenshot shows 28/29 Offense hunters
+discovered, with Critical Damage Bonus at 28.0% and a preview of 29.0%
+for the next discovery. The player reports that each distinct Offense
+hunter discovered adds one percentage point to critical damage for all
+hunters. The 28 to 29 step is confirmed. Applying that rate across the
+full count range is a strong inference. The screen does not establish a
+permanent cap of 29 or independently show which hunters receive the bonus.
+
+**Defense.** The Trace Hunter screenshot shows 24/25 Defense hunters
+discovered and a Defense Bonus of 24.0%, with 25.0% previewed for the
+next discovery. This confirms a one percentage point increase for the
+25th hunter. The player reports the same increase for each distinct
+Defense hunter discovered. Applying it across the full range is a strong
+inference. The displayed roster size does not establish a bonus cap.
+
+**Bomber.** The Trace Hunter screenshot shows 20/21 Bombers discovered
+and an Attack Bonus of 20.0%, with 21.0% previewed for the next discovery.
+The 21st Bomber adds one percentage point. The player reports this rate
+for each distinct Bomber discovered. Applying it across the full range
+is a strong inference. The screenshot does not establish a bonus cap.
+
+**Support (healers).** The Trace Hunter screenshot shows 22/23 Support
+hunters discovered and a Health Bonus of 22.0%, with 23.0% previewed
+for the next discovery. This confirms a one percentage point increase
+for the 23rd Support hunter. The player reports a health bonus for each
+distinct Support hunter discovered. Applying the same rate across the
+full range is a strong inference.
+
 ## Hunter trace recruitment
 
 | Hunter rarity | Traces | Evidence |
 | --- | ---: | --- |
-| 4 stars | 160 | Confirmed for Anemone. The supplied collection screenshot shows 0/160 and archived capture 699 shows 4/160. |
+| 4 stars | 160 | The Support screenshot shows Leon at 202/160 and Alia at 175/160. The Bomber screenshot shows Selene at 255/160. Anemone appears at 0/160 in the collection screenshot and 4/160 in archived capture 699. |
 | 3 stars | 80 | Confirmed for Lantern (80/80, capture 586) and Dino (0/80, capture 3383). |
-| 2 stars | 40 | Inferred by halving the three-star requirement. |
-| 1 star | 20 | Inferred by halving the proposed two-star requirement. |
+| 2 stars | 40 | The Offense Trace Hunter screenshot shows Mowgli at 42/40 and Rebecca at 94/40. |
+| 1 star | 20 | The same screenshot shows Balian at 27/20 and Lapis at 30/20. |
 
 The [archived search captures](https://github.com/The-Blustone-Revival-Project/Blustone-Server/blob/main/docs/search-original-help-art-2026-11-19.md#L151-L153)
 confirm the named examples. Applying one threshold to every hunter of the
 same rarity remains an assumption. Some local item records match the 20,
 40, 80, 160 progression, but others contain placeholder quantities.
 Keep the tutorial's 10-trace Lapis recruitment separate from this progression.
+
+### Gameplay 3 catalog audit (corrections pending)
+
+Source: owner-supplied *Gameplay 3.mp4*, 5:24–6:30, Trace Hunter.
+All 98 entries appear across Offense (29), Defense (25), Bomber (21)
+and Support (23). The denominators are observed directly. Base stars
+are inferred with high confidence from those costs and portrait borders.
+Each timestamp identifies a readable frame. IDs and variant names come
+from the server, matched by portrait, role and element where visible.
+Bold entries differ from the effective base ranks at `54cc751`.
+
+**Display order (client behavior).** In the recovered ARM64 client,
+`CSRCardBookPageDraw::SetRole` selects cards by role, constructs preview
+cards with `GetMinRank` and calls a local sort at 0xb6b850. Its comparison
+uses rank times combat points (0xb71290–0xb712e8). The page checks
+`GetInstItemCnt` against the trace requirement and moves qualifying
+entries to the front (0xb6bb40–0xb6bca4). Gameplay 3 shows the Recruit
+group first, with stronger entries generally first within each group.
+Equal-score ordering is unverified. Use the timestamps for evidence,
+not as a fixed server display sequence.
+
+**Base power validation requirement (pending implementation).** Preserve
+the observed sequence within each role, observed base rarity and trace
+eligibility group. Read each rarity column below from top to bottom and
+each cell left to right. Split each role at these observed boundaries,
+even where the scroll crosses a frame. Use the recorded groups regardless
+of the test player's current inventory.
+
+| Role | Last Recruit entry | First Items Collected entry |
+|---|---|---|
+| Offense | 006 Sylvester | 097 Christmas Lily & Lyla |
+| Defense | 011 Hecate | 046 Harley |
+| Bomber | 007 Metis | 098 Valentine Selene |
+| Support | 016 Bruce Bang | 094 Summer Leon |
+
+Compare adjacent hunters in each resulting sequence using the client's
+base preview power at full precision. Flag any increase from left to
+right for review. Report ties separately until the client tie-break is
+known. For example, 021 Rebecca must rank at least as high as 002 Mowgli.
+The video establishes no comparison with 032 Scar across the eligibility
+boundary. Check actual display order separately for ties. Preserve measured
+stats and investigate conflicts before adjusting estimates. Ordering alone
+cannot establish exact power gaps or individual HP, ATK and DEF values.
+
+**Server comparison.** Checked the loaded card reference, birth ranks,
+ordinary draw pools and trace exchange offers after rank overrides.
+Of 97 recruitable hunters, 93 agree. All four discrepancies currently
+start at 3★ and cost 80 traces. The footage supports 2★ and 40 for 034,
+and 4★ and 160 for 088, 095 and 085. Applying only these changes would
+move the 1★ through 4★ counts from 11/10/38/38 to 11/11/34/41.
+
+| Time | Role | 20 / 1★ | 40 / 2★ | 80 / 3★ | 160 / 4★ |
+|---|---|---|---|---|---|
+| 5:26 | Offense | | | 040 Bibi, 042 Santa Clauster, 044 Heidi, 045 Yuri, 038 Christmas Rebecca, 051 Beckhen, 037 Natalia, 012 Karl Steiner | 047 Lily & Lyla |
+| 5:30 | Offense | 019 Balian, 017 Lapis | 021 Rebecca, 002 Mowgli | 028 Octavia, 023 Hermes | |
+| 5:32 | Offense | 006 Sylvester | | | 097 Christmas Lily & Lyla, 096 Estelle, 010 Vincent, 093 Summer Bella, 090 Katrina |
+| 5:36 | Offense | | | | 086 Valentine Genovia, 082 Christmas Mary, 075 Bella, 066 Mary, 056 Genovia, 052 Windblade |
+| 5:38 | Offense | | 032 Scar | 061 Chichi | |
+| 5:42 | Defense | 018 Robin | 024 Riko | 041 Edward, 043 Papillon, 048 Dumble, 053 Calibur, 003 Nene, 029 Kain, 027 Athena | |
+| 5:44 | Defense | 011 Hecate | | | 046 Harley, 091 Kid Anemone |
+| 5:48 | Defense | | | | **088 Florist Harley**, 083 Kamala, 081 Monica, 079 Lawrence, 076 Junia, 071 Anemone |
+| 5:52 | Defense | | | 036 Bear | 063 Erise, **095 Summer Lawrence** |
+| 5:54 | Defense | | 005 Gerard, **034 Halloween Riko** | 062 Juno | |
+| 5:56 | Defense | 009 Captain | | | |
+| 6:04 | Bomber | 020 Sienna, 007 Metis | | 054 Dino, 001 Lantern, 039 Gullveig, 033 Patrone, 031 Diana, 055 Apollon | 068 Selene |
+| 6:10 | Bomber | | | | 098 Valentine Selene, 092 Themis, 087 Florist Judith, 084 Lottery Mouse, 077 Blondie, 072 Audrey |
+| 6:14 | Bomber | | | 059 Halloween Lantern | 067 Judith, 064 Geranium |
+| 6:16 | Bomber | 014 Locke | 015 Levi, 025 Teddy Bomber | | |
+| 6:20 | Support | 016 Bruce Bang | | 057 Pansy, 058 Crocus, 050 Therapy, 049 Bright, 035 Joy, 008 Akasha | 074 Leon, 070 Alia |
+| 6:24 | Support | | | | 094 Summer Leon, 089 Clara, **085 Lunar New Year Alia** |
+| 6:26 | Support | | | 060 Halloween Denali | 080 Westfield, 078 Halloween Teresa, 073 Sofia, 069 Celine, 065 Teresa |
+| 6:29 | Support | 026 Wonderland Tyltyl, 004 Tyltyl | 030 Acerola, 022 Sunny, 013 Denali | | |
+
+**Variant matching.** At 5:26 the costumed Sylvester (80) corresponds
+to Santa Clauster by portrait, distinct from regular Sylvester (20).
+At 5:42 regular Riko has yellow hair tips and 102/40. At 5:54 the
+blue-eyed Halloween variant has 0/40. The unmasked Harley shows 30/160,
+the flower-wearing Lawrence 20/160 and the grayscale Alia with a floral
+headpiece 20/160. Both versions of each of those three hunters cost 160.
+
+**Captain.** The last Defense portrait shows the player's name and 6/20.
+Its likeness, role and element strongly support Captain 009. The server
+lists Captain at one star with 20 traces in the library and excludes that
+entry from ordinary recruitment and trace exchange. The footage does not
+show a successful Captain exchange. Count this slot separately from the
+97 recruitable hunters.
 
 ## Hunter trace sale prices
 
@@ -804,8 +981,8 @@ The project owner specified Florist Judith (087) at four stars and all
 recruitable Tyltyl variants at one star. These are confirmed project
 settings. The pinned reference previously started both 087 and Wonderland
 Tyltyl (026) at three stars. Regular Tyltyl (004) already started at one.
-The trace sale screenshot supports the ordinary Tyltyl rank. Original
-service ranks for the two variants remain independently unverified.
+Gameplay 3 supports these settings. Florist Judith shows 30/160 at 6:10
+and the two Tyltyls show 0/20 and 10/20 at 6:29.
 
 Wonderland Tyltyl uses ordinary Tyltyl's one- and two-star stats as a
 provisional estimate. Their higher-rank stats are similar. All existing
