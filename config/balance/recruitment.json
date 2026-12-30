@@ -1,5 +1,5 @@
 {
-  "active_banner": "",
+  "active_banners": ["christmas", "valentine", "spring", "summer", "halloween", "lantern", "new-year"],
   "never": ["047", "051", "046"],
   "after_discovery": ["010", "022", "026"],
   "banners": {

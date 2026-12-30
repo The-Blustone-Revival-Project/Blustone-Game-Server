@@ -57,7 +57,7 @@ func TestRecruitmentPools(t *testing.T) {
 		t.Fatal("incorrect discovery unlocks")
 	}
 	for key, ids := range extras {
-		s.balance.recruitment.Active = key
+		s.balance.recruitment.Active = []string{key}
 		for rank := 1; rank <= 4; rank++ {
 			for _, ref := range s.selectionPool(rank) {
 				if !slices.Contains(base, ref) {
@@ -80,7 +80,11 @@ func TestRecruitmentPools(t *testing.T) {
 			t.Fatal(bad)
 		}
 	}
-	rules.Active = "unknown"
+	rules.Active = []string{"summer", "summer"}
+	if rules.validate(s) == nil {
+		t.Fatal("duplicate banner")
+	}
+	rules.Active = []string{"unknown"}
 	if rules.validate(s) == nil {
 		t.Fatal("unknown banner")
 	}
@@ -94,16 +98,19 @@ func TestActiveRecruitmentBanner(t *testing.T) {
 		winStage(t, s, uid, i)
 	}
 	seedFreeManda(t, s, uid, 5)
-	menu := func() Object {
-		return call(t, s, "/shop/GetGachaEventRef2", uid, 1).(Object)["event"].([]any)[0].(Object)
+	menu := func() []any {
+		return call(t, s, "/shop/GetGachaEventRef2", uid, 1).(Object)["event"].([]any)
 	}
-	stale := menu()["id"].(string)
+	offers := menu()
+	if len(offers) != 7 {
+		t.Fatal(offers)
+	}
 	rules := &s.balance.recruitment
 	mux := http.NewServeMux()
 	RegisterEvents(mux, nil, "../../.local/reference")
-	for key, ids := range rules.Banners {
-		rules.Active = key
-		row := menu()
+	for i, key := range rules.Active {
+		ids := rules.Banners[key]
+		row := offers[i].(Object)
 		var targets []struct{ ID string }
 		if json.Unmarshal([]byte(row["target_char_id"].(string)), &targets) != nil || len(targets) != len(ids) || row["res_id"] != eventRoot+"recruit-"+key {
 			t.Fatal(row)
@@ -123,12 +130,13 @@ func TestActiveRecruitmentBanner(t *testing.T) {
 			t.Fatal(key, w.Code)
 		}
 	}
-	rules.Active = "summer"
+	stale := offers[0].(Object)["id"].(string)
+	rules.Active = []string{"summer"}
 	draw := func(id string, code int) Object {
 		return call(t, s, "/shop/GachaEvent", uid, code, "event_id", id, "ge_id", id, "cnt", "1", "bonus_level", "0").(Object)
 	}
 	draw(stale, 2001)
-	id := menu()["id"].(string)
+	id := menu()[0].(Object)["id"].(string)
 	out := draw(id, 1)
 	card := out["card_list"].([]any)[0].(Object)
 	rank := int(card["rank"].(float64))

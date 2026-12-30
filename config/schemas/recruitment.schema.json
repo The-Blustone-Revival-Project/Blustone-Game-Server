@@ -3,7 +3,7 @@
   "title": "Hunter recruitment pools",
   "type": "object",
   "additionalProperties": false,
-  "required": ["active_banner", "never", "after_discovery", "banners"],
+  "required": ["active_banners", "never", "after_discovery", "banners"],
   "$defs": {
     "hunters": {
       "type": "array",
@@ -12,7 +12,11 @@
     }
   },
   "properties": {
-    "active_banner": {"enum": ["", "christmas", "valentine", "spring", "summer", "halloween", "lantern", "new-year"]},
+    "active_banners": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"enum": ["christmas", "valentine", "spring", "summer", "halloween", "lantern", "new-year"]}
+    },
     "never": {"$ref": "#/$defs/hunters"},
     "after_discovery": {"$ref": "#/$defs/hunters"},
     "banners": {

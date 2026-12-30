@@ -11,7 +11,7 @@ import (
 type Journal struct {
 	WheelDrawn     bool
 	Ad             adVisit
-	RecruitDraws   [3]bool
+	BannerDraws    map[string]bool `json:",omitempty"`
 	SummaryClaimed bool
 	Wins           int
 	Day            int64

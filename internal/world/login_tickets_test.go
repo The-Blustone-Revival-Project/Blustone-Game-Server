@@ -27,7 +27,7 @@ func TestDailySignInTickets(t *testing.T) {
 	}
 
 	// Exercise both kinds of unlock while the selection tickets are held.
-	s.balance.recruitment.Active = "christmas"
+	s.balance.recruitment.Active = []string{"christmas"}
 	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, _ int64) Reply {
 		for _, ref := range []string{"010", "022", "026", "097", "082"} {
 			p.Book[ref] = s.birth[ref]

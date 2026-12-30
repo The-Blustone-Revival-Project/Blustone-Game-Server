@@ -428,7 +428,7 @@ func (s *Server) handle(r *http.Request) Reply {
 		}
 		if today := p.Supply.rewardDay(now); today > p.Journal.Day {
 			p.Journal.Day = today
-			p.Journal.RecruitDraws = [3]bool{}
+			p.Journal.BannerDraws = nil
 			p.Journal.WheelDrawn = false
 			p.Journal.Ad = adVisit{}
 			p.Refills = refillCounts{}

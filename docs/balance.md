@@ -216,12 +216,18 @@ pool. These additions have the usual odds within their rank. They stay
 exclusive to the named banner even after discovery. A hunter may appear
 in only one exception list.
 
-Leave `active_banner` empty to keep Snowfield patrol. To run one season,
-set it to a key under `banners` and restart. It replaces that offer for
-one draw per local day at one free Manda, sharing its used flag. Switching
-during the day does not grant another draw. The free daily offer stays
-separate. Run `tools/New-EventCards.ps1` when updating an older reference
-directory and include the seven `recruit-*.png` files with the event cards.
+The ordered `active_banners` list controls which seasonal offers appear.
+All seven are enabled for testing. Use an empty array to hide all seasonal
+offers. Restart after editing. Each banner costs one Manda and allows
+one draw per player per local day. Drawing removes just that banner until
+the 08:00 reset. Claims follow the banner key across restarts, reordering
+and temporary removal. The usual tutorial, stage and roster limits apply.
+
+For older external configurations, replace the singular `active_banner`
+with the list from [recruitment.json](../config/balance/recruitment.json).
+The former test offers are retired. Run `tools/New-EventCards.ps1` when
+updating an older reference directory and include the seven
+`recruit-*.png` files with the event cards.
 
 ## Defeat refunds
 

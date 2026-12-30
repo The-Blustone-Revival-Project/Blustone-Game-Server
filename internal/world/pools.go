@@ -12,7 +12,7 @@ var bannerTitles = map[string]string{
 }
 
 type recruitmentRules struct {
-	Active     string              `json:"active_banner"`
+	Active     []string            `json:"active_banners"`
 	Never      []string            `json:"never"`
 	Discovery  []string            `json:"after_discovery"`
 	Banners    map[string][]string `json:"banners"`
@@ -20,8 +20,13 @@ type recruitmentRules struct {
 }
 
 func (r *recruitmentRules) validate(s *Server) error {
-	if r.Never == nil || r.Discovery == nil || len(r.Banners) != len(bannerTitles) || (r.Active != "" && bannerTitles[r.Active] == "") {
+	if r.Never == nil || r.Discovery == nil || len(r.Banners) != len(bannerTitles) || r.Active == nil {
 		return fmt.Errorf("missing recruitment rules or invalid active banner")
+	}
+	for i, key := range r.Active {
+		if bannerTitles[key] == "" || slices.Contains(r.Active[:i], key) {
+			return fmt.Errorf("unknown or duplicate active banner %q", key)
+		}
 	}
 	r.restricted = map[string]bool{}
 	add := func(ids []string) error {

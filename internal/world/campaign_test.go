@@ -30,91 +30,74 @@ func TestTimedRecruit(t *testing.T) {
 	for i := 6; i <= 8; i++ {
 		winStage(t, s, uid, i)
 	}
-	if len(rows(menu)) != 2 {
+	if len(rows(menu)) != 7 {
 		t.Fatal(rows(menu))
 	}
 	ack(t, s, uid, 34, 0, 1)
 	offers := rows(menu)
-	if len(offers) != 3 {
-		t.Fatal(offers)
+	if len(offers) != 7 || len(rows(periods)) != 0 || len(call(t, s, menu, uid, 1).(Object)["period"].([]any)) != 0 {
+		t.Fatal("unexpected test or period offer")
 	}
-	offer := offers[0].(Object)["id"].(string)
-	period := rows(periods)[0].(Object)["event_id"].(string)
-	outfit := offers[2].(Object)["id"].(string)
-	schedule := call(t, s, menu, uid, 1).(Object)["period"].([]any)[0].(Object)
-	if period != offers[1].(Object)["id"] || schedule["binding_event_id"] != period || schedule["event_id"] != period || offers[2].(Object)["is_contain_skin"] != float64(1) {
-		t.Fatal("unlinked period or outfit")
-	}
-	if offers[0].(Object)["target_char_id"] != `[{"id":"015"}]` || offers[0].(Object)["price_list"].([]any)[0].(Object)["cnt"] != float64(1) {
-		t.Fatal("recruit display")
-	}
-	logs := captureRecruitments(s)
 	const regular = "/shop/GachaEvent"
-	const free = "/gacha_period/DrawGacha"
-	const dress = "/skin/Gacha"
-	draw(regular, offer, offer, "1", "2", 2001)
-	seedFreeManda(t, s, uid, 5)
-	draw(regular, offer, period, "1", "2", 2001)
-	draw(regular, period, period, "1", "2", 2001)
-	draw(regular, offer, offer, "11", "2", 2001)
-	draw(regular, offer, offer, "1", "-1", 2001)
+	ids := []string{}
+	for _, v := range offers {
+		row := v.(Object)
+		ids = append(ids, row["id"].(string))
+		price := row["price_list"].([]any)[0].(Object)
+		if price["cnt"] != 1.0 || price["price"] != 1.0 || row["is_contain_skin"] != 0.0 {
+			t.Fatal(row)
+		}
+	}
+	draw(regular, ids[0], ids[0], "1", "2", 2001)
+	seedFreeManda(t, s, uid, 7)
+	draw(regular, ids[0], ids[1], "1", "2", 2001)
+	draw(regular, ids[0], ids[0], "11", "2", 2001)
+	draw(regular, ids[0], ids[0], "1", "-1", 2001)
+	for _, path := range []string{"/skin/Gacha", "/gacha_period/DrawGacha"} {
+		draw(path, ids[0], ids[0], "1", "0", 2001)
+	}
 	gold := 0
 	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, _ int64) Reply { gold = p.Gold; return ok(nil) }); err != nil {
 		t.Fatal(err)
 	}
-	first := draw(regular, offer, offer, "1", "2", 1)
-	if first["user"].(Object)["gold"].(Object)["cur"] != float64(gold+s.balance.slingshot.Great) {
-		t.Fatal("event shot was not credited")
+	logs := captureRecruitments(s)
+	for i, id := range ids {
+		result := draw(regular, id, id, "1", "2", 1)
+		user := result["user"].(Object)
+		gold += s.balance.slingshot.Great
+		if user["gold"].(Object)["cur"] != float64(gold) || user["free_iap_qty"] != float64(6-i) || len(result["card_list"].([]any)) != 1 || len(result["skin_list"].([]any)) != 0 {
+			t.Fatal(result)
+		}
+		draw(regular, id, id, "1", "2", 2001)
+		if len(rows(menu)) != 6-i {
+			t.Fatal("claims not independent", i)
+		}
 	}
-	if len(first["skin_list"].([]any)) != 0 || len(first["card_list"].([]any)) != 1 || first["user"].(Object)["free_iap_qty"] != float64(4) || first["card_list"].([]any)[0].(Object)["ref_id"] != "015" {
-		t.Fatal(first)
-	}
-	next := draw(free, period, period, "1", "0", 1)
-	if next["card_list"].([]any)[0].(Object)["ref_id"] != "021" || next["cost"] != float64(0) || len(rows(periods)) != 0 {
-		t.Fatal(next)
-	}
-	gear := draw(dress, outfit, outfit, "1", "1", 1)
-	if events := logs(t); len(events) != 2 || events[0]["source"] != "event" || events[1]["source"] != "daily" {
+	if events := logs(t); len(events) != 7 || events[0]["source"] != "event" {
 		t.Fatal(events)
-	}
-	if len(gear["card_list"].([]any)) != 0 || len(gear["skin_list"].([]any)) != 1 || gear["user"].(Object)["free_iap_qty"] != float64(3) || gear["skin_list"].([]any)[0].(Object)["ref_id"] != "S1_local_outfit_c004a" {
-		t.Fatal(gear)
 	}
 	s.Store.Close()
 	s = server(t, db)
-	draw(regular, offer, offer, "1", "2", 2001)
-	draw(free, period, period, "1", "2", 2001)
-	draw(dress, outfit, outfit, "1", "2", 2001)
-	if len(rows(menu)) != 0 || len(call(t, s, "/lobby/GetSkinInst", uid, 1).(Object)["skin"].([]any)) != 1 {
-		t.Fatal("draw did not persist")
+	seedFreeManda(t, s, uid, 1)
+	if len(rows(menu)) != 0 {
+		t.Fatal("claims lost on restart")
 	}
+	draw(regular, ids[0], ids[0], "1", "0", 2001)
 	end := int64(offers[0].(Object)["end_dtm"].(float64))
 	s.Store.now = func() time.Time { return time.Unix(end, 0) }
-	draw(free, period, period, "1", "0", 2001)
-	newID := rows(periods)[0].(Object)["event_id"].(string)
-	if newID == period || len(rows(menu)) != 3 {
-		t.Fatal("rotation")
+	draw(regular, ids[0], ids[0], "1", "0", 2001)
+	renewed := rows(menu)
+	if len(renewed) != 7 {
+		t.Fatal("daily reset", renewed)
 	}
-	if draw(free, newID, newID, "1", "0", 1)["card_list"].([]any)[0].(Object)["is_duplicate"] != float64(1) {
-		t.Fatal("duplicate history")
+	newID := renewed[0].(Object)["id"].(string)
+	draw(regular, newID, newID, "1", "0", 1)
+	s.balance.recruitment.Active = []string{"summer", "christmas"}
+	if left := rows(menu); len(left) != 1 || left[0].(Object)["title"] != "Summer" {
+		t.Fatal("reordering reset claims", left)
 	}
-	// Buying the displayed outfit elsewhere invalidates that draw, even
-	// though another item from this event is available on the same day.
-	stale := rows(menu)[1].(Object)
-	oldKey := stale["id"].(string)
-	if stale["skin_list"].([]any)[0] != "S1_local_outfit_c004b" {
-		t.Fatal("unexpected second outfit")
-	}
-	call(t, s, "/skin/Buy", uid, 1, "ref_id", "S1_local_outfit_c004b", "type", "1", "value", "2")
-	draw(dress, oldKey, oldKey, "1", "1", 2001)
-	freshOffer := rows(menu)[1].(Object)
-	key := freshOffer["id"].(string)
-	if key == oldKey || freshOffer["skin_list"].([]any)[0] != "S1_local_outfit_c004c" {
-		t.Fatal("outfit selector was reused")
-	}
-	draw(dress, key, oldKey, "1", "1", 2001)
-	last := draw(dress, key, key, "1", "1", 1)
-	if last["skin_list"].([]any)[0].(Object)["ref_id"] != "S1_local_outfit_c004c" || last["user"].(Object)["free_iap_qty"] != float64(0) {
-		t.Fatal("changed prize or duplicate debit")
+	s.balance.recruitment.Active = []string{}
+	if len(rows(menu)) != 0 {
+		t.Fatal("disabled banners advertised")
 	}
 }
