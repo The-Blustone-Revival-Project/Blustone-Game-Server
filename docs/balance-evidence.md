@@ -733,6 +733,14 @@ The Silver rank 186 preview exceeds the Mandarin rank 1,212 payout in
 both currencies, consistent with this interpretation. These observations
 do not compare equal ranks across tiers or establish the scoring formula.
 
+## Cruise area 47 chest rewards
+
+**Confirmed observation.** The Deep in the Silent Forest map for stages
+461–470 shows 14/30 stars and a Manda icon above the 30-star chest.
+The amount is unknown. This screenshot does not establish a Manda reward
+for clearing stage 470 alone or for other areas. The separate Major Goal
+below shows 7,000 rupees.
+
 ## Cruise Major Goal
 
 **Confirmed observation.** The list shows “Clear Stage 470”, progress
