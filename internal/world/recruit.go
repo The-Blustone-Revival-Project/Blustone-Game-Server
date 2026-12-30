@@ -38,6 +38,36 @@ func recruitRank(roll int, bonus bool) int {
 	}
 }
 
+// Keep diagnostics bounded even when a request contains malformed fields.
+func recruitOption(f url.Values, key string, limit int) int {
+	value, valid := number(f, key)
+	if !valid || value > limit {
+		return -1
+	}
+	return value
+}
+
+func (p *Player) recruitmentTicketSlot(ticket int) int {
+	return slices.IndexFunc(p.Items, func(row Item) bool { return row.ID == ticket && row.Lock == 0 && row.Qty > 0 })
+}
+
+func (p *Player) recruitmentPayment(f url.Values) string {
+	if f.Get("item_inst_id") == "" {
+		return "omitted"
+	}
+	ticket, valid := number(f, "item_inst_id")
+	switch {
+	case !valid:
+		return "invalid"
+	case ticket == 0:
+		return "manda"
+	case p.recruitmentTicketSlot(ticket) < 0:
+		return "unavailable_ticket"
+	default:
+		return "ticket"
+	}
+}
+
 // No billing. A ticket request is always bound to its exact inventory row.
 // A missing, locked or incompatible ticket cannot fall back to Manda.
 func (s *Server) recruit(p *Player, f url.Values, now int64, draws *recruitmentBatch) Reply {
@@ -49,7 +79,7 @@ func (s *Server) recruit(p *Player, f url.Values, now int64, draws *recruitmentB
 	}
 	cost, rank, slot := 0, 0, -1
 	if ticket != 0 {
-		slot = slices.IndexFunc(p.Items, func(row Item) bool { return row.ID == ticket && row.Lock == 0 && row.Qty > 0 })
+		slot = p.recruitmentTicketSlot(ticket)
 		if slot < 0 {
 			return reject("ticket unavailable")
 		}

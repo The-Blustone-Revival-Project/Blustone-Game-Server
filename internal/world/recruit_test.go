@@ -338,3 +338,31 @@ func TestCorrectedBirthRanks(t *testing.T) {
 		}
 	}
 }
+
+func TestBundleAfterHunterDetails(t *testing.T) {
+	s := server(t, ":memory:")
+	p := fresh(12, 100)
+	p.Cards = make([]Card, 81)
+	p.Free = 600
+	p.Items = []Item{{ID: 42, Ref: "GC10", Qty: 1}}
+	f := map[string][]string{"cnt": {"11"}, "gacha_type": {"7"}, "item_inst_id": {"42"}, "bonus_level": {"2"}}
+	if p.recruitmentPayment(f) != "ticket" {
+		t.Fatal("available ticket")
+	}
+	if r := s.recruit(p, f, 100, &recruitmentBatch{}); r.Code != 1 || len(p.Cards) != 92 || len(p.Items) != 0 {
+		t.Fatal("initial ticket bundle", r.Code)
+	}
+	p.Cards[81].Lock, p.Cards[88].Lock = 1, 1
+	before := slices.Clone(p.Cards)
+	if p.recruitmentPayment(f) != "unavailable_ticket" {
+		t.Fatal("spent ticket")
+	}
+	for _, level := range []string{"2", "0"} {
+		f["bonus_level"][0] = level
+		var batch recruitmentBatch
+		r := s.recruit(p, f, 152, &batch)
+		if r.Code != 2001 || !slices.Equal(before, p.Cards) || len(p.Items) != 0 || p.Free != 600 || p.Mileage != 0 || len(batch.grants) != 0 {
+			t.Fatal("repeat changed the original bundle or balance", level)
+		}
+	}
+}

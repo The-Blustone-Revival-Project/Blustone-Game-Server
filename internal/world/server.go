@@ -550,6 +550,16 @@ func (s *Server) handle(r *http.Request) Reply {
 			if !p.done(2, 1) {
 				return p.guidedRecruit(f, now, &draws)
 			}
+			// Compare result-screen requests with initial pulls without logging
+			// raw form values, credentials or inventory instance IDs.
+			count := recruitOption(f, "cnt", 11)
+			diagnostics.Annotate(r, "recruitment",
+				"draw_count", count,
+				"draw_type", recruitOption(f, "gacha_type", 8),
+				"draw_bonus", recruitOption(f, "bonus_level", 3),
+				"draw_payment", p.recruitmentPayment(f),
+				"draw_over_capacity", (count == 1 || count == 11) && len(p.Cards)+count > 100,
+				"draw_in_battle", p.Battle != nil)
 			return s.recruit(p, f, now, &draws)
 		case "/shop/RewardGachaMileage":
 			return p.claimMileage(f)
