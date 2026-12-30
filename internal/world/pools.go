@@ -8,7 +8,7 @@ import (
 
 var bannerTitles = map[string]string{
 	"christmas": "Christmas", "valentine": "Valentine's Day", "spring": "Spring",
-	"summer": "Summer", "halloween": "Halloween", "lantern": "Lantern", "new-year": "New Year",
+	"summer": "Summer", "halloween": "Halloween", "new-year": "New Year",
 }
 
 type recruitmentRules struct {

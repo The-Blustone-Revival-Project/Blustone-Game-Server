@@ -136,7 +136,7 @@ func main() {
 	content.RegisterManifest(mux)
 	mux.Handle("GET /profiles/", http.StripPrefix("/profiles/", http.FileServer(http.Dir("/profiles"))))
 	world.RegisterEvents(mux, log, "/reference")
-	content.RegisterVillage(mux, log)
+	content.RegisterVillage(mux, log, "/reference")
 	mux.HandleFunc("GET /maintenance", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte("<!doctype html><title>Fixture World</title><h1>Local fixture world under construction</h1>"))

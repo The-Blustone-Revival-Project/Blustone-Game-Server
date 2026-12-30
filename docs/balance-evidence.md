@@ -470,7 +470,7 @@ not establish eligibility for a general draw.
 | 034 | Halloween Riko | Halloween banner |
 | 098 | Valentine Selene | Valentine's banner |
 | 087 | Florist Judith | Spring banner. “Spring Judith” is inferred to be the florist variant |
-| 059 | Halloween Lantern | Lantern banner, as reported |
+| 059 | Jack O’Lantern | Halloween, per owner decision and Halloween group news artwork |
 | 094 | Summer Leon | Summer banner |
 | 085 | Lunar New Year Alia | New Year's banner |
 | 078 | Halloween Teresa | Halloween banner |
@@ -488,7 +488,7 @@ separate until confirmed. The gift at Legend 1 is a specific report for
 Vincent. Do not infer other veteran gifts from it.
 
 **Project decisions.** [Recruitment settings](../config/balance/recruitment.json)
-treat the reported Sprint banner as Spring, keep Lantern separate from
+treat the reported Sprint banner as Spring, group Jack O’Lantern with
 Halloween and use collection book discovery for the three gifted hunters.
 Seasonal hunters remain exclusive to their banner. One free single per banner per local day,
 30 Manda per additional single and 300 per 10+1 are owner decisions.
@@ -506,7 +506,9 @@ redemptions against the same permanent exclusions as the advertised lists.
 **Artwork search.** The recovered EV_BANNER, UI_GACHA and package images
 include currency offers and seasonal package promotions. No complete set
 of matching recruitment cards was verified. Use the project's generated
-event cards for now.
+event cards for now. The eight recovered 612 × 560 seasonal images are
+News posts. The Halloween post shows Jack O’Lantern with other hunters.
+It supports the grouping but does not establish the original pool odds.
 
 ## Hunter collection bonuses (pending implementation)
 

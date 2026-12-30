@@ -16,14 +16,14 @@
     "active_banners": {
       "type": "array",
       "uniqueItems": true,
-      "items": {"enum": ["christmas", "valentine", "spring", "summer", "halloween", "lantern", "new-year"]}
+      "items": {"enum": ["christmas", "valentine", "spring", "summer", "halloween", "new-year"]}
     },
     "never": {"$ref": "#/$defs/hunters"},
     "after_discovery": {"$ref": "#/$defs/hunters"},
     "banners": {
       "type": "object",
-      "required": ["christmas", "valentine", "spring", "summer", "halloween", "lantern", "new-year"],
-      "maxProperties": 7,
+      "required": ["christmas", "valentine", "spring", "summer", "halloween", "new-year"],
+      "maxProperties": 6,
       "additionalProperties": {"$ref": "#/$defs/hunters", "minItems": 1}
     }
   }

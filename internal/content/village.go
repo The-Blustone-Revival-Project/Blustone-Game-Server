@@ -7,6 +7,8 @@ import (
 	"html/template"
 	"log/slog"
 	"net/http"
+	"os"
+	"path/filepath"
 )
 
 type story struct{ Topic, Title, Body string }
@@ -50,9 +52,34 @@ var villagePages = []bulletin{
 var villageHTML string
 var villageTemplate = template.Must(template.New("village").Parse(villageHTML))
 
+type newsPoster struct{ File, Caption string }
+
+var seasonalNews = []newsPoster{
+	{"news-christmas.png", "Christmas recruitment, part one"},
+	{"news-valentine-genovia.jpg", "Valentine’s Day with Genovia"},
+	{"news-valentine-selene.jpg", "Valentine’s Day with Selene"},
+	{"news-spring.jpg", "Spring with the florists"},
+	{"news-summer-1.png", "Summer recruitment, round one"},
+	{"news-summer-2.png", "Summer recruitment, round two"},
+	{"news-halloween.jpg", "Halloween with Jack O’Lantern"},
+	{"news-lunar-new-year.jpg", "Lunar New Year with Alia"},
+}
+
 // Registration is an explicit allowlist. No credentials, names, page URLs
 // or text from a client are rendered or sent on to another service.
-func RegisterVillage(mux *http.ServeMux, log *slog.Logger) {
+func RegisterVillage(mux *http.ServeMux, log *slog.Logger, root string) {
+	var posters []newsPoster
+	for _, poster := range seasonalNews {
+		path := filepath.Join(root, poster.File)
+		if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {
+			continue
+		}
+		posters = append(posters, poster)
+		mux.HandleFunc("GET /resources/village/news/"+poster.File, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			http.ServeFile(w, r, path)
+		})
+	}
 	for _, page := range villagePages {
 		mux.HandleFunc("GET /resources/village/"+page.Slug, func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.RawQuery != "" {
@@ -61,15 +88,16 @@ func RegisterVillage(mux *http.ServeMux, log *slog.Logger) {
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Header().Set("Cache-Control", "no-store")
-			w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")
+			w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")
 			w.Header().Set("Referrer-Policy", "no-referrer")
 			if log != nil {
 				log.Info("village_page", "page", page.Slug)
 			}
 			_ = villageTemplate.Execute(w, struct {
 				bulletin
-				Tabs []bulletin
-			}{page, villagePages[:4]})
+				Tabs    []bulletin
+				Posters []newsPoster
+			}{page, villagePages[:4], posters})
 		})
 	}
 }

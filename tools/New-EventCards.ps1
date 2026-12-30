@@ -39,5 +39,4 @@ New-FixtureEventCard 'recruit-valentine' 'RECRUIT' 'Valentine''s Day' 'Free dail
 New-FixtureEventCard 'recruit-spring' 'RECRUIT' 'Spring' 'Free daily draw | 30 / 300 Manda' '#205546' '#559c78' '10+1'
 New-FixtureEventCard 'recruit-summer' 'RECRUIT' 'Summer' 'Free daily draw | 30 / 300 Manda' '#125185' '#00a3bf' '10+1'
 New-FixtureEventCard 'recruit-halloween' 'RECRUIT' 'Halloween' 'Free daily draw | 30 / 300 Manda' '#321945' '#bf5521' '10+1'
-New-FixtureEventCard 'recruit-lantern' 'RECRUIT' 'Lantern' 'Free daily draw | 30 / 300 Manda' '#34234b' '#ae641d' '10+1'
 New-FixtureEventCard 'recruit-new-year' 'RECRUIT' 'New Year' 'Free daily draw | 30 / 300 Manda' '#701433' '#c99730' '10+1'

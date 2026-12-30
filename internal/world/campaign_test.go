@@ -30,12 +30,12 @@ func TestTimedRecruit(t *testing.T) {
 	for i := 6; i <= 8; i++ {
 		winStage(t, s, uid, i)
 	}
-	if len(rows(menu)) != 7 {
+	if len(rows(menu)) != 6 {
 		t.Fatal(rows(menu))
 	}
 	ack(t, s, uid, 34, 0, 1)
 	offers := rows(menu)
-	if len(offers) != 7 || len(rows(periods)) != 7 || len(call(t, s, menu, uid, 1).(Object)["period"].([]any)) != 7 {
+	if len(offers) != 6 || len(rows(periods)) != 6 || len(call(t, s, menu, uid, 1).(Object)["period"].([]any)) != 6 {
 		t.Fatal("unexpected test or period offer")
 	}
 	const free = "/gacha_period/DrawGacha"
@@ -72,11 +72,11 @@ func TestTimedRecruit(t *testing.T) {
 	for i, key := range ids {
 		check(draw(free, key, key, "1", "0", 1), 1, 630)
 		draw(free, key, key, "1", "0", 2001)
-		if len(rows(menu)) != 7 || rows(periods)[i].(Object)["cnt"] != 1.0 {
+		if len(rows(menu)) != 6 || rows(periods)[i].(Object)["cnt"] != 1.0 {
 			t.Fatal("claim not recorded", i)
 		}
 	}
-	if events := logs(t); len(events) != 7 || events[0]["source"] != "daily" {
+	if events := logs(t); len(events) != 6 || events[0]["source"] != "daily" {
 		t.Fatal(events)
 	}
 	s.Store.Close()
@@ -102,7 +102,7 @@ func TestTimedRecruit(t *testing.T) {
 	s.Store.now = func() time.Time { return time.Unix(end, 0) }
 	draw(regular, ids[0], ids[0], "1", "0", 2001)
 	renewed := rows(menu)
-	if len(renewed) != 7 {
+	if len(renewed) != 6 {
 		t.Fatal("daily reset", renewed)
 	}
 	newID := renewed[0].(Object)["id"].(string)

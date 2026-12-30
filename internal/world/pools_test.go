@@ -38,7 +38,7 @@ func TestRecruitmentPools(t *testing.T) {
 	}
 	extras := map[string][]string{
 		"christmas": {"097", "082"}, "valentine": {"086", "098"}, "spring": {"088", "087"},
-		"summer": {"093", "095", "094"}, "halloween": {"034", "078", "060"}, "lantern": {"059"}, "new-year": {"085"},
+		"summer": {"093", "095", "094"}, "halloween": {"034", "078", "060", "059"}, "new-year": {"085"},
 	}
 	for _, id := range []string{"047", "051", "046", "010", "022", "026"} {
 		if slices.Contains(base, id) {
@@ -102,7 +102,7 @@ func TestActiveRecruitmentBanner(t *testing.T) {
 		return call(t, s, "/shop/GetGachaEventRef2", uid, 1).(Object)["event"].([]any)
 	}
 	offers := menu()
-	if len(offers) != 7 {
+	if len(offers) != 6 {
 		t.Fatal(offers)
 	}
 	rules := &s.balance.recruitment

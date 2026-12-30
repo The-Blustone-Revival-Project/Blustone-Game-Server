@@ -25,6 +25,12 @@ validation, mail and queue workers.
    Point WORLD_PRIVATE_NETWORK to the shared private Docker network.
    WORLD_ASSET_ORIGIN serves the event images. WORLD_PROFILE_URL is the
    shared fallback photo. Both are client-facing HTTP addresses.
+   Include the six generated `recruit-*.png` cards and eight private
+   `news-*` posters in the reference root. The posters are separate from
+   generated cards. Preserve them when refreshing the reference directory.
+   The News page lists only available files at startup. Run
+   `FIXTURE_REQUIRE_REFERENCE=1 go test ./internal/content -count=1`
+   with the staged references to verify the full archive before rollout.
 3. Mount read-only files under `.secrets/integrated` readable by UID 65532.
    Use world.crt and world.key for outbound validation against WORLD_PV_ORIGIN,
    ca.crt for PV server trust, server.crt and server.key for the World TLS

@@ -219,7 +219,7 @@ exclusive to the named banner even after discovery. A hunter may appear
 in only one exception list.
 
 The ordered `active_banners` list controls which seasonal offers appear.
-All seven are enabled for testing. Use an empty array to hide all seasonal
+All six are enabled for testing. Use an empty array to hide all seasonal
 offers. Restart after editing. Each banner grants one free single per local
 day at 08:00. Repeatable singles cost 30 Manda and 10+1 costs 300 Manda.
 Paid draws earn the usual mileage and leave the free allowance untouched.
@@ -228,8 +228,9 @@ and temporary removal. The usual tutorial, stage and roster limits apply.
 
 For older external configurations, replace the singular `active_banner`
 and add `featured_weight` using the values from [recruitment.json](../config/balance/recruitment.json).
-The former test offers are retired. Run `tools/New-EventCards.ps1` when
-updating an older reference directory and include the seven
+Remove the former `lantern` key and move 059 into `halloween`. The old daily
+Lantern claim does not affect the Halloween allowance. Run `tools/New-EventCards.ps1` when
+updating an older reference directory and include the six
 `recruit-*.png` files with the event cards.
 
 ## Defeat refunds
