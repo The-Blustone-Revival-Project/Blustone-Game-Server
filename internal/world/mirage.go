@@ -268,7 +268,6 @@ func (r mirageRef) handle(p *Player, path string, f url.Values, now int64, stats
 				gems = append(gems, j.view())
 			}
 			m.Highest = max(m.Highest, m.Floor)
-			p.advanceDaily("mirage", 1)
 			m.Completed = now
 			m.HP, m.Deck, m.State = nil, nil, 0
 			m.EnemyHP = nil
@@ -335,6 +334,11 @@ func (p *Player) finishRuins(f url.Values) Reply {
 	}
 	if alive {
 		m.State = 2
+		// The client parses goals on End. Reward only collects the chest,
+		// which may happen after the next daily reset.
+		if m.Stair == mirageStairs(m.Floor) {
+			p.advanceDaily("mirage", 1)
+		}
 	}
 	out := p.quests()
 	out["deck"], out["state"], out["achievement"] = deck, m.State, p.goals()

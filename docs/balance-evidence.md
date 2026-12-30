@@ -920,9 +920,12 @@ A completed activity still shows as ready to collect immediately.
 All nine goals appear together. Working triggers are a ranked
 Fight Club result (win or loss), a recruitment draw or trace exchange,
 each skill level purchased, manual victories and completed dispatch runs,
-a successful non-tutorial catch, the last chest on any Mirage floor,
+a successful non-tutorial catch, the final victory on any Mirage floor,
 a settled Abyss attempt, a Search win and one scheduled fuel collection.
 Treat these rules as provisional where the table above leaves them open.
+The ARM64 client calls ParseLobbyEnter after Mirage Parse_End (0xc7cf5c).
+The chest callback calls ParseRewardInfo (0xc80e58) without that goal refresh.
+Credit the victory day even when the chest is collected after the reset.
 PV credits the 20 XP once per account per local reward day independently of
 login XP. Other rewards belong to the world save.
 

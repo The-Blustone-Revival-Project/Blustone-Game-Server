@@ -58,6 +58,7 @@ func TestMirageFloor(t *testing.T) {
 	end(0, 0, 0, 2001)
 	revive("1", 2001)
 	loss := end(0, 0, 4880, 1)
+	checkDailyUpdate(t, s, uid, loss, "mirage", 0)
 	if !reflect.DeepEqual(loss, end(0, 0, 4880, 1)) {
 		t.Fatal("loss replay")
 	}
@@ -82,6 +83,11 @@ func TestMirageFloor(t *testing.T) {
 		result := end(300, 500, 0, 1)
 		if result["state"] != float64(2) || !reflect.DeepEqual(result, end(300, 500, 0, 1)) {
 			t.Fatal("win replay")
+		}
+		if stair == 3 {
+			checkDailyUpdate(t, s, uid, result, "mirage", 1)
+		} else {
+			checkDailyUpdate(t, s, uid, result, "mirage", 0)
 		}
 		register("[2]", 2001)
 		out := claim(1)
@@ -115,4 +121,37 @@ func TestMirageFloor(t *testing.T) {
 	if call(t, s, info, uid+1, 1).(Object)["inst_base"].(Object)["floor"] != float64(0) {
 		t.Fatal("isolation")
 	}
+}
+
+func TestMirageNineStageDailyGoal(t *testing.T) {
+	s := server(t, ":memory:")
+	const uid = 72
+	_, err := s.Store.apply(t.Context(), uid, func(p *Player, now int64) Reply {
+		for i := 1; i <= 25; i++ {
+			p.Stars[stageID(i)] = 3
+		}
+		p.enterRuins(now, 41, map[string]int{"009": 1})
+		return ok(nil)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	end := func(stair int) Object {
+		return call(t, s, "/mirage/End", uid, 1, "floor", "41", "stair", fmt.Sprint(stair),
+			"remain_deck_hp", `[{"inst_id":1,"hp_percent":8000}]`, "remain_enemy_hp", "[0,0,0,0,0]").(Object)
+	}
+	chest := func(stair int) Object {
+		return call(t, s, "/mirage/Reward", uid, 1, "floor", "41", "stair", fmt.Sprint(stair)).(Object)
+	}
+	for stair := 1; stair < 9; stair++ {
+		checkDailyUpdate(t, s, uid, end(stair), "mirage", 0)
+		checkDailyUpdate(t, s, uid, chest(stair), "mirage", 0)
+	}
+	checkDailyUpdate(t, s, uid, end(9), "mirage", 1)
+	call(t, s, "/dailyquest/RequestReward", uid, 1, "daily_quest_id", "mirage", "target_val", "1")
+	checkDailyUpdate(t, s, uid, end(9), "mirage", 1)
+	// A retry and a deferred chest after rollover must not credit another day.
+	s.Store.now = func() time.Time { return time.Unix(ruinsNow+daySeconds, 0) }
+	checkDailyUpdate(t, s, uid, end(9), "mirage", 0)
+	checkDailyUpdate(t, s, uid, chest(9), "mirage", 0)
 }
