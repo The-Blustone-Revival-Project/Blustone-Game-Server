@@ -271,9 +271,11 @@ shown below.
 The ordered `active_banners` list controls which offers appear.
 All six seasonal and four type banners are enabled for testing.
 Use an empty array to hide all banner
-offers. Restart after editing. Each banner grants one free single per local
-day at 08:00. Repeatable singles cost 30 Manda and 10+1 costs 300 Manda.
-Paid draws earn the usual mileage and leave the free allowance untouched.
+offers. Restart after editing. Repeatable singles cost 30 Manda and 10+1
+costs 300 Manda. Paid draws earn the usual mileage. The optional
+`daily_free_single` defaults to false because the next card covers the free
+button on the stock client. Enabling it adds one free single per banner
+per local day at 08:00. Paid draws leave that allowance untouched.
 Claims follow the banner key across restarts, reordering
 and temporary removal. The usual tutorial, stage and roster limits apply.
 
@@ -282,7 +284,7 @@ and add `featured_weight` using the values from [recruitment.json](../config/bal
 Remove the former `lantern` key and move 059 into `halloween`. The old daily
 Lantern claim does not affect the Halloween allowance. Run `tools/New-EventCards.ps1` when
 updating an older reference directory and include the five
-`recruit-*.png` files with the event cards. These use the 602 × 665 Spring
+`recruit-*-v3.png` files with the event cards. These use the 602 × 665 Spring
 canvas with the lower 150 pixels reserved for client controls. Spring and the four type
 banners use built-in client sprites.
 

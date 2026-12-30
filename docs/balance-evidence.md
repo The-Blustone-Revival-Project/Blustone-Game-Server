@@ -532,8 +532,9 @@ Vincent. Do not infer other veteran gifts from it.
 **Project decisions.** [Recruitment settings](../config/balance/recruitment.json)
 treat the reported Sprint banner as Spring, group Jack O’Lantern with
 Halloween and use collection book discovery for the three gifted hunters.
-Seasonal hunters remain exclusive to their banner. One free single per banner per local day,
-30 Manda per additional single and 300 per 10+1 are owner decisions.
+Seasonal hunters remain exclusive to their banner. The owner chose
+30 Manda per single and 300 per 10+1. The original Test offer of one free
+single per banner per local day is disabled pending a layout fix.
 The 3× weight per featured hunter within its rarity is provisional.
 No original rate or guarantee was established. Vincent’s Legendary 1 gift is based on player recollection. The delivery
 method is a project choice. Lobby entry, village notification polling or
@@ -548,7 +549,20 @@ filter the general pool by GetCard role 1, 2, 3 and 4 respectively. The
 client packs contain matching sprite IDs for `E_JOB_ATT`, `E_JOB_DEF`,
 `E_JOB_GUN`, `E_JOB_SUP` and `E_SPRING`. CreateEventCell uses the
 local sprite branch for non-HTTP identifiers (ARM64 0x1368bcc–0x1368bec).
-Verify rendering on a device after deployment.
+Spring and Attack screenshots confirm native rendering.
+
+**Banner layout.** The Valentine screenshot shows about 1,195 pixels
+between card tops at roughly 1.57 pixels per layout unit. The 760-unit
+pitch agrees with the 600-unit EVENT row, 150-unit free panel and 10-unit
+table padding in SR_SELECT. CreateEventCell adds panel height after
+SetData (ARM64 0x136a244–0x136a26c). The free panel begins at 663 in
+UI_GACHA_EVENT_CELL. The next centered 665-unit image can therefore
+cover about 86 units of the panel. This is a layout inference, not a
+measured hit box. No row height field was identified in the response.
+Check the bottom edge of paid buttons on device after disabling the panel.
+Spring shows the target portraits hiding the timer. Attack has an
+unobstructed timer with empty targets. Use empty display targets on all
+cards and keep the featured weights in the draw pool.
 
 **Selection tickets.** The owner excludes discovery and event hunters
 permanently. The recovered ARM64 client reads `gacha_specific` and

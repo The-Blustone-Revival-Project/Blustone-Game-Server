@@ -34,6 +34,19 @@ func TestTimedRecruit(t *testing.T) {
 		t.Fatal(rows(menu))
 	}
 	ack(t, s, uid, 34, 0, 1)
+	paidOnly := call(t, s, menu, uid, 1).(Object)
+	if len(paidOnly["period"].([]any)) != 0 || len(rows(periods)) != 0 {
+		t.Fatal("free panel advertised")
+	}
+	for _, v := range paidOnly["event"].([]any) {
+		row := v.(Object)
+		key := row["id"].(string)
+		if row["desc"] != "" || row["target_char_id"] != "[]" || len(row["price_list"].([]any)) != 2 {
+			t.Fatal(row)
+		}
+		draw("/gacha_period/DrawGacha", key, key, "1", "0", 2001)
+	}
+	s.balance.recruitment.DailyFree = true
 	offers := rows(menu)
 	if len(offers) != 10 || len(rows(periods)) != 10 || len(call(t, s, menu, uid, 1).(Object)["period"].([]any)) != 10 {
 		t.Fatal("unexpected test or period offer")
@@ -81,6 +94,7 @@ func TestTimedRecruit(t *testing.T) {
 	}
 	s.Store.Close()
 	s = server(t, db)
+	s.balance.recruitment.DailyFree = true
 	draw(free, id, id, "1", "0", 2001)
 	check(draw(regular, id, id, "1", "0", 1), 1, 600)
 	gold += s.balance.slingshot.Great

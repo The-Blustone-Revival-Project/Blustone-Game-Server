@@ -52,9 +52,9 @@ var villagePages = []bulletin{
 var villageHTML string
 var villageTemplate = template.Must(template.New("village").Parse(villageHTML))
 
-type newsPoster struct{ File, Caption string }
+type NewsPoster struct{ File, Caption string }
 
-var seasonalNews = []newsPoster{
+var seasonalNews = []NewsPoster{
 	{"news-christmas.png", "Christmas recruitment, part one"},
 	{"news-valentine-genovia.jpg", "Valentine’s Day with Genovia"},
 	{"news-valentine-selene.jpg", "Valentine’s Day with Selene"},
@@ -65,16 +65,25 @@ var seasonalNews = []newsPoster{
 	{"news-lunar-new-year.jpg", "Lunar New Year with Alia"},
 }
 
-// Registration is an explicit allowlist. No credentials, names, page URLs
-// or text from a client are rendered or sent on to another service.
-func RegisterVillage(mux *http.ServeMux, log *slog.Logger, root string) {
-	var posters []newsPoster
+// NewsPosters returns only packaged artwork, in stable archive order.
+func NewsPosters(root string) []NewsPoster {
+	var posters []NewsPoster
 	for _, poster := range seasonalNews {
 		path := filepath.Join(root, poster.File)
 		if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {
 			continue
 		}
 		posters = append(posters, poster)
+	}
+	return posters
+}
+
+// Registration is an explicit allowlist. No credentials, names, page URLs
+// or text from a client are rendered or sent on to another service.
+func RegisterVillage(mux *http.ServeMux, log *slog.Logger, root string) {
+	posters := NewsPosters(root)
+	for _, poster := range posters {
+		path := filepath.Join(root, poster.File)
 		mux.HandleFunc("GET /resources/village/news/"+poster.File, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("X-Content-Type-Options", "nosniff")
 			http.ServeFile(w, r, path)
@@ -96,7 +105,7 @@ func RegisterVillage(mux *http.ServeMux, log *slog.Logger, root string) {
 			_ = villageTemplate.Execute(w, struct {
 				bulletin
 				Tabs    []bulletin
-				Posters []newsPoster
+				Posters []NewsPoster
 			}{page, villagePages[:4], posters})
 		})
 	}

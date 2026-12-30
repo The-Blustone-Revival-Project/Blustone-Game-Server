@@ -12,6 +12,7 @@
     }
   },
   "properties": {
+    "daily_free_single": {"type": "boolean", "default": false},
     "featured_weight": {"type": "integer", "minimum": 2, "maximum": 100},
     "active_banners": {
       "type": "array",

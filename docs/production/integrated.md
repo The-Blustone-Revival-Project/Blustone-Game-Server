@@ -25,10 +25,14 @@ validation, mail and queue workers.
    Point WORLD_PRIVATE_NETWORK to the shared private Docker network.
    WORLD_ASSET_ORIGIN serves the event images. WORLD_PROFILE_URL is the
    shared fallback photo. Both are client-facing HTTP addresses.
-   Include the five generated `recruit-*.png` cards and eight private
+   Run `tools/New-EventCards.ps1 -RecruitOnly` and ship the five new
+   `recruit-*-v3.png` cards without the old free offer. Keep the eight private
    `news-*` posters in the reference root. The posters are separate from
    generated cards. Preserve them when refreshing the reference directory.
-   The News page lists only available files at startup. Run
+   News and the front banner feed list only available posters at startup.
+   Verify the eight 612 × 560 posters after live notices in Events, without
+   timers or purchase links. Check that the previous free panel is gone,
+   both paid buttons remain tappable and the countdown is readable. Run
    `FIXTURE_REQUIRE_REFERENCE=1 go test ./internal/content -count=1`
    with the staged references to verify the full archive before rollout.
 3. Mount read-only files under `.secrets/integrated` readable by UID 65532.

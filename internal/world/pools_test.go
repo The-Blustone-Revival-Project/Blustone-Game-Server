@@ -2,7 +2,6 @@
 package world
 
 import (
-	"encoding/json"
 	"image/png"
 	"net/http"
 	"net/http/httptest"
@@ -110,16 +109,9 @@ func TestActiveRecruitmentBanner(t *testing.T) {
 	RegisterEvents(mux, nil, "../../.local/reference")
 	native := map[string]string{"attack": "E_JOB_ATT", "defense": "E_JOB_DEF", "gunner": "E_JOB_GUN", "support": "E_JOB_SUP", "spring": "E_SPRING"}
 	for i, key := range rules.Active {
-		ids := rules.Banners[key]
 		row := offers[i].(Object)
-		var targets []struct{ ID string }
-		if json.Unmarshal([]byte(row["target_char_id"].(string)), &targets) != nil || len(targets) != len(ids) {
+		if row["target_char_id"] != "[]" {
 			t.Fatal(row)
-		}
-		for i, target := range targets {
-			if target.ID != ids[i] {
-				t.Fatal(row)
-			}
 		}
 		if sprite, ok := native[key]; ok {
 			if row["res_id"] != sprite {
@@ -128,7 +120,7 @@ func TestActiveRecruitmentBanner(t *testing.T) {
 			delete(native, key)
 			continue
 		}
-		if row["res_id"] != eventRoot+"recruit-"+key {
+		if row["res_id"] != eventRoot+"recruit-"+key+"-v3" {
 			t.Fatal(row)
 		}
 		w := httptest.NewRecorder()

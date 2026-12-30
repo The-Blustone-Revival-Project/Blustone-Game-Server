@@ -19,6 +19,7 @@ var banners = map[string]struct {
 }
 
 type recruitmentRules struct {
+	DailyFree      bool                `json:"daily_free_single"`
 	FeaturedWeight int                 `json:"featured_weight"`
 	Active         []string            `json:"active_banners"`
 	Never          []string            `json:"never"`

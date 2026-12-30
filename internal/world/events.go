@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"path/filepath"
+	"strings"
 )
 
 // Set once at startup before accepting requests. The lab keeps its emulator URLs.
@@ -18,7 +19,7 @@ func RegisterEvents(mux *http.ServeMux, log *slog.Logger, root string) {
 		if b.sprite != "" {
 			continue
 		}
-		names = append(names, "recruit-"+key)
+		names = append(names, "recruit-"+key+"-v3")
 	}
 	for _, name := range names {
 		mux.HandleFunc("GET /resources/events/v2/"+name+".png", func(w http.ResponseWriter, r *http.Request) {
@@ -45,6 +46,12 @@ func (s *Server) events(p *Player, now int64) Reply {
 	}
 	if !p.Supply.LoginClaimed || p.Supply.Day < p.Supply.rewardDay(now) {
 		add(1, "supply", p.Supply.dayStart(p.Supply.rewardDay(now)+1))
+	}
+	// Archive art follows active notices. No countdown or purchase link.
+	news := strings.TrimSuffix(eventRoot, "/events/v2/") + "/village/news/"
+	for i, poster := range s.posters {
+		rows = append(rows, Object{"id": 100 + i, "img_path": news + poster.File, "img_width": 612, "img_height": 560,
+			"target_link": "", "detail": 0, "timer": 0, "end_utc": 0})
 	}
 	return ok(rows)
 }

@@ -2,6 +2,7 @@
 package world
 
 import (
+	"blustone-game-server/internal/content"
 	"blustone-game-server/internal/diagnostics"
 	"blustone-game-server/internal/npc"
 	"context"
@@ -23,6 +24,7 @@ import (
 // Server shares immutable reference tables across requests. Player state
 // lives exclusively in Store. Load must finish before serving the first call.
 type Server struct {
+	posters       []content.NewsPoster
 	balance       economy
 	abysses       [abyssCount]abyssMap
 	fuel          fuelBenefits
@@ -65,6 +67,7 @@ func (s *Server) Load(catalog, root string) error {
 	if err = json.Unmarshal(raw, &c); err != nil {
 		return err
 	}
+	s.posters = content.NewsPosters(root)
 	s.catalog = map[string]bool{}
 	// Transport's route catalog assigns these mixed routes to game.
 	// Their effects are on the local play data only.

@@ -2,7 +2,6 @@
 package world
 
 import (
-	"encoding/json"
 	"net/url"
 	"strconv"
 )
@@ -27,6 +26,9 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 				break
 			}
 			if instances {
+				if !rules.DailyFree {
+					continue
+				}
 				used := 0
 				if p.Journal.BannerDraws[banner] {
 					used = 1
@@ -34,23 +36,21 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 				rows = append(rows, Object{"event_id": id, "cnt": used})
 				continue
 			}
-			periods = append(periods, Object{"event_id": id, "binding_event_id": id, "is_skin_gacha": 0,
-				"max_cnt_per_day": 1, "price": 0, "price_type": 8, "draw_cnt": 1, "begin_utc": start, "end_utc": end,
-				"title": banners[banner].title, "desc": "One free single daily"})
+			if rules.DailyFree {
+				periods = append(periods, Object{"event_id": id, "binding_event_id": id, "is_skin_gacha": 0,
+					"max_cnt_per_day": 1, "price": 0, "price_type": 8, "draw_cnt": 1, "begin_utc": start, "end_utc": end,
+					"title": banners[banner].title, "desc": "One free single daily"})
+			}
 			// The client loads native sprite names directly and appends .png only to URLs.
 			resource := banners[banner].sprite
 			if resource == "" {
-				resource = eventRoot + "recruit-" + banner
+				resource = eventRoot + "recruit-" + banner + "-v3"
 			}
-			// Type draws feature no individual hunters. Encode their targets as [].
-			targets := []Object{}
-			for _, ref := range rules.Banners[banner] {
-				targets = append(targets, Object{"id": ref})
-			}
-			encoded, _ := json.Marshal(targets)
-			rows = append(rows, Object{"id": id, "title": banners[banner].title, "desc": "One free single daily. Single 30 Manda, 10+1 for 300 Manda.", "option": "",
+			// The stock client draws target portraits over the countdown.
+			// Server-side feature weights remain independent of this preview.
+			rows = append(rows, Object{"id": id, "title": banners[banner].title, "desc": "", "option": "",
 				"res_id": resource, "uri": "", "end_dtm": end, "is_contain_skin": 0,
-				"target_char_id": string(encoded), "price_list": []Object{{"price_type": 8, "price": bannerSingle, "cnt": 1}, {"price_type": 8, "price": bannerBundle, "cnt": 11}}})
+				"target_char_id": "[]", "price_list": []Object{{"price_type": 8, "price": bannerSingle, "cnt": 1}, {"price_type": 8, "price": bannerBundle, "cnt": 11}}})
 			continue
 		}
 
@@ -81,7 +81,7 @@ func (s *Server) drawBanner(p *Player, path string, f url.Values, now int64, dra
 	before, points := p.Free, p.Mileage
 	cost := 0
 	switch {
-	case path == "/gacha_period/DrawGacha" && count == 1 && !p.Journal.BannerDraws[banner]:
+	case path == "/gacha_period/DrawGacha" && s.balance.recruitment.DailyFree && count == 1 && !p.Journal.BannerDraws[banner]:
 		draws.source = "daily"
 	case path == "/shop/GachaEvent" && count == 1:
 		cost = bannerSingle

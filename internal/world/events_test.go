@@ -2,7 +2,10 @@
 package world
 
 import (
-	"image/png"
+	"blustone-game-server/internal/content"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -17,24 +20,33 @@ func TestEventCalendar(t *testing.T) {
 	s.Store.now = func() time.Time { return time.Unix(clock, 0) }
 	mux := http.NewServeMux()
 	RegisterEvents(mux, nil, "../../.local/reference")
+	content.RegisterVillage(mux, nil, "../../.local/reference")
 	list := func(expected int) {
 		t.Helper()
 		rows := call(t, s, "/lobby/GetFrontbanner", 51, 1).([]any)
-		if len(rows) != expected {
+		if len(rows) != expected+len(s.posters) {
 			t.Fatalf("%d notices wanted %d", len(rows), expected)
 		}
-		for _, row := range rows {
-			url := row.(Object)["img_path"].(string)
-			if !strings.HasPrefix(url, eventRoot) {
+		for i, v := range rows {
+			row := v.(Object)
+			url := row["img_path"].(string)
+			if i >= expected {
+				if url != strings.TrimSuffix(eventRoot, "/events/v2/")+"/village/news/"+s.posters[i-expected].File || row["timer"] != 0.0 || row["target_link"] != "" {
+					t.Fatal(row)
+				}
+			} else if !strings.HasPrefix(url, eventRoot) {
 				t.Fatal("wrong origin")
 			}
 			w := httptest.NewRecorder()
 			mux.ServeHTTP(w, httptest.NewRequest("GET", url, nil))
-			c, err := png.DecodeConfig(w.Body)
-			if err != nil || w.Code != 200 || c.Width != 640 || c.Height != 280 {
+			c, _, err := image.DecodeConfig(w.Body)
+			if err != nil || w.Code != 200 || float64(c.Width) != row["img_width"] || float64(c.Height) != row["img_height"] {
 				t.Fatal("missing banner", err)
 			}
 		}
+	}
+	if len(s.posters) != 8 {
+		t.Fatal("missing seasonal artwork")
 	}
 	list(2)
 	opening(t, s, 51)
