@@ -307,8 +307,14 @@ func (p *Player) finishRuins(f url.Values) Reply {
 	remaining := make([]int, len(enemies))
 	enemiesAlive := false
 	for i, v := range enemies {
-		if v == nil || *v < 0 || *v > current[i] {
-			return reject("invalid Mirage enemy health")
+		// Build 28010 reports final HP / max HP, including healing during
+		// a rematch. Capping it at the previous defeat's HP can leave the
+		// client retrying End indefinitely after returning to the village.
+		if v == nil || *v < 0 || *v > fullMirageHP {
+			return reject("Mirage enemy health outside range")
+		}
+		if current[i] == 0 && *v != 0 {
+			return reject("defeated Mirage enemy returned")
 		}
 		remaining[i] = *v
 		enemiesAlive = enemiesAlive || *v > 0

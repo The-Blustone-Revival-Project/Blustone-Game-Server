@@ -413,6 +413,10 @@ the current encounter and its five ordered health values. A battle
 issued by the older single-opponent fixture keeps that opponent through
 settlement. The next stage uses the new lineups.
 
+For a rematch after defeat, verify surviving enemies can heal up to 100%
+and defeated slots stay at zero. A defeat should save the final health values
+and return the same receipt on retry without unlocking a chest or daily credit.
+
 The retry button becomes available at the next local 08:00 using the offset supplied
 by PV, with UTC as the standalone fallback. The client counts 24 hours
 from `begin_ltime`, so World projects the deadline into the client clock

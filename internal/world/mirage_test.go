@@ -78,7 +78,7 @@ func TestMirageFloor(t *testing.T) {
 		}
 	}
 	register("[1,2]", 1)
-	end(0, 0, 5000, 2001)
+	end(0, 0, 10001, 2001)
 	for ; stair <= 3; stair++ {
 		result := end(300, 500, 0, 1)
 		if result["state"] != float64(2) || !reflect.DeepEqual(result, end(300, 500, 0, 1)) {
@@ -154,4 +154,45 @@ func TestMirageNineStageDailyGoal(t *testing.T) {
 	s.Store.now = func() time.Time { return time.Unix(ruinsNow+daySeconds, 0) }
 	checkDailyUpdate(t, s, uid, end(9), "mirage", 0)
 	checkDailyUpdate(t, s, uid, chest(9), "mirage", 0)
+}
+
+func TestMirageRematchHealing(t *testing.T) {
+	db := filepath.Join(t.TempDir(), "rematch.db")
+	s := server(t, db)
+	const uid = 71
+	opening(t, s, uid)
+	for i := 1; i <= 25; i++ {
+		winStage(t, s, uid, i)
+	}
+	info := func() Object { return call(t, s, "/mirage/GetInfo", uid, 1, "reset", "0").(Object) }
+	info()
+	register := func(id int) { call(t, s, "/mirage/RegisterDeck", uid, 1, "inst_list", fmt.Sprintf("[%d]", id)) }
+	lose := func(id int, enemies string, code int) Object {
+		return call(t, s, "/mirage/End", uid, code, "floor", "1", "stair", "1", "remain_deck_hp", fmt.Sprintf(`[{"inst_id":%d,"hp_percent":0}]`, id), "remain_enemy_hp", enemies).(Object)
+	}
+	register(1)
+	lose(1, "[0,0,2000,3000,4000]", 1)
+	register(2)
+	lose(2, "[0,0,10001,3000,4000]", 2001)
+	lose(2, "[0,1,2500,3000,4000]", 2001)
+	const healed = "[0,0,2500,10000,1500]"
+	receipt := lose(2, healed, 1)
+	if receipt["state"] != 1.0 {
+		t.Fatal(receipt)
+	}
+	checkDailyUpdate(t, s, uid, receipt, "mirage", 0)
+	if err := s.Store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s = server(t, db)
+	view := info()
+	for i, want := range []float64{0, 0, 2500, 10000, 1500} {
+		if got := view["inst_enemy"].([]any)[i].(Object)["hp_percent"]; got != want {
+			t.Fatalf("slot %d: got %v, want %v", i, got, want)
+		}
+	}
+	if !reflect.DeepEqual(receipt, lose(2, healed, 1)) {
+		t.Fatal("loss retry changed receipt")
+	}
+	call(t, s, "/mirage/Reward", uid, 2001, "floor", "1", "stair", "1")
 }
