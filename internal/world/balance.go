@@ -198,7 +198,15 @@ func (s *Server) readBalance(source fs.FS) error {
 	if err := read("markets.json", &markets); err != nil {
 		return err
 	}
-	if err := s.publishObservedRewards(); err != nil {
+	var curve cruisePowerCurve
+	if err := read("cruise-power.json", &curve); err != nil {
+		return err
+	}
+	powers, err := curve.compile()
+	if err != nil {
+		return fmt.Errorf("cruise-power.json: %w", err)
+	}
+	if err := s.publishObservedRewards(powers); err != nil {
 		return err
 	}
 	if err := s.configureMarkets(markets); err != nil {

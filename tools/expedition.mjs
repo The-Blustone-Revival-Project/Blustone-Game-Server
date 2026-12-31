@@ -1,5 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { hash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+
+// Match cruisePowerCurve.compile for generated defaults. Game Server also
+// applies the active balance directory when loading previously built tables.
+function cruisePowers() {
+  const file = new URL('../config/balance/cruise-power.json', import.meta.url);
+  const {opening, milestones} = JSON.parse(readFileSync(file, 'utf8'));
+  const values = [...opening];
+  for (const {stage, power} of milestones) {
+    const start = values.at(-1);
+    const span = stage - values.length;
+    if (!Number.isInteger(stage) || stage > 500 || span <= 0) throw Error('Invalid Cruise milestone');
+    for (let i = 1; i <= span; i++) values.push(start + Math.round((power - start) * i / span));
+  }
+  if (values.length !== 500 || values.some((v, i) =>
+    !Number.isInteger(v) || v > 2147483647 || v <= (values[i - 1] ?? 0))) throw Error('Invalid Cruise power curve');
+  return values;
+}
 
 // The client has its own layouts for the fifty destinations. The reference
 // input ends at Gray Valley. The rest are fixture names with an existing
@@ -64,6 +82,8 @@ export function addCruise(data, source) {
   if (source.area.length !== 20 || data.GetStage.length !== 190 || frontier.length !== 31)
     throw Error('Expected 19 reference regions and 31 extension maps');
 
+  const powers = cruisePowers();
+  data.GetStage.forEach((stage, i) => { stage.power = powers[i]; });
   const areas = source.area.slice(1).map(row => {
     const id = areaKey(row.serial);
     // Keep the onboarding economy and the original one-off ticket grants.
@@ -85,10 +105,10 @@ export function addCruise(data, source) {
       const ordinal = (serial - 1) * 10 + link.serial;
       const base = data.GetStage[(sourceSerial - 1) * 10 + link.serial - 1];
       const id = 'n_' + pad(serial) + '_' + pad(link.serial);
-      // Keep the last region's fuel cost and experience. Strength and
-      // Rupees beyond 190 are provisional, as are the repeated enemies.
+      // Keep the last region's fuel cost and experience. Rupees beyond
+      // 190 and repeated enemy groups remain provisional.
       data.GetStage.push({...base, id, title: 'Area ' + ordinal, ap_cost: 12,
-        group_exp: 30, character_exp: 320, power: 800 * ordinal,
+        group_exp: 30, character_exp: 320, power: powers[ordinal - 1],
         gold: 1660 + 30 * (serial - 19), story_id: '', begin_dialog_id: '', end_dialog_id: ''});
       data.GetTargetStageMonster[id] = encounter(data, base, id);
       return {area_id: areaKey(serial), stage_id: id, serial: link.serial};

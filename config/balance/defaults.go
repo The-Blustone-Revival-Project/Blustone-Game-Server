@@ -4,5 +4,5 @@ package balance
 
 import "embed"
 
-//go:embed gem-gacha.json gem-polishing.json guild-benefits.json daily-sign-in.json veteran-days.json item-icons.json hunter-search.json hunter-ranks.json abyss.json defeat-refunds.json markets.json fight-club.json fourth-transcendence.json dispatch.json daily-goals.json fishing.json slingshot.json recruitment.json
+//go:embed gem-gacha.json gem-polishing.json guild-benefits.json daily-sign-in.json veteran-days.json item-icons.json hunter-search.json hunter-ranks.json abyss.json defeat-refunds.json markets.json fight-club.json fourth-transcendence.json dispatch.json cruise-power.json daily-goals.json fishing.json slingshot.json recruitment.json
 var Defaults embed.FS

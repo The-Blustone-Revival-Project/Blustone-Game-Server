@@ -45,6 +45,20 @@ The Rupee shop gives 5,000 per coupon or five Manda, five times per local
 day before Veteran bonuses. Guru 1, 2 and 3 allow 17, 19 and 21 exchanges
 respectively. Legendary keeps 21. The allowance resets at local 08:00.
 
+## Cruise opponent team power
+
+[cruise-power.json](../config/balance/cruise-power.json) sets the combined
+opponent strength shown in Prepare for Battle. The `opening` array specifies
+consecutive stages from 1. Each subsequent `milestones` entry pins a stage
+and power. The server interpolates between them, rounding to the nearest
+integer. End at stage 500 and allow at least one point per stage. Guided
+battles share their regular stage values. Editing power leaves enemy HP,
+attack, defense and drops unchanged.
+
+For new screenshot evidence, update the configured curve, record the source
+in the evidence log and add the exact observation to `observedCruisePower`
+in [the regression tests](../internal/world/cruise_power_test.go).
+
 ## Cruise dispatches
 
 `dispatch.json` sets `max_runs` from 1 to 50 for timed and instant dispatches.

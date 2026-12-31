@@ -22,7 +22,7 @@ func prizeAt(rank int) seasonPrize {
 }
 
 // Apply the same values to the stock client tables and the validated transactions.
-func (s *Server) publishObservedRewards() error {
+func (s *Server) publishObservedRewards(powers []int) error {
 	if s.itemPrices == nil {
 		return nil
 	}
@@ -149,12 +149,20 @@ func (s *Server) publishObservedRewards() error {
 			row["source_1_qty"] = 1
 		}
 	}
+	if len(stages) < stageCount+tutorialLinks {
+		return fmt.Errorf("missing Cruise stage references")
+	}
+	for i, power := range powers {
+		stages[i]["power"] = power
+		if i < tutorialLinks {
+			stages[stageCount+i]["power"] = power
+		}
+	}
 	for i, st := range s.stages {
 		if st.ID == "n_47_05" {
 			pool := []string{"local_skill_metal_low", "local_skill_metal_mid", "local_skill_metal_high", "local_metron_fragment"}
 			s.stages[i].Items = pool
 			stages[i]["item"] = pool
-			stages[i]["power"] = 157000
 			if err := s.silentForestEncounter(); err != nil {
 				return err
 			}

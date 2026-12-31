@@ -474,6 +474,16 @@ M014 both have matching yellow-maned artwork. M013 is provisional.
 Spawn counts, timing, ranks and combat stats are estimates. The displayed
 team strength is independent of the inherited combat stats.
 
+### Cruise team power curve
+
+**Confirmed** at stage 465 only (157,000). The requirement that each higher
+stage display greater team strength is a project rule. Stages 1–40 retain
+the previous tutorial values, ending at 23,000. The estimate for stage 500
+is 168,000, extending the average increase from stages 40–465 and rounding
+to the nearest thousand. Intermediate strengths are linear estimates.
+Tests check both the defaults and the published table against each recorded
+observation independently of the configured milestones.
+
 ### Earlier Area 465 reward evidence
 
 **Area 465, Deep in the Silent Forest.** The Available Items panel

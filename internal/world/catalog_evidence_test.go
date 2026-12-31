@@ -154,7 +154,7 @@ func TestSilentForest465(t *testing.T) {
 		t.Fatal(area["title"])
 	}
 	stage := call(t, s, "/reference/GetStage", 42, 1).([]any)[464].(Object)
-	if stage["id"] != id || stage["power"] != 157000.0 {
+	if stage["id"] != id {
 		t.Fatal(stage)
 	}
 	for i, item := range []string{"local_skill_metal_low", "local_skill_metal_mid", "local_skill_metal_high", "local_metron_fragment"} {
