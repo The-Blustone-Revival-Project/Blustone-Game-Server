@@ -939,7 +939,11 @@ The win branch in `internal/world/arena_match.go` now awards the observed
 15 points and 10 Fight Chips. No loss or defense payout is established
 by this image.
 
-### Event — Cumulative Victory Reward
+### Fight Club event — Cumulative Victory Reward
+
+The project will treat these ten milestones as an optional event.
+Track progress and claims separately for each event run. Leave permanent
+league progression and weekly rank rewards unchanged.
 
 The original Event screen shows ten milestones, each with a separate
 Receive button. Two partially visible buttons above the heading are
@@ -963,8 +967,7 @@ The player recalls an uninterrupted sequence of wins. The heading says
 loss. The screenshot also leaves the event window, eligible battle types,
 claim expiry and repeatability open. The existing season win counter
 survives defeats. No event milestone claims are implemented at this
-checkpoint. Keep this evidence separate from league progress and weekly
-rank rewards.
+checkpoint.
 
 ### Silver Tier progress toward the next rank reward
 
