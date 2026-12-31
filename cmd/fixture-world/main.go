@@ -43,6 +43,24 @@ func main() {
 			os.Exit(1)
 		}
 		validate = pv.Validate
+		if err = store.EnableFightClub(os.Getenv("WORLD_CLUB_CARRY_PERCENT"), os.Getenv("WORLD_CLUB_SOCKET")); err != nil {
+			log.Error("invalid_fight_club_config")
+			os.Exit(1)
+		}
+		if err = store.TickFightClub(context.Background()); err != nil {
+			log.Error("fight_club_startup_failed", "error", err)
+			os.Exit(1)
+		}
+		go func() {
+			for {
+				now := time.Now().UTC()
+				next := now.AddDate(0, 0, 7-(int(now.Weekday())+6)%7).Truncate(24 * time.Hour)
+				time.Sleep(time.Until(next))
+				if e := store.TickFightClub(context.Background()); e != nil {
+					log.Error("fight_club_rollover_failed", "error", e)
+				}
+			}
+		}()
 	} else {
 		display, err := store.ListenDisplay("/data/display")
 		if err != nil {

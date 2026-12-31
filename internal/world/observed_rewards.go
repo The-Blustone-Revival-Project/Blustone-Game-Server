@@ -11,7 +11,7 @@ import (
 type seasonPrize struct{ Through, Chips, Manda int }
 
 // Only ranks 1, 186 and 1212 were observed. Bracket edges are provisional.
-var seasonPrizes = []seasonPrize{{1, 2500, 800}, {200, 1400, 325}, {999999, 800, 175}}
+var seasonPrizes = []seasonPrize{{1, 2500, 800}, {200, 1400, 325}, {2147483647, 800, 175}}
 
 func prizeAt(rank int) seasonPrize {
 	for _, r := range seasonPrizes {

@@ -1,0 +1,53 @@
+# Fight Club rollout
+
+Candidate for the integrated world. See [rules and evidence](../fight-club.md) for player-facing decisions. No update to Transport, Platform-V, the queue, Natara or the separate event is needed.
+
+## Components and persistence
+
+The integrated Game Server owns authentication, defense publication, rival offers, reservations, scoring, friend authorization, weekly prizes, history and balance changes. The offline lab retains its isolated training fixtures. The integrated executable always uses real standings. Omitting the index only switches ranking queries to SQL.
+
+One SQLite database per world, one writer. Keep the database and WAL on a local filesystem with reliable locking. Eight query-only connections can serve current, personal, friend and previous rankings in parallel after authentication. Each page reads a single committed snapshot. Each successful battle changes its reservation, score, save, goal and statistics together. The attacker sees a frozen opponent during the battle. Defense records show the attacker's currently published defense for revenge. A reservation does not require the other player to stay connected.
+
+| Table | Purpose |
+| --- | --- |
+| fc_seasons | World-local week, immutable carry percentage for that week, closed status and opaque generation |
+| fc_scores | One row per participant per week, score ordering key, win/loss totals, public summary, final placement and claim marker |
+| fc_defenses | Latest published defense per participant, including equipped gems and collection bonuses |
+| fc_battles | Unique battle ID, participants, timing, revenge link, outcome and score delta. The temporary defender snapshot is cleared at settlement or expiry. |
+
+Account erasure and Test resets remove the participant's rows, including battles involving them. Archived ranks of other players remain frozen. A canceled reservation returns its invitation on the next successful player sync. The existing save export includes the player's personal Club state. The new shared tables are outside the save export.
+
+The [ranking service](https://github.com/The-Blustone-Revival-Project/Blustone-Fight-Club/tree/501440d5cf63b4b7cff2a3cf7abcf69cbc044ef5) holds only player ID, points and time. It accepts no client traffic. The private Unix socket belongs to UID 65532. Never share the socket volume between worlds. Current-generation reads use the index. A timeout, missing service or version mismatch falls back to SQL. New rank keys use a new random generation inside the score transaction. If a transaction rolls back, its version cannot be selected by a committed reader.
+
+Recovery reads the current standings in batches and checks the generation again before publishing. Continuous writes can delay a full rebuild. Allow a quieter period to warm a large cold index. The 3-million-entry microbenchmark covers the in-memory index, not throughput of the single writer, recovery, native payloads or end-of-season SQL. Load-test these separately before scaling. Closing a season ranks all participants in a single write transaction. Large rollovers can stall other writes. Monitor disk, WAL growth, memory, CPU and transaction latency.
+
+## Prepare without starting services
+
+Use these steps on the candidate branch with the ordinary private reference directory. Pin the partner repository to the tested commit. The example only checks and builds.
+
+```sh
+git clone https://github.com/The-Blustone-Revival-Project/Blustone-Fight-Club.git ../Blustone-Fight-Club
+export WORLD_CLUB_SOURCE="$(cd ../Blustone-Fight-Club && pwd)"
+git -C "$WORLD_CLUB_SOURCE" checkout --detach 501440d5cf63b4b7cff2a3cf7abcf69cbc044ef5
+tools_dir="$(mktemp -d)"
+(cd "$WORLD_CLUB_SOURCE" && go vet ./... && go test -race ./... && go build -o "$tools_dir/club" .)
+export CLUB_TEST_BINARY="$tools_dir/club" FIXTURE_REQUIRE_REFERENCE=1
+go vet ./...
+go test ./...
+go test -race ./internal/world -run TestLiveClub -count=1
+docker compose -f compose.integrated.yaml -f compose.fight-club.yaml config --quiet
+docker compose -f compose.integrated.yaml -f compose.fight-club.yaml build
+```
+
+Supply WORLD_ID and the existing production environment as described in [integration](integrated.md). The optional overlay adds a network-isolated container and the socket mount. For other orchestrators mount the same private directory writable to the index and read-only to the game. Set WORLD_CLUB_SOCKET to /run/club/rank.sock. WORLD_CLUB_CARRY_PERCENT accepts integers from 0 through 100, default 90. It is stored when each season is created. A mid-season configuration change first affects the close of the next newly created season.
+
+## Authorized rollout checklist
+
+1. Check UTC clock synchronization and choose a quiet window. Disable admission and drain requests. Stop writers and take a restorable SQLite backup including any outstanding WAL. Preserve world ID, volume and existing secrets.
+2. Use the new game binary with the paired index. Startup adds tables and indexes, enables WAL for the integrated file database, and rolls missed weeks forward. Never run the old and new writers together. The simulated score is discarded on first successful sync. No bulk import of NPC standings is required.
+3. Verify service health and look for fight_club_index_restored after opening rankings. Investigate fight_club_index_unavailable, fight_club_index_rejected, fight_club_rollover_failed or save transaction errors. An empty world can legitimately have no index snapshot until registration.
+4. With test accounts, check one-player empty matchmaking, a second registration, paid refresh with and without an alternative, friendly play, comments, a changed defense during battle, relaunch, and a win and loss. Inspect chip, points, invitation, daily goal, defense notification and revenge behavior on both devices.
+5. On an isolated clock-controlled database verify cutoff refusal, refund on RefreshFuel and reconnect, a previous-season page, exactly one payout per eligible season and 90% carry. Never advance a shared production clock. Check that the client tolerates the empty rival list and shows refunded invitations correctly.
+6. Resume admission only after the client checks. If the index fails, use SQL alone. For a full rollback before reopening, restore the pre-upgrade database and previous game image together. After live play has resumed, preserve new saves and reconcile results before any restore.
+
+The original client reports the outcome. Server checks bind the participant, target, revenge mode, reservation, result shape, deadline and one-time settlement. They do not simulate combat. The client omits a battle ID on completion, so identical delayed results across separate starts against the same target cannot always be distinguished. Monitor unusual outcomes before treating this as a high-stakes competition.

@@ -79,6 +79,11 @@ func (p *Player) villageNotices(f url.Values, now int64) Reply {
 		}
 		after = n
 	}
+	if a := p.contest; a != nil {
+		if err := a.tx.QueryRow("SELECT coalesce(max(finished),0) FROM fc_battles WHERE season=? AND defender=?", a.season, p.PVID).Scan(&latest); err != nil {
+			return a.fail(err)
+		}
+	}
 	for _, entry := range p.Club.defenseList() {
 		record, _ := entry["defense"].(Object)
 		switch v := record["complete_datetime"].(type) {
