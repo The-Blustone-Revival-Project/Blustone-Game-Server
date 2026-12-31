@@ -179,7 +179,7 @@ which value was chosen. Keep private screenshots and client files outside Git.
 - **Chosen for this project.** The 15 thresholds in veteran-days.json follow a
   five-year schedule at 40 XP per full day. The observed 20 XP for earning
   the daily goal bonus complements the 20 XP sign-in award. The resulting
-  73,000 XP target is a project choice. The original XP thresholds remain unknown. A player who
+  73,000 XP target is a project choice. The full original curve remains unknown. A player who
   reported 1,400 sign-ins and some purchases never advanced beyond Guru 3,
   which argues against the former flat 1,000 XP steps.
 - **Confirmed artwork, high confidence in the sprite mapping.** Original gameplay
@@ -188,6 +188,19 @@ which value was chosen. Keep private screenshots and client files outside Git.
   for VIP1. The footage does not reveal the original sprite ID. ICON_VE is a
   14 by 17 shop glyph and IT_RK_VIP is an empty frame. After deployment, check
   the emblem's size and alignment in the stock client's reward popup.
+
+### Professional 3 progress (pending evidence after `217f7de`)
+
+**Confirmed display.** An original Veteran Level screenshot shows
+Professional 3 at 670 / 1,280 Veteran Points. The recovered client
+(`CSRSceneVIP::SetCurVipInfo`, 0x148c13c to 0x148c160) displays the
+absolute XP balance and the next rank's threshold. The progress bar uses
+the same ratio. This supports 1,280 cumulative XP to enter Expert 1,
+with 610 remaining in the screenshot. Professional 3 began at or below
+670 in that version. Its exact starting threshold remains unknown.
+
+The project's five-year schedule uses 3,600 XP for Professional 3 and
+4,800 XP for Expert 1. Preserve those settings pending review.
 
 ### Guru 3 benefits
 
@@ -368,6 +381,13 @@ a list of `CSRSyncShop::BONUS_ITEM` entries to the result popup. The shared
 purchase handler can add inventory items. The callbacks do not establish
 the original reward tables.
 
+**Guru 1 rupee exchange offer (pending review after `217f7de`).**
+The original Rupee screen shows 0/17 daily purchases, a 5,000-rupee
+offer, one coupon or seven Manda, and a possible bonus. The total of 17
+matches the configured five plus twelve. The seven-Manda display differs
+from our flat five. With no purchases remaining, the screen does not
+establish the price actually charged on any purchase or when it changes.
+
 **Guru 3 rupee exchange offer.** The Rupee
 purchase screenshot confirms 21/21 daily purchases and a standard payout
 of 5,000 rupees for one coupon or five Manda. These are the displayed
@@ -378,8 +398,8 @@ exchanges as the base allowance. Adding the documented Guru 3 bonus of
 16 gives the observed total of 21. The historical base is inferred,
 assuming no other bonuses. This decision applies only to rupee exchanges.
 The gold popup selects use type 11. Later purchases retain the same price.
-Using the fuel bonus schedule of +12/+14 at Guru 1/2 and carrying +16
-into Legendary are provisional. The coupon and Manda share one quota.
+The Guru 1 total supports +12 given the assumed base. Guru 2 at +14
+and Legendary at +16 remain provisional. The coupon and Manda share one quota.
 
 **Confirmed rupee exchange outcome.** The "Very Successful Purchase"
 screen shows 1,600%, 80,000 rupees and a separate extra bonus of three
@@ -424,6 +444,29 @@ These are sample averages, not drop probabilities or guaranteed rewards.
 | Helium Capsules | 6 | 0.333 | UI_ITEM sprite 354 |
 | Green branch | 1 | 0.056 | UI_ITEM sprite 254 (EV33). Name and permanent availability unknown. |
 | Unusual Metal Piece | 1 | 0.056 | UI_ITEM sprite 200 |
+
+### Pending evidence after `217f7de` - Cruise Area 465
+
+**Confirmed.** The original Prepare for Battle screen for Deep in the
+Silent Forest, Area 465 shows opponent team strength **157,000** against
+ally strength 161,510. Top to bottom, two identical yellow-maned opponents
+each show Lv. 5 and a yellow badge. The player identifies the third
+opponent as Harley (blue and black mask, cyan badge, Lv. MAX). Individual
+strengths, numeric maximum level and lineup variability remain unknown.
+
+**Cruise timer (client behavior).** CSRMStage::InitBeforeOpen loads
+`leveling_m` at 0xf3c31c. CSRLevelData reads `play_time` at 0xdabd40.
+MakeStageInst copies that field into the battle timeout (0xf3c900) and
+OpenMission uses it for the countdown (0xd4ed98). The LEVELING resource
+04c48abc contains 60, a strong match for the mission profile based on
+the mode suffixes. No per-area timer is required from the game server.
+
+**Corroboration.** The same screen repeats the four available item icons
+described below. It supplies no quantities or drop rates. The existing
+reward list predates this checkpoint. The lineup and team strength are
+pending implementation review.
+
+### Earlier Area 465 reward evidence
 
 **Area 465, Deep in the Silent Forest.** The Available Items panel
 shows the same four icons as the 18-battle sample's Rusty, Sharp and
