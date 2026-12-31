@@ -107,34 +107,23 @@ func TestActiveRecruitmentBanner(t *testing.T) {
 	rules := &s.balance.recruitment
 	mux := http.NewServeMux()
 	RegisterEvents(mux, nil, "../../.local/reference")
-	native := map[string]string{"attack": "E_JOB_ATT", "defense": "E_JOB_DEF", "gunner": "E_JOB_GUN", "support": "E_JOB_SUP", "spring": "E_SPRING"}
 	for i, key := range rules.Active {
 		row := offers[i].(Object)
 		if row["target_char_id"] != "[]" {
 			t.Fatal(row)
 		}
-		if sprite, ok := native[key]; ok {
-			if row["res_id"] != sprite {
-				t.Fatal(row)
-			}
-			delete(native, key)
-			continue
-		}
-		if row["res_id"] != eventRoot+"recruit-"+key+"-v3" {
+		if row["res_id"] != eventRoot+"recruit-"+key+"-v4" {
 			t.Fatal(row)
 		}
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, httptest.NewRequest("GET", row["res_id"].(string)+".png", nil))
 		if w.Code == 200 {
-			if c, err := png.DecodeConfig(w.Body); err != nil || c.Width != 602 || c.Height != 665 {
+			if c, err := png.DecodeConfig(w.Body); err != nil || c.Width != 600 || c.Height != 600 {
 				t.Fatal(key, err)
 			}
 		} else {
 			t.Fatal(key, w.Code)
 		}
-	}
-	if len(native) != 0 {
-		t.Fatal("missing native banners", native)
 	}
 	stale := offers[0].(Object)["id"].(string)
 	rules.Active = []string{"summer"}

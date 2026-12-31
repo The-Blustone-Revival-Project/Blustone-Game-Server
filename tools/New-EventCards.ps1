@@ -1,18 +1,29 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Render the local, noncommercial event notices with standard Windows fonts.
-param([switch] $RecruitOnly)
+param([switch] $RecruitOnly, [string] $JetRoot = (Join-Path $PSScriptRoot '../../blustone-resources/jet'))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $output = Join-Path $PSScriptRoot '../.local/reference'
 function New-FixtureEventCard([string] $Id, [string] $Kicker, [string] $Title, [string] $Line, [string] $Base, [string] $Tint, [string] $Figure) {
-    # Spring's sprite is 602 x 665. Village notices have a separate landscape layout.
+    # EVENT centers artwork in a 600 x 600 row. The client adds 10 units between rows.
     $recruit = $Id.StartsWith('recruit-')
     if ($RecruitOnly -and !$recruit) { return }
-    if ($recruit) { $Id += "-v3" }
-    $width, $height = if ($recruit) { 602, 665 } else { 640, 280 }
+    if ($recruit) { $Id += "-v4" }
+    $width, $height = if ($recruit) { 600, 600 } else { 640, 280 }
     $bitmap = [Drawing.Bitmap]::new($width, $height)
     $g = [Drawing.Graphics]::FromImage($bitmap)
     $g.SmoothingMode = 'AntiAlias'
+    if ($recruit) {
+        $corners = [Drawing.Drawing2D.GraphicsPath]::new()
+        try {
+            $corners.AddArc(0,0,12,12,180,90)
+            $corners.AddArc(588,0,12,12,270,90)
+            $corners.AddArc(588,588,12,12,0,90)
+            $corners.AddArc(0,588,12,12,90,90)
+            $corners.CloseFigure()
+            $g.SetClip($corners)
+        } finally { $corners.Dispose() }
+    }
     $g.TextRenderingHint = 'AntiAliasGridFit'
     $background = [Drawing.Drawing2D.LinearGradientBrush]::new(
         [Drawing.Rectangle]::new(0,0,$width,$height), [Drawing.ColorTranslator]::FromHtml($Base),
@@ -24,6 +35,21 @@ function New-FixtureEventCard([string] $Id, [string] $Kicker, [string] $Title, [
     $caption = [Drawing.Font]::new('Segoe UI', 22, [Drawing.FontStyle]::Regular, [Drawing.GraphicsUnit]::Pixel)
     $tag = [Drawing.Font]::new('Segoe UI', 18, [Drawing.FontStyle]::Bold, [Drawing.GraphicsUnit]::Pixel)
     try {
+        if ($recruit -and $Line) {
+            # Keep the stock illustration at its original aspect ratio and
+            # anchor the top so only the lower edge under the controls clips.
+            $asset = Get-ChildItem -Path (Join-Path $JetRoot "$Line/graphics/0002_*.s2.png") -File -ErrorAction SilentlyContinue
+            if ($asset) {
+                $art = [Drawing.Image]::FromFile($asset.FullName)
+                try {
+                    if ($art.Width -lt 600 -or $art.Height -lt 600) { throw "Undersized recruitment sprite $Line" }
+                    $g.DrawImageUnscaled($art, [int]((600-$art.Width)/2), 0)
+                } finally { $art.Dispose() }
+                $bitmap.Save((Join-Path $output "$Id.png"),[Drawing.Imaging.ImageFormat]::Png)
+                return
+            }
+            Write-Warning "Missing $Line export. Using themed background for $Id."
+        }
         if ($recruit) {
             $numberFont = [Drawing.Font]::new('Segoe UI', 68, [Drawing.FontStyle]::Bold, [Drawing.GraphicsUnit]::Pixel)
             $format = [Drawing.StringFormat]::new()
@@ -71,3 +97,9 @@ New-FixtureEventCard 'recruit-valentine' 'RECRUIT' 'Valentine''s Day' '' '#6a184
 New-FixtureEventCard 'recruit-summer' 'RECRUIT' 'Summer' '' '#125185' '#00a3bf' '10+1'
 New-FixtureEventCard 'recruit-halloween' 'RECRUIT' 'Halloween' '' '#321945' '#bf5521' '10+1'
 New-FixtureEventCard 'recruit-new-year' 'RECRUIT' 'New Year' '' '#701433' '#c99730' '10+1'
+
+New-FixtureEventCard 'recruit-spring' 'RECRUIT' 'Spring' 'E_SPRING' '#206860' '#c4647b' '10+1'
+New-FixtureEventCard 'recruit-attack' 'RECRUIT' 'Attack' 'E_JOB_ATT' '#153052' '#176ac9' '10+1'
+New-FixtureEventCard 'recruit-defense' 'RECRUIT' 'Defense' 'E_JOB_DEF' '#233e63' '#14888b' '10+1'
+New-FixtureEventCard 'recruit-gunner' 'RECRUIT' 'Gunner' 'E_JOB_GUN' '#5a235b' '#a15171' '10+1'
+New-FixtureEventCard 'recruit-support' 'RECRUIT' 'Support' 'E_JOB_SUP' '#1c4352' '#4a9754' '10+1'

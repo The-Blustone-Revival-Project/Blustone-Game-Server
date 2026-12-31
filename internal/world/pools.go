@@ -8,14 +8,14 @@ import (
 
 // A nonzero role filters the general catalog. Only seasonal banners add hunters.
 var banners = map[string]struct {
-	title, sprite string
-	role          int
+	title string
+	role  int
 }{
 	"christmas": {title: "Christmas"}, "valentine": {title: "Valentine's Day"},
-	"spring": {title: "Spring", sprite: "E_SPRING"}, "summer": {title: "Summer"},
+	"spring": {title: "Spring"}, "summer": {title: "Summer"},
 	"halloween": {title: "Halloween"}, "new-year": {title: "New Year"},
-	"attack": {"Attack", "E_JOB_ATT", 1}, "defense": {"Defense", "E_JOB_DEF", 2},
-	"gunner": {"Gunner", "E_JOB_GUN", 3}, "support": {"Support", "E_JOB_SUP", 4},
+	"attack": {"Attack", 1}, "defense": {"Defense", 2},
+	"gunner": {"Gunner", 3}, "support": {"Support", 4},
 }
 
 type recruitmentRules struct {

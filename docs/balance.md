@@ -442,10 +442,11 @@ For older external configurations, replace the singular `active_banner`
 and add `featured_weight` using the values from [recruitment.json](../config/balance/recruitment.json).
 Remove the former `lantern` key and move 059 into `halloween`. The old daily
 Lantern claim does not affect the Halloween allowance. Run `tools/New-EventCards.ps1` when
-updating an older reference directory and include the five
-`recruit-*-v3.png` files with the event cards. These use the 602 × 665 Spring
-canvas with the lower 150 pixels reserved for client controls. Spring and the four type
-banners use built-in client sprites.
+updating a reference directory. Include all ten `recruit-*-v4.png` files.
+Each background fits a 600 × 600 event cell. For Spring and the four role
+banners, `-JetRoot` selects the local pack exports (the sibling
+`blustone-resources/jet` directory by default). Without those exports
+the tool warns and uses the themed fallback. Keep the assets private.
 
 ## Defeat refunds
 

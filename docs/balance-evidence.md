@@ -679,6 +679,14 @@ Spring shows the target portraits hiding the timer. Attack has an
 unobstructed timer with empty targets. Use empty display targets on all
 cards and keep the featured weights in the draw pool.
 
+**Paid event card spacing.** The stock Recruiting Hunters screenshot
+has a 932 px wide card and about 15 px clear space below it. In
+`SR_SELECT/1_UI_SE_MN`, EVENT and EVENT_ORI measure 600 × 600 and
+SPR_EVENT is centered. With the free panel off, the inferred pitch is
+610. The 663–665 tall backgrounds overlap adjacent rows. Use 600 × 600
+URL backgrounds across all ten banners for a predicted gap of 10 units
+(about 15.5 px at the reference width). Confirm on a device after rollout.
+
 **Selection tickets.** The owner excludes discovery and event hunters
 permanently. The recovered ARM64 client reads `gacha_specific` and
 `gacha_specific_only_4` in `CSRPlayData::ParseUserInfo` (0xf86730–0xf86784).

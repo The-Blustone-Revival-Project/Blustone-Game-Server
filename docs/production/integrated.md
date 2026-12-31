@@ -25,8 +25,10 @@ validation, mail and queue workers.
    Point WORLD_PRIVATE_NETWORK to the shared private Docker network.
    WORLD_ASSET_ORIGIN serves the event images. WORLD_PROFILE_URL is the
    shared fallback photo. Both are client-facing HTTP addresses.
-   Run `tools/New-EventCards.ps1 -RecruitOnly` and ship the five new
-   `recruit-*-v3.png` cards without the old free offer. Keep the eight private
+   Run `tools/New-EventCards.ps1 -RecruitOnly` and ship all ten
+   `recruit-*-v4.png` cards. Verify the 600 × 600 images and the gap between
+   adjacent banners. Check the generator output for missing local Spring
+   or role art. Keep the eight private
    `news-*` posters in the reference root. The posters are separate from
    generated cards. Preserve them when refreshing the reference directory.
    News and the front banner feed list only available posters at startup.

@@ -12,14 +12,13 @@ import (
 var eventRoot = "http://10.0.2.2:18180/resources/events/v2/"
 var defaultPhoto = "http://10.0.2.2:18180/profiles/default-v1.png"
 
+func recruitmentArt(key string) string { return "recruit-" + key + "-v4" }
+
 // Serve a fixed allowlist, never a caller-selected path into reference data.
 func RegisterEvents(mux *http.ServeMux, log *slog.Logger, root string) {
 	names := []string{"stars", "blitz", "supply"}
-	for key, b := range banners {
-		if b.sprite != "" {
-			continue
-		}
-		names = append(names, "recruit-"+key+"-v3")
+	for key := range banners {
+		names = append(names, recruitmentArt(key))
 	}
 	for _, name := range names {
 		mux.HandleFunc("GET /resources/events/v2/"+name+".png", func(w http.ResponseWriter, r *http.Request) {

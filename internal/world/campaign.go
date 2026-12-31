@@ -51,11 +51,8 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 					"max_cnt_per_day": 1, "price": 0, "price_type": 8, "draw_cnt": 1, "begin_utc": start, "end_utc": min(end, start+daySeconds),
 					"title": banners[banner].title, "desc": "One free single daily"})
 			}
-			// The client loads native sprite names directly and appends .png only to URLs.
-			resource := banners[banner].sprite
-			if resource == "" {
-				resource = eventRoot + "recruit-" + banner + "-v3"
-			}
+			// URL artwork fits the 600-unit event row. Native sprites overhang it.
+			resource := eventRoot + recruitmentArt(banner)
 			// The stock client draws target portraits over the countdown.
 			// Server-side feature weights remain independent of this preview.
 			rows = append(rows, Object{"id": id, "title": banners[banner].title, "desc": "", "option": "",
