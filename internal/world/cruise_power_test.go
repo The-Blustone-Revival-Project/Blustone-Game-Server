@@ -59,6 +59,8 @@ func TestCruisePowerDefaults(t *testing.T) {
 }
 
 func TestCruisePowerPublished(t *testing.T) {
+	// Historical observations constrain only the embedded Classic profile.
+	t.Setenv("WORLD_BALANCE_DIR", "")
 	s := server(t, ":memory:")
 	stages := call(t, s, "/reference/GetStage", 42, 1).([]any)
 	powers := make([]int, stageCount)

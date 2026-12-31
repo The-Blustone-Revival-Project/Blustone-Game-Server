@@ -77,42 +77,72 @@ the percentage further for low-power stages with many opponents.
 
 ### Rebuild after a new observation
 
-Run [stage-balance](../cmd/stage-balance) from the repository root with
-Go and the local game reference export in `.local/reference`. Read the
-**opponent team** number from Prepare for Battle. This example repeats the
-existing Area 465 observation and is safe to run.
+Run [stage-balance](../cmd/stage-balance) from the repository root.
+Recording evidence updates only the appropriate file in `references/`.
+This step works without a local game export. Read the opponent team number
+from Prepare for Battle. Repeating this existing example leaves the original
+source intact.
 
 ```sh
 go run ./cmd/stage-balance -stage 465 -power 157000 -source "Prepare for Battle, Deep in the Silent Forest"
 ```
 
-Each new entry updates the [evidence file](../references/cruise-power-evidence.json)
-and regenerates `config/balance/cruise-power.json`. Review and commit both.
-Repeated stage and power pairs leave the source unchanged. For corrections
-or a batch of observations, edit the evidence file and run
-`go run ./cmd/stage-balance`. Run `go run ./cmd/stage-balance -check`
-to verify the current files without writing. The regression suite also
-checks for stale defaults without requiring the local export.
+Review the [Cruise observations](../references/cruise-power-evidence.json)
+or [other observations](../references/stage-evidence.json). A conflicting
+value for the same entry requires manual review. Recording checks the fields
+and duplicates. The build separately checks progression and encounters.
 
-Confirmed observations take priority. The tool keeps provisional opening
-values wherever possible, adjusting them only to allow a strictly rising
-curve through the observations. An unobserved final stage keeps its estimate
-unless it needs to increase to maintain at least one point per stage.
-An observed stage 500 replaces that estimate.
+With the game reference export in `.local/reference`, rebuild Classic and
+verify that its files are current.
 
-The tool loads the proposed defaults into a temporary server without a
-player database. It checks every encounter using the configured enemy shares
-and role profiles before writing either file. Conflicting observations or
-impossible encounters stop the rebuild. Enemy stats regenerate at server
-startup. For deployments using a separate `WORLD_BALANCE_DIR`, include the
-updated curve in that directory during rollout.
+```sh
+go run ./cmd/stage-balance
+go run ./cmd/stage-balance -check
+```
+
+Classic combines [its provisional settings](../config/stage-profiles/classic.json)
+with the observations. It preserves opening estimates where possible and
+keeps stage 500 as the sole provisional milestone. An observed stage 500
+replaces the estimate. Other confirmed stages constrain the interpolation.
+Review and commit the evidence and resulting changes in `config/balance/`
+together. Tests flag stale Classic outputs, even without a local game export.
+
+### Independent server profiles
+
+Create a named copy of the current Classic settings once. For example,
+to configure a server named hardcore, run the first command, edit
+`config/stage-profiles/hardcore.json`, then run the remaining commands.
+
+```sh
+go run ./cmd/stage-balance -profile hardcore -init
+go run ./cmd/stage-balance -profile hardcore
+go run ./cmd/stage-balance -profile hardcore -check
+```
+
+The profile captures Classic's current anchors as editable values. Further
+builds use only that profile for stage tuning. New Classic evidence has no
+effect on it. Adjust `cruise.opening` and `cruise.milestones` freely within
+the increasing power and encounter constraints. Keep the last milestone
+at 500. A milestone can be removed to interpolate across it. Edit the
+other modes under `modes`. Individual `modes.overrides` entries use the
+observation fields below without a source, for example
+`{"mode":"Z903","stage":8,"power":6000}`.
+
+Each custom build writes a complete directory at
+`.local/stage-profiles/<name>/`. Missing non-stage settings are seeded from
+the embedded defaults. Rebuilds preserve existing non-stage files including
+`cruise-enemies.json`. Review these separately when updating a server.
+The build validates the proposed tables with the destination settings
+before writing. Use the full directory as that world's `WORLD_BALANCE_DIR`
+and restart the server. Commit the named profile to share its curve.
+The generated directory stays local. The default embedded settings remain
+Classic.
 
 ### Other stage settings
 
 The same command rebuilds [stage-balance.json](../config/balance/stage-balance.json)
-from [stage-evidence.json](../references/stage-evidence.json). The older
-`go run ./cmd/cruise-balance` command remains an alias. Both commands always
-validate all modes. With no arguments they rebuild both outputs. Use
+from the selected profile. The older
+`go run ./cmd/cruise-balance` command remains an alias. Both commands validate all modes when building. With no arguments they rebuild both outputs. Use
 `-check` alone for a read-only check.
 
 Choose the flags below and add `-source "description of the evidence"`.
@@ -133,7 +163,7 @@ Abyss uses the same per-spawn allocation and role profiles as Cruise.
 
 Search targets sharing a stage share a tier. The generated wave HP and
 attack percentages control actual difficulty separately from preview power.
-Edit the tier's `waves` in the source file when those values are known.
+Edit `waves` for the relevant tier in `modes.search` when those values are known.
 Active attempts retain their saved terms.
 
 Mirage uses three stairs through floor 20, six through 40 and nine thereafter.

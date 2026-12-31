@@ -32,8 +32,8 @@ type observation struct {
 	Source string `json:"source"`
 }
 type evidence struct {
-	Opening      []int         `json:"provisional_opening"`
-	Final        int           `json:"provisional_final_power"`
+	Opening      []int         `json:"-"`
+	Final        int           `json:"-"`
 	Observations []observation `json:"observations"`
 }
 type curve struct {
@@ -99,14 +99,34 @@ func (e evidence) build() (curve, error) {
 }
 
 // Validate the candidate using the actual server startup path without a player store.
-func validate(data, extra []byte) error {
+func validate(data, extra []byte, destination string, check bool) error {
 	dir, err := os.MkdirTemp("", "cruise-balance-")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(dir)
-	if err = os.CopyFS(dir, balance.Defaults); err != nil {
+	files, err := balance.Defaults.ReadDir(".")
+	if err != nil {
 		return err
+	}
+	missing := map[string][]byte{}
+	for _, file := range files {
+		name := file.Name()
+		if name == filepath.Base(output) || name == filepath.Base(tableFile) {
+			continue
+		}
+		path := filepath.Join(destination, name)
+		raw, err := os.ReadFile(path)
+		if os.IsNotExist(err) && !check {
+			raw, err = balance.Defaults.ReadFile(name)
+			missing[path] = raw
+		}
+		if err != nil {
+			return err
+		}
+		if err = os.WriteFile(filepath.Join(dir, name), raw, 0644); err != nil {
+			return err
+		}
 	}
 	if err = os.WriteFile(filepath.Join(dir, filepath.Base(output)), data, 0644); err != nil {
 		return err
@@ -114,11 +134,32 @@ func validate(data, extra []byte) error {
 	if err = os.WriteFile(filepath.Join(dir, filepath.Base(tableFile)), extra, 0644); err != nil {
 		return err
 	}
+	old, had := os.LookupEnv("WORLD_BALANCE_DIR")
+	defer func() {
+		if had {
+			_ = os.Setenv("WORLD_BALANCE_DIR", old)
+		} else {
+			_ = os.Unsetenv("WORLD_BALANCE_DIR")
+		}
+	}()
 	if err = os.Setenv("WORLD_BALANCE_DIR", dir); err != nil {
 		return err
 	}
 	var server world.Server
-	return server.Load("references/contracts.snapshot.json", ".local/reference")
+	if err = server.Load("references/contracts.snapshot.json", ".local/reference"); err != nil {
+		return err
+	}
+	if !check {
+		if err = os.MkdirAll(destination, 0755); err != nil {
+			return err
+		}
+		for path, raw := range missing {
+			if err = os.WriteFile(path, raw, 0644); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func save(path string, data []byte, check bool) error {
@@ -131,7 +172,7 @@ func save(path string, data []byte, check bool) error {
 		return nil
 	}
 	if check {
-		return fmt.Errorf("%s is stale, run go run ./cmd/stage-balance", path)
+		return fmt.Errorf("%s is stale, rebuild the selected profile", path)
 	}
 	f, err := os.CreateTemp(filepath.Dir(path), ".cruise-*")
 	if err != nil {
@@ -174,74 +215,27 @@ func run() error {
 	flag.IntVar(&o.Power, "power", 0, "opponent team power")
 	flag.StringVar(&o.Source, "source", "", "evidence description")
 	check := flag.Bool("check", false, "validate without writing")
+	name := flag.String("profile", "classic", "stage profile name")
+	initProfile := flag.Bool("init", false, "create an independent profile from Classic")
 	flag.Parse()
 	add := false
 	flag.Visit(func(f *flag.Flag) {
-		if f.Name != "check" {
+		if f.Name != "check" && f.Name != "profile" && f.Name != "init" {
 			add = true
 		}
 	})
 	if flag.NArg() != 0 || add && (*check || o.Stage < 0 || strings.TrimSpace(o.Source) == "") {
 		return fmt.Errorf("provide stage, source and either power or Mirage stair and balance, or use -check alone")
 	}
-	var e evidence
-	var modes estimates
-	if err := load(ledger, &e); err != nil {
-		return err
-	}
-	if err := load(modesFile, &modes); err != nil {
-		return err
-	}
-	path, source := ledger, any(&e)
 	if add {
-		if o.Mode == "cruise" {
-			if o.Stair != 0 || o.Balance != 0 || o.Power <= 0 {
-				return fmt.Errorf("expected Cruise stage and power")
-			}
-			if err := e.add(observation{point{o.Stage, o.Power}, o.Source}); err != nil {
-				return err
-			}
-		} else {
-			if err := modes.add(o); err != nil {
-				return err
-			}
-			path, source = modesFile, &modes
+		if *name != "classic" || *initProfile {
+			return fmt.Errorf("observations belong to Classic only")
 		}
+		return record(o)
 	}
-	c, err := e.build()
-	if err != nil {
-		return err
-	}
-	t, err := modes.build()
-	if err != nil {
-		return err
-	}
-	extra := tableJSON(t)
-	data, err := json.MarshalIndent(c, "", "  ")
-	if err != nil {
-		return err
-	}
-	if err = validate(data, extra); err != nil {
-		return fmt.Errorf("validate using local game references: %w", err)
-	}
-	if add {
-		updated, err := json.MarshalIndent(source, "", "  ")
-		if err != nil {
-			return err
-		}
-		if err = save(path, updated, false); err != nil {
-			return err
-		}
-	}
-	if err = save(output, data, *check); err != nil {
-		return err
-	}
-	if err = save(tableFile, extra, *check); err != nil {
-		return err
-	}
-	fmt.Printf("Verified %d Cruise stages, %d Abyss maps, %d Search tiers and %d Mirage floors against %d observations.\n", last, len(t.Abyss), len(t.Search), len(t.Mirage), len(e.Observations)+len(modes.Observations))
-	return nil
+	return generate(*name, *initProfile, *check)
 }
+
 func Main() {
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, err)

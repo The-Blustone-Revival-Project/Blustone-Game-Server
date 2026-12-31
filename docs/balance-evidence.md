@@ -495,7 +495,9 @@ relative template attack and defense. They do not grant new skills.
 ### Cruise team power curve
 
 The [Cruise evidence file](../references/cruise-power-evidence.json) records
-verified opponent totals separately from the provisional estimates.
+verified opponent totals. [Classic tuning](../config/stage-profiles/classic.json)
+provides the provisional estimates. Independent server profiles do not
+read these observations after initialization.
 Follow the [rebuild instructions](balance.md#rebuild-after-a-new-observation)
 for new screenshots.
 
@@ -517,8 +519,8 @@ wave modifiers. Mirage preserves the previous 5,000 starting balance,
 40 per floor and 100 per additional stair, with rank increasing every
 80 floors from three to a maximum of five. The relationship between
 Mirage balance and actual team power remains unconfirmed. The
-[stage evidence file](../references/stage-evidence.json) separates these
-initial estimates from new observations.
+[stage evidence file](../references/stage-evidence.json) contains only new observations.
+The initial estimates live in the Classic profile.
 
 ### Earlier Area 465 reward evidence
 

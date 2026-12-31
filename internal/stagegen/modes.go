@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"math"
 	"slices"
-	"strings"
 )
 
 const modesFile = "references/stage-evidence.json"
@@ -20,7 +19,7 @@ type sample struct {
 	Power   int    `json:"power,omitempty"`
 	Stair   int    `json:"stair,omitempty"`
 	Balance int    `json:"balance,omitempty"`
-	Source  string `json:"source"`
+	Source  string `json:"source,omitempty"`
 }
 
 type estimates struct {
@@ -32,10 +31,14 @@ type estimates struct {
 		PerStair      int `json:"per_stair"`
 		FloorsPerRank int `json:"floors_per_rank"`
 	} `json:"mirage"`
+	Overrides []sample `json:"overrides,omitempty"`
+}
+
+type modeLedger struct {
 	Observations []sample `json:"observations"`
 }
 
-func (e *estimates) add(o sample) error {
+func (e *modeLedger) add(o sample) error {
 	for _, v := range e.Observations {
 		if v.Mode == o.Mode && v.Stage == o.Stage && v.Stair == o.Stair {
 			if v.Power == o.Power && v.Balance == o.Balance {
@@ -99,10 +102,8 @@ func (e estimates) build() (stages.Table, error) {
 		return t, err
 	}
 	searchSeen := map[int]bool{}
-	for _, o := range e.Observations {
-		if strings.TrimSpace(o.Source) == "" {
-			return t, fmt.Errorf("missing source for %s", o.Mode)
-		}
+	for _, o := range e.Overrides {
+
 		if o.Mode == "mirage" {
 			if o.Stage < 1 || o.Stage > stages.Floors || o.Power != 0 {
 				return t, fmt.Errorf("expected Mirage floor, stair and balance")

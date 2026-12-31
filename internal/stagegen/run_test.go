@@ -3,24 +3,17 @@ package stagegen
 
 import (
 	"encoding/json"
-	"os"
+
 	"slices"
 	"testing"
 )
 
 func TestCommittedCurve(t *testing.T) {
-	raw, err := os.ReadFile("../../" + ledger)
+	p, err := classic("../../")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var e evidence
-	if err = json.Unmarshal(raw, &e); err != nil {
-		t.Fatal(err)
-	}
-	c, err := e.build()
-	if err != nil {
-		t.Fatal(err)
-	}
+	c := p.Cruise
 	data, err := json.Marshal(c)
 	if err != nil {
 		t.Fatal(err)

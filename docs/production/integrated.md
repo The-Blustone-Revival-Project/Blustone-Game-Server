@@ -556,7 +556,10 @@ Check the opening tutorial and a multi-wave Cruise fight with the new
 per-spawn monster IDs. At stage 465 verify the two beasts and Harley
 appear in order, the preview shows 157,000 and the battle can finish.
 Include stage-balance.json alongside cruise-power.json in any external
-balance directory. Check an Abyss fight for increasing enemy strength,
+balance directory. For a [named profile](../balance.md#independent-server-profiles),
+run the profile build and check, then mount its complete balance directory
+as WORLD_BALANCE_DIR. Do not replace custom tables with Classic outputs.
+The 157,000 check above applies to Classic. Check an Abyss fight for increasing enemy strength,
 Lapis and a regular Search for wave scaling, and Mirage for the correct
 stair count and retained damage after re-entry. Confirm the stock client
 requests and renders the referenced monsters after an app restart.

@@ -4,8 +4,9 @@ package stagegen
 import "testing"
 
 func TestStageTable(t *testing.T) {
-	var e estimates
-	if err := load("../../"+modesFile, &e); err != nil {
+	p, err := classic("../../")
+	e := p.Modes
+	if err != nil {
 		t.Fatal(err)
 	}
 	table, err := e.build()
@@ -15,23 +16,25 @@ func TestStageTable(t *testing.T) {
 	if err = save("../../"+tableFile, tableJSON(table), true); err != nil {
 		t.Fatal(err)
 	}
-	e.Observations = []sample{}
+	e.Overrides = []sample{}
 	base, err := e.build()
 	if err != nil {
 		t.Fatal(err)
 	}
+	var records modeLedger
 	for _, o := range []sample{
 		{Mode: "Z900", Stage: 3, Power: 4100, Source: "test"},
 		{Mode: "search", Stage: 2, Power: 4123, Source: "test"},
 		{Mode: "mirage", Stage: 250, Stair: 9, Balance: 30000, Source: "test"},
 	} {
-		if err = e.add(o); err != nil {
+		if err = records.add(o); err != nil {
 			t.Fatal(err)
 		}
-		if err = e.add(o); err != nil {
+		if err = records.add(o); err != nil {
 			t.Fatal(err)
 		}
 	}
+	e.Overrides = records.Observations
 	got, err := e.build()
 	if err != nil {
 		t.Fatal(err)
@@ -47,7 +50,7 @@ func TestStageTable(t *testing.T) {
 		{Mode: "mirage", Stage: 1, Stair: 1, Power: 7000, Source: "test"},
 	} {
 		bad := e
-		bad.Observations = append(bad.Observations, o)
+		bad.Overrides = append(bad.Overrides, o)
 		if _, err = bad.build(); err == nil {
 			t.Fatal("accepted", o)
 		}
