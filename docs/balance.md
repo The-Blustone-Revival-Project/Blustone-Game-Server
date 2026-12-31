@@ -384,14 +384,14 @@ limit follows the stock client. Activity Supply bonuses are separate.
 
 Ordinary Manda and unrestricted ticket draws select a star rank first,
 then choose uniformly among eligible hunters of that rank. Of the 97
-hunters in the catalog outside the Captain, 77 start in the general pool.
+hunters in the catalog outside the Captain, 76 start in the general pool.
 The counts below apply before discovery unlocks and seasonal additions.
 
 | Stars | Hunters | Ordinary draw | 10+1 bonus slot |
 |---|---:|---:|---:|
 | 1 | 10 | 50% | 0% |
 | 2 | 9 | 30% | 0% |
-| 3 | 31 | 15% | 75% |
+| 3 | 30 | 15% | 75% |
 | 4 | 27 | 5% | 25% |
 
 The odds are provisional operator choices in `internal/world/recruit.go`.

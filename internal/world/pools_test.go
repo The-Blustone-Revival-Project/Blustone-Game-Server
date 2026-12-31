@@ -27,16 +27,16 @@ func TestRecruitmentPools(t *testing.T) {
 	}
 	p := &Player{Book: map[string]int{}}
 	base := all(p, "")
-	for rank, want := range []int{0, 10, 9, 31, 27} {
+	for rank, want := range []int{0, 10, 9, 30, 27} {
 		if rank > 0 && len(s.generalPool(p, rank)) != want {
 			t.Fatal("general pool size", rank)
 		}
 	}
-	if len(base) != 77 || !slices.Contains(base, "055") || len(all(p, "bogus")) != 0 {
+	if len(base) != 76 || !slices.Contains(base, "055") || len(all(p, "bogus")) != 0 {
 		t.Fatal(base)
 	}
 	extras := map[string][]string{
-		"christmas": {"097", "082"}, "valentine": {"086", "098"}, "spring": {"088", "087"},
+		"christmas": {"097", "082", "038"}, "valentine": {"086", "098"}, "spring": {"088", "087"},
 		"summer": {"093", "095", "094"}, "halloween": {"034", "078", "060", "059"}, "new-year": {"085"},
 	}
 	for _, id := range []string{"047", "051", "046", "010", "022", "026"} {
@@ -222,6 +222,22 @@ func TestRoleBannerBundles(t *testing.T) {
 			card := raw.(Object)
 			if s.training.hunters[card["ref_id"].(string)].role != i+1 || (slot == 10 && card["rank"].(float64) < 3) {
 				t.Fatal(key, slot, card)
+			}
+		}
+	}
+}
+
+func TestChristmasRebeccaDrawEligibility(t *testing.T) {
+	s := server(t, ":memory:")
+	rules := s.balance.recruitment
+	for _, book := range []map[string]int{nil, {"038": 3}} {
+		// GC2 rolls a rarity and uses the same unbannered pool as Manda.
+		if slices.Contains(rules.drawPool(s, book, 3, ""), "038") || !slices.Contains(rules.drawPool(s, book, 2, ""), "021") {
+			t.Fatal("wrong Rebecca variant in general recruitment")
+		}
+		for banner := range banners {
+			if slices.Contains(rules.drawPool(s, book, 3, banner), "038") != (banner == "christmas") {
+				t.Fatal("Christmas Rebecca eligibility", banner)
 			}
 		}
 	}

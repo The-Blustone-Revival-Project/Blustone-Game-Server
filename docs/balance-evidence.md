@@ -621,6 +621,7 @@ not establish eligibility for a general draw.
 | 093 | Summer Bella | Summer banner |
 | 086 | Valentine Genovia | Valentine's banner |
 | 082 | Christmas Mary | Christmas banner |
+| 038 | Christmas Rebecca | Christmas banner only, per owner correction after a general ticket draw on Test. Ordinary Rebecca (021) remains unrestricted. |
 | 046 | Harley | Never in general draws |
 | 088 | Florist Harley | Reported as “Spring Harley” on the “Sprint banner”. Variant mapping inferred, banner spelling unresolved |
 | 095 | Summer Lawrence | Summer banner |

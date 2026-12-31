@@ -17,7 +17,7 @@ func TestRecruitMenu(t *testing.T) {
 		t.Fatal("unexpected timed event")
 	}
 	rows := call(t, s, "/shop/GachaSpecificList", 12, 1).([]any)
-	if len(rows) != 31 {
+	if len(rows) != 30 {
 		t.Fatal(len(rows))
 	}
 	last := ""
