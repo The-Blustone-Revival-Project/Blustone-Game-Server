@@ -935,9 +935,36 @@ An original match result screenshot shows **+15 Victory Points** and
 are separate from weekly league rewards. The capture does not establish
 whether either amount varies by tier, opponent, or streak.
 
-At the time of review, the win branch in `internal/world/arena_match.go`
-adds 10 rating points and 25 Fight Chips (`Honor`). Both differ from
-this observation. No loss or defense payout is established by this image.
+The win branch in `internal/world/arena_match.go` now awards the observed
+15 points and 10 Fight Chips. No loss or defense payout is established
+by this image.
+
+### Event — Cumulative Victory Reward
+
+The original Event screen shows ten milestones, each with a separate
+Receive button. Two partially visible buttons above the heading are
+outside this table.
+
+| Wins | Reward |
+| ---: | --- |
+| 5 | 1 Recruitment Request |
+| 10 | 1 Metron Crystal |
+| 15 | 200 fuel |
+| 20 | 30,000 rupees |
+| 30 | 3 Metron Crystals |
+| 40 | 1 two-to-four-star Recruitment Request |
+| 50 | 50 Manda |
+| 65 | 50,000 rupees |
+| 80 | 5 Metron Crystals |
+| 100 | 1 three-to-four-star Recruitment Request |
+
+The player recalls an uninterrupted sequence of wins. The heading says
+“Cumulative Victory Reward” and does not establish what happens after a
+loss. The screenshot also leaves the event window, eligible battle types,
+claim expiry and repeatability open. The existing season win counter
+survives defeats. No event milestone claims are implemented at this
+checkpoint. Keep this evidence separate from league progress and weekly
+rank rewards.
 
 ### Silver Tier progress toward the next rank reward
 
