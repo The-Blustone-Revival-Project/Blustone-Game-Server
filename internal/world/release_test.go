@@ -2,8 +2,11 @@
 package world
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"net/url"
 	"path/filepath"
 	"strconv"
 	"testing"
@@ -63,7 +66,7 @@ func TestRelease(t *testing.T) {
 	s := server(t, db)
 	const uid = 50
 	terms := call(t, s, "/reference/GetExtra", uid, 1).(Object)["card_sell_profit"].([]any)
-	if len(terms) != 5 || terms[1].(Object)["profit_qty"] != float64(250) || terms[2].(Object)["profit_target"] != "LCOIN" {
+	if len(terms) != 5 || terms[1].(Object)["profit_qty"] != float64(4000) || terms[2].(Object)["profit_target"] != "LCOIN" {
 		t.Fatal(terms)
 	}
 	var bronze, silver int
@@ -87,7 +90,7 @@ func TestRelease(t *testing.T) {
 	list := fmt.Sprintf("[%d,%d]", bronze, silver)
 	sale(uid+1, list, 2001)
 	r := sale(uid, list, 1)
-	if r["user"].(Object)["gold"].(Object)["cur"] != float64(10250) || r["item"].([]any)[0].(Object)["added"] != float64(5) {
+	if r["user"].(Object)["gold"].(Object)["cur"] != float64(14000) || r["item"].([]any)[0].(Object)["added"] != float64(8) {
 		t.Fatal(r)
 	}
 	if err := s.Store.Close(); err != nil {
@@ -96,7 +99,7 @@ func TestRelease(t *testing.T) {
 	s = server(t, db)
 	sale(uid, list, 2001)
 	if _, err := s.Store.apply(context.Background(), uid, func(p *Player, _ int64) Reply {
-		if p.Book["002"] != 3 || p.card(bronze) != nil || p.card(silver) != nil || len(p.Cards) != 3 || p.Gold != 10250 || p.Items[0].Qty != 5 {
+		if p.Book["002"] != 3 || p.card(bronze) != nil || p.card(silver) != nil || len(p.Cards) != 3 || p.Gold != 14000 || p.Items[0].Qty != 8 {
 			t.Error("release changed book or repeated")
 		}
 		return ok(nil)
@@ -119,4 +122,91 @@ func TestTraceSaleReducesExchange(t *testing.T) {
 		t.Fatal("trace price")
 	}
 	call(t, s, "/shop/PieceExchange", uid, 2001, "item_inst_id", "3", "cnt", "1")
+}
+
+func TestReleaseBaseRanks(t *testing.T) {
+	s := server(t, filepath.Join(t.TempDir(), "release-rates.db"))
+	const uid = 52
+	var ids []int
+	terms := call(t, s, "/reference/GetExtra", uid, 1).(Object)["card_sell_profit"].([]any)
+	if _, err := s.Store.apply(context.Background(), uid, func(p *Player, now int64) Reply {
+		for i, tc := range []struct {
+			ref    string
+			kind   int
+			target string
+			qty    int
+		}{
+			{"017", 2, "", 1000}, {"032", 2, "", 4000}, {"054", 5, "LCOIN", 8}, {"010", 5, "LCOIN", 70},
+		} {
+			row := terms[i].(Object)
+			if row["rank"] != float64(i+1) || row["profit_qty"] != float64(tc.qty) ||
+				row["profit_type"] != float64(tc.kind) || row["profit_target"] != tc.target {
+				t.Fatalf("wrong release preview %v", row)
+			}
+			ids = append(ids, p.issue(tc.ref, 5, 0, now))
+		}
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	list := fmt.Sprintf("[%d,%d,%d,%d]", ids[0], ids[1], ids[2], ids[3])
+	r := call(t, s, "/shop/SellCard", uid, 1, "inst_id_list", list).(Object)
+	item := r["item"].([]any)[0].(Object)
+	if r["user"].(Object)["gold"].(Object)["cur"] != float64(15000) || item["ref_id"] != "LCOIN" || item["added"] != float64(78) {
+		t.Fatal(r)
+	}
+}
+
+func TestReleaseProtectsOnlyAssignedHunters(t *testing.T) {
+	s := server(t, filepath.Join(t.TempDir(), "release-active.db"))
+	const uid = 53
+	opening(t, s, uid)
+	for i := 1; i <= 25; i++ {
+		winStage(t, s, uid, i)
+	}
+	var bench, spare, dispatched int
+	if _, err := s.Store.apply(context.Background(), uid, func(p *Player, now int64) Reply {
+		bench = p.issue("010", 4, 0, now)
+		spare = p.issue("054", 3, 0, now)
+		dispatched = p.issue("001", 3, 0, now)
+		p.enterRuins(now, 1, map[string]int{p.card(1).Ref: 1, "010": bench})
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	call(t, s, "/shop/SellCard", uid, 2001, "inst_id_list", fmt.Sprintf("[%d,%d]", spare, bench))
+	call(t, s, "/world/SetDeck", uid, 1, "deck_info", fmt.Sprintf(`[{"type":2,"list":[%d]}]`, dispatched))
+	call(t, s, "/mission/Entrust", uid, 1, "stage_id", stageID(4), "cnt", "1", "is_tuto", "0", "deck_type", "2")
+	call(t, s, "/shop/SellCard", uid, 2001, "inst_id_list", fmt.Sprintf("[%d,%d]", spare, dispatched))
+	if _, err := s.Store.apply(context.Background(), uid, func(p *Player, _ int64) Reply {
+		if p.card(dispatched) == nil || p.card(spare) == nil || p.card(bench) == nil || p.Mirage.HP[bench] != fullMirageHP {
+			t.Error("rejected sale removed hunters")
+		}
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	call(t, s, "/shop/SellCard", uid, 1, "inst_id_list", fmt.Sprintf("[%d]", spare))
+}
+
+func TestReleaseKeepsBlitzSnapshot(t *testing.T) {
+	s := registrationServer(t, ":memory:")
+	const now = 1800000000
+	p := fresh(54, now)
+	id := p.issue("010", 4, 0, now)
+	entry, valid := s.blitzRoster(p, now)
+	if !valid || entry.registeredCards()["010"] == nil {
+		t.Fatal("registration")
+	}
+	p.Guild.Blitz = entry
+	before, err := json.Marshal(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Blitz fights with frozen copies, unlike the live Mirage roster.
+	result := s.release(p, url.Values{"inst_id_list": {fmt.Sprintf("[%d]", id)}})
+	after, err := json.Marshal(p.Guild.Blitz)
+	if err != nil || result.Code != 1 || p.card(id) != nil || !bytes.Equal(before, after) {
+		t.Fatalf("release with Blitz registration: %v, %v", result, err)
+	}
 }

@@ -7,7 +7,7 @@ import (
 	"slices"
 )
 
-// Synthetic values published through GetExtra. Rank is the first base stat
+// Shared by GetExtra and sale settlement. Rank is the first base stat
 // rank of the hunter reference, independent of promotions on this instance.
 type releaseRate struct {
 	Rank     int    `json:"rank"`
@@ -17,23 +17,45 @@ type releaseRate struct {
 }
 
 var releaseTerms = []releaseRate{
-	{1, 2, "", 100}, {2, 2, "", 250}, {3, 5, "LCOIN", 5}, {4, 5, "LCOIN", 20}, {5, 5, "LCOIN", 50},
+	{1, 2, "", 1000}, // Provisional until a base one-star quote is recovered.
+	{2, 2, "", 4000},
+	{3, 5, "LCOIN", 8},
+	{4, 5, "LCOIN", 70},
+	{5, 5, "LCOIN", 50}, // Legacy reference row. Promotions never select this rate.
 }
 
 func (s *Server) release(p *Player, f url.Values) Reply {
 	var list []int
 	raw := f.Get("inst_id_list")
-	if len(raw) > 4096 || json.Unmarshal([]byte(raw), &list) != nil || len(list) == 0 || len(list) > 100 ||
-		p.Battle != nil || p.Search.Active != nil || p.Abyss.Active != nil || p.Club.Active != 0 || p.dispatchActive() {
-		return reject("release unavailable")
+	if len(raw) > 4096 || json.Unmarshal([]byte(raw), &list) != nil || len(list) == 0 || len(list) > 100 {
+		return reject("invalid release selection")
+	}
+	if p.Battle != nil || p.Search.Active != nil || p.Abyss.Active != nil || p.Club.Active != 0 {
+		return reject("release during battle")
 	}
 	ids := map[int]bool{}
 	gold, coins := 0, 0
 	for _, id := range list {
-		if ids[id] || !p.availablePartner(id) {
-			return reject("duplicate or unavailable hunter")
+		if ids[id] {
+			return reject("duplicate release hunter")
 		}
 		card := p.card(id)
+		if card == nil {
+			return reject("missing release hunter")
+		}
+		if card.Lock != 0 {
+			return reject("locked release hunter")
+		}
+		// Check the departure snapshot even when the saved preset changes.
+		if p.dispatchActive() && slices.Contains(p.Dispatch.Deck[:], id) {
+			return reject("release hunter on dispatch")
+		}
+		if _, enrolled := p.Mirage.HP[id]; enrolled {
+			return reject("release hunter enrolled in Mirage")
+		}
+		if !p.availableGymSource(id) {
+			return reject("protected release hunter")
+		}
 		if isTrainer(card.Ref) {
 			return reject("training material")
 		}

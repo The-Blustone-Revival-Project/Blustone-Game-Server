@@ -588,6 +588,23 @@ The earlier dispatch image also matches UI_ITEM sprites 205 and 206,
 identified in the local catalog as Burning Flamestone (27) and Scorching
 Flamestone (11). These are visual matches, not verified drop rates.
 
+## Lottery Mouse hunter release
+
+The original release confirmations show the following payouts. The server
+uses the hunter's catalog base rank even after promotion. GetExtra publishes
+the same rates that SellCard awards.
+
+| Base stars | Payout | Evidence |
+| --- | --- | --- |
+| 1 | 1,000 rupees | Provisional balance decision pending a screenshot |
+| 2 | 4,000 rupees | Scar, max level |
+| 3 | 8 Lottery Mouse coins (LCOIN) | Dino, level 1 |
+| 4 | 70 Lottery Mouse coins (LCOIN) | Vincent, level 1 |
+
+The fifth reference row remains for compatibility. A promotion to five
+stars does not change the payout. The original confirmation warns that
+equipped jewels disappear. This server still requires removing them first.
+
 ## Secret Shop hearts
 
 **Confirmed from the player’s screenshot.** Three separate offers each
