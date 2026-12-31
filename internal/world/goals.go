@@ -74,7 +74,7 @@ func (p *Player) initCruiseGoal() {
 }
 
 func (p *Player) cruiseProgress() int {
-	// Test rewinds to stage 400. Unclaimed milestones survive that rewind.
+	// Keep permanent unlocks and outstanding milestones across Cruise runs.
 	if p.PreviousCruise != nil {
 		return stageCount
 	}

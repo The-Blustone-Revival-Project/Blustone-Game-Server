@@ -60,7 +60,7 @@ func (p *Player) eligibleDeal(i int) bool {
 	case 3:
 		return p.BP <= 5
 	case 4:
-		return len(p.Stars) >= 25
+		return p.cruiseProgress() >= 25
 	}
 	return false
 }

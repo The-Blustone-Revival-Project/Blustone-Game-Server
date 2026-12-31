@@ -29,7 +29,7 @@ func (e episodeCatalog) update(p *Player, path, id string) Reply {
 			return ok(p.quests())
 		}
 		if !strings.HasPrefix(id, "r_") {
-			if len(p.Stars) < 13 {
+			if p.cruiseProgress() < 13 {
 				return reject("Airport missions locked")
 			}
 			for _, chapter := range e.Chapters {

@@ -463,7 +463,7 @@ func (s *Server) handle(r *http.Request) Reply {
 			p.Journal.Paid = nil
 			p.Journal.SummaryClaimed = false
 		}
-		if len(p.Stars) >= 30 && p.Supply.BoxID == 0 {
+		if p.cruiseProgress() >= 30 && p.Supply.BoxID == 0 {
 			p.Supply.BoxID = p.NextID
 			p.NextID++
 			p.Supply.BoxExpires = now + 7*daySeconds
@@ -490,7 +490,7 @@ func (s *Server) handle(r *http.Request) Reply {
 		case "/mirage/GetFriendInfo", "/arena/GetFriendRankList", "/world/GetFriendlyBattleInfo", "/world/GetFriendMissionRecord":
 			return p.friendProgress(path, who, f)
 		}
-		if strings.HasPrefix(path, "/mirage/") && len(p.Stars) >= 25 {
+		if strings.HasPrefix(path, "/mirage/") && p.cruiseProgress() >= 25 {
 			return s.ruins.handle(p, path, f, now, s.strength)
 		}
 		if strings.HasPrefix(path, "/arena/") {
@@ -765,7 +765,7 @@ func (p *Player) route(path string, f url.Values, who Identity, now int64) Reply
 		return ok(out)
 	case "/lobby/GetItemInven":
 		offers := p.Refills.inventory()
-		if len(p.Stars) >= 27 {
+		if p.cruiseProgress() >= 27 {
 			offers = append(offers, Object{"item_id": "LU003", "price_type": 1, "buy_cnt": p.Fishing.Purchases})
 		}
 		// Older owner supplies could contain placeholder traces. Do not send

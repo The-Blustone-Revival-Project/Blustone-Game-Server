@@ -192,7 +192,7 @@ func (p *Player) inboxRows(now int64) []Object {
 }
 
 func (p *Player) claimInbox(ids []int, now int64) Reply {
-	if len(ids) == 0 || len(ids) > len(p.offers)+2 {
+	if len(ids) == 0 || len(ids) > len(p.offers)+2+len(p.Supply.CruiseParcels) {
 		return reject("invalid parcel list")
 	}
 	byID := map[int]supplyOffer{}
@@ -201,15 +201,27 @@ func (p *Player) claimInbox(ids []int, now int64) Reply {
 	}
 	var total gift
 	stacks := map[string]int{}
+	cruise := make(map[int]bool, len(p.Supply.CruiseParcels))
+	for _, id := range p.Supply.CruiseParcels {
+		cruise[id] = true
+	}
+	vincentCount := 0
+	legend := false
 	for _, id := range ids {
+		if cruise[id] {
+			delete(cruise, id)
+			vincentCount++
+			for _, material := range cruiseMaterials {
+				stacks[material.ID] += material.Qty
+			}
+			continue
+		}
 		if id > 0 && id == p.Supply.VincentParcel {
-			if p.VincentGranted || total.hunter != "" {
+			if p.VincentGranted || legend {
 				return reject("invalid parcel list")
 			}
-			if len(p.Cards) >= 100 {
-				return reject("inventory full")
-			}
-			total.hunter, total.hunterRank = vincentRef, vincentRank
+			legend = true
+			vincentCount++
 			continue
 		}
 		if id == p.Supply.ParcelID && len(p.Supply.welcomeParcel(now)) == 1 {
@@ -248,8 +260,20 @@ func (p *Player) claimInbox(ids []int, now int64) Reply {
 	if p.BP > 2147483647-bp || p.Club.Honor > 2147483647-honor || p.AP > 2147483647-total.ap || p.Free > 2147483647-total.free || p.Gold > 2147483647-total.gold {
 		return reject("wallet full")
 	}
+	if vincentCount > 0 && len(p.Cards)+vincentCount > 100 {
+		return reject("inventory full")
+	}
 	out := p.collect(total, now)
-	if total.hunter == vincentRef {
+	if vincentCount > 0 {
+		cards := make([]Object, 0, vincentCount)
+		for range vincentCount {
+			id := p.issue(vincentRef, vincentRank, 0, now)
+			cards = append(cards, p.card(id).wire())
+		}
+		out["card"] = cards
+		p.Supply.CruiseParcels = slices.DeleteFunc(p.Supply.CruiseParcels, func(id int) bool { return !cruise[id] })
+	}
+	if legend {
 		p.VincentGranted = true
 		p.Supply.VincentParcel = 0
 	}

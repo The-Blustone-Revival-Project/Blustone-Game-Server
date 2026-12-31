@@ -56,7 +56,7 @@ func (p *Player) friendProgress(path string, who Identity, f url.Values) Reply {
 		return reject("no private defense")
 	}
 	if path == "/mirage/GetFriendInfo" {
-		if len(p.Stars) < 25 {
+		if p.cruiseProgress() < 25 {
 			return reject("Mirage locked")
 		}
 		for i, g := range guilds {

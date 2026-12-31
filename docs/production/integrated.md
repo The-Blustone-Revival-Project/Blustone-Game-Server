@@ -530,19 +530,27 @@ Before public use test two joined players, a different guild, retries,
 logout and rejoin, and expiration. Run go test ./internal/world -run
 TestLiveGuild for the local save and queue contract checks.
 
-## Temporary cruise loop
+## Cruise stage 500 and supplies
 
-Winning stage 500 saves the normal settlement and returns the player to
-stage 400 on the next progress refresh. Existing completed saves also
-rewind on their next successful game action once no battle is active.
-Clears through 399, previous winnings and the first two area 40 chests
-remain intact. Stage 400 earns the third chest again. All tiers in areas
-41–50 can be earned again. Normal fuel costs apply.
+Winning stage 500 saves the victory, puts a non-expiring reward in the
+Supply inbox, and makes stage 11 the next destination. Reaching the stage
+on the map or losing the battle does not qualify. A retry of the same
+victory cannot award a second parcel. Each new run can earn another.
+Saves already rewound to 400 continue from their current stage.
 
-The previous run's earned chests remain claimable through the reward API
-until their respective thresholds are reached again. This lets the stock
-client request the last chest after the victory response. Verify map refresh
-and the final chest on a live client before relying on that display behavior.
+The title is “Congratulations on reaching Stage 500!” Each claim grants
+one four-star Vincent, 200 Metron Fragments, two Metron Crystals,
+500 Toolboxes and 50 Advanced Toolboxes. The separate Legendary 1 Vincent
+reward stays independent. If the hunter roster is full, free a slot before
+claiming. A failed claim leaves the entire parcel available.
+
+Stage 1 through 10 progress and chests survive. Areas 2 through 50 can
+earn chests again. The previous run's chest claims remain available until
+each threshold is reached again, including outstanding final chests and
+older claim windows from the stage 400 loop. The server keeps prior
+feature unlocks, hunter progress and the highest stage for major goals.
+Verify the stage 11 map, unlocked activities, last chest and mixed supply
+display on a stock client after deployment.
 
 ## Catalog and team progression rollout
 

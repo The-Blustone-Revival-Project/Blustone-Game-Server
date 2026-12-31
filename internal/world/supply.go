@@ -32,7 +32,8 @@ type Calendar struct {
 	Fuel                                            [len(fuelWindows)]int64
 	WelcomeClaimed, AttendanceClaimed, LoginClaimed bool
 	ParcelID                                        int
-	VincentParcel                                   int `json:"vincent_parcel,omitempty"`
+	CruiseParcels                                   []int `json:"cruise_parcels,omitempty"`
+	VincentParcel                                   int   `json:"vincent_parcel,omitempty"`
 	Expires                                         int64
 	Collected                                       bool
 }
@@ -216,12 +217,32 @@ func (s *Server) offerLegendHunter(p *Player) {
 	p.NextID++
 }
 
+// One non-expiring supply per completed run, separate from Legendary 1.
+var cruiseMaterials = []struct {
+	ID  string `json:"id"`
+	Qty int    `json:"qty"`
+}{
+	{"local_metron_fragment", 200},
+	{"local_metron_crystal", 2},
+	{"local_toolbox_basic", 500},
+	{"local_toolbox_advanced", 50},
+}
+
 func (c Calendar) specials(now int64) []Object {
 	rows := c.welcomeParcel(now)
-	if c.VincentParcel != 0 {
-		rows = append(rows, Object{"id": c.VincentParcel, "expire_date": 0, "npc_id": "N001", "title": "Legendary 1 Reward — Vincent",
+	vincent := func(id int, title, items string) {
+		rows = append(rows, Object{"id": id, "expire_date": 0, "npc_id": "N001", "title": title,
 			"gold": 0, "ap": 0, "bp": 0, "honor": 0, "free_iap": 0, "iap": 0, "user_exp": 0, "vip_exp": 0,
-			"is_skin_duplicate": 0, "str_id": "", "str_param": "", "item_list": "[]", "card_list": `[{"id":"` + vincentRef + `","qty":1}]`, "gem_list": []Object{}, "skin_list": "[]"})
+			"is_skin_duplicate": 0, "str_id": "", "str_param": "", "item_list": items, "card_list": `[{"id":"` + vincentRef + `","qty":1}]`, "gem_list": []Object{}, "skin_list": "[]"})
+	}
+	if c.VincentParcel != 0 {
+		vincent(c.VincentParcel, "Legendary 1 Reward — Vincent", "[]")
+	}
+	if len(c.CruiseParcels) > 0 {
+		items, _ := json.Marshal(cruiseMaterials)
+		for _, id := range c.CruiseParcels {
+			vincent(id, "Congratulations on reaching Stage 500!", string(items))
+		}
 	}
 	if c.BoxID != 0 && !c.BoxOpened && now < c.BoxExpires {
 		rows = append(rows, Object{"id": c.BoxID, "expire_date": c.BoxExpires, "npc_id": "N001", "title": "Summit supplies",

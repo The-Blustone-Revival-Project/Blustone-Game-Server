@@ -178,7 +178,7 @@ func (p *Player) valid(id uint32) bool {
 	if ad.Start < 0 || ad.Paid && ad.Start == 0 || ad.Start != 0 && (ad.Start/daySeconds < p.Journal.Day-1 || ad.Start/daySeconds > p.Journal.Day+1) || len(p.Stars) < 8 && (ad.Start != 0 || p.Journal.WheelDrawn) {
 		return false
 	}
-	if p.VeteranGiftTo != 0 && (!p.giftRecipient(p.VeteranGiftTo) || p.chestsFor(3)[1] != 1) {
+	if p.VeteranGiftTo != 0 && (!p.giftRecipient(p.VeteranGiftTo) || (p.PreviousCruise == nil && p.chestsFor(3)[1] != 1)) {
 		return false
 	}
 	if !p.Deals.valid() {
@@ -197,8 +197,14 @@ func (p *Player) valid(id uint32) bool {
 		}
 		ids[parcel] = true
 	}
+	for _, parcel := range p.Supply.CruiseParcels {
+		if parcel < 1 || parcel >= p.NextID || ids[parcel] || parcel == p.Supply.ParcelID || parcel == p.Supply.BoxID {
+			return false
+		}
+		ids[parcel] = true
+	}
 	if box := p.Supply.BoxID; box != 0 {
-		if len(p.Stars) < 30 || box >= p.NextID {
+		if p.cruiseProgress() < 30 || box >= p.NextID {
 			return false
 		}
 		ids[box] = true

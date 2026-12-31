@@ -65,7 +65,7 @@ func (s *Server) acknowledge(p *Player, f url.Values, now int64) Reply {
 			p.Free += 30
 		}
 	case 4:
-		if len(p.Stars) < 17 || step != 0 {
+		if p.cruiseProgress() < 17 || step != 0 {
 			return reject("abyss locked")
 		}
 	case 49:
@@ -79,11 +79,11 @@ func (s *Server) acknowledge(p *Player, f url.Values, now int64) Reply {
 			return reject("two four-star hunters required")
 		}
 	case 27:
-		if len(p.Stars) < 27 || (step != 0 && step != 2) || (step == 2 && !p.Fishing.Lesson) {
+		if p.cruiseProgress() < 27 || (step != 0 && step != 2) || (step == 2 && !p.Fishing.Lesson) {
 			return reject("fishing lesson locked")
 		}
 	case 25:
-		if len(p.Stars) < 25 || step != 0 {
+		if p.cruiseProgress() < 25 || step != 0 {
 			return reject("mirage locked")
 		}
 	case 5:
@@ -94,7 +94,7 @@ func (s *Server) acknowledge(p *Player, f url.Values, now int64) Reply {
 		p.NextID++
 		p.Supply.Expires = now + 7*daySeconds
 	case 3:
-		if !p.done(0, 5) || step > 1 || step == 1 && (!p.done(3, 0) || len(p.Stars) < 30 || p.Club.Season == 0) {
+		if !p.done(0, 5) || step > 1 || step == 1 && (!p.done(3, 0) || p.cruiseProgress() < 30 || p.Club.Season == 0) {
 			return reject("Fight Club introduction unavailable")
 		}
 	case 6, 7, 33, 34:
@@ -103,7 +103,7 @@ func (s *Server) acknowledge(p *Player, f url.Values, now int64) Reply {
 			return reject("village dialogue unavailable")
 		}
 	case 36:
-		if len(p.Stars) < 15 || step != 0 {
+		if p.cruiseProgress() < 15 || step != 0 {
 			return reject("daily goals lesson unavailable")
 		}
 	case 35:
@@ -114,7 +114,7 @@ func (s *Server) acknowledge(p *Player, f url.Values, now int64) Reply {
 	case 31, 32, 48:
 		// Old client startup requests after Area 34. Only accept the observed
 		// step. No side effects, inferred predecessor steps or grants.
-		if step != 0 || len(p.Stars) < 34 {
+		if step != 0 || p.cruiseProgress() < 34 {
 			return reject("late village notice unavailable")
 		}
 	case 37:

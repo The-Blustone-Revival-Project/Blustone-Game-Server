@@ -53,7 +53,7 @@ func (p *Player) validMirage() bool {
 	if m.State == 0 {
 		return len(m.HP) == 0 && len(m.Deck) == 0 && m.Highest >= m.Floor && (m.Floor > 0 || m.Highest == 0)
 	}
-	if len(p.Stars) < 25 || m.Floor < 1 || m.Stair < 1 || m.Stair > mirageStairs(m.Floor) || m.Began <= 0 || len(m.HP) == 0 || m.State < 1 || m.State > 2 ||
+	if p.cruiseProgress() < 25 || m.Floor < 1 || m.Stair < 1 || m.Stair > mirageStairs(m.Floor) || m.Began <= 0 || len(m.HP) == 0 || m.State < 1 || m.State > 2 ||
 		(len(m.EnemyHP) != 0 && len(m.EnemyHP) != mirageTeamSize) || m.State == 2 && m.Last == nil {
 		return false
 	}

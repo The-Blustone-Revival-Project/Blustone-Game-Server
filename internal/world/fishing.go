@@ -60,7 +60,7 @@ func (p *Player) validFishing() bool {
 	if !state.Lesson {
 		return state.Active == nil && state.Best == nil && len(state.Grades) == 0 && len(state.Records) == 0
 	}
-	if len(p.Stars) < 27 || state.Best == nil || state.Best.Fish == "" || state.Best.Grade < 1 || state.Best.Grade > 3 || state.Best.Length <= 0 {
+	if p.cruiseProgress() < 27 || state.Best == nil || state.Best.Fish == "" || state.Best.Grade < 1 || state.Best.Grade > 3 || state.Best.Length <= 0 {
 		return false
 	}
 	for id, r := range state.Records {
@@ -123,7 +123,7 @@ func (v Village) fish(p *Player, path string, f url.Values) Reply {
 		}
 		return ok(records)
 	}
-	if len(p.Stars) < 27 {
+	if p.cruiseProgress() < 27 {
 		return reject("ice fishing locked")
 	}
 	switch path {
@@ -262,7 +262,7 @@ func (v Village) sellFish(p *Player, ref string, grade, qty int) Reply {
 }
 
 func (p *Player) buyBait(f url.Values) Reply {
-	if len(p.Stars) < 27 || f.Get("qty") != "1" || f.Get("price_type") != "1" || f.Get("item_inst_id") != "0" || p.Free < 6 || p.Fishing.Purchases >= refillLimit {
+	if p.cruiseProgress() < 27 || f.Get("qty") != "1" || f.Get("price_type") != "1" || f.Get("item_inst_id") != "0" || p.Free < 6 || p.Fishing.Purchases >= refillLimit {
 		return reject("bait purchase unavailable")
 	}
 	p.Free -= 6

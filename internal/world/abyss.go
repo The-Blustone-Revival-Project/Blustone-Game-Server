@@ -106,7 +106,7 @@ func (s *Server) excavate(p *Player, path string, f url.Values, now int64, who I
 	x := &p.Abyss
 	day := p.Supply.rewardDay(now)
 	weekday := (day + 4) % 7 // Unix epoch was Thursday, Sunday is zero.
-	unlocked := len(p.Stars) >= 17
+	unlocked := p.cruiseProgress() >= 17
 	list := []Object{}
 	if unlocked {
 		for i, id := range abyssIDs {

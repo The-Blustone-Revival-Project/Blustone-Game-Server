@@ -144,7 +144,7 @@ func (s *Server) market(p *Player, path string, f url.Values, now int64) Reply {
 	if path == "/shop/Refresh" {
 		return ok(shop.view(p, now))
 	}
-	if len(p.Stars) < 21 {
+	if p.cruiseProgress() < 21 {
 		return reject("clear Area 21 first")
 	}
 	price, v := number(f, "price")

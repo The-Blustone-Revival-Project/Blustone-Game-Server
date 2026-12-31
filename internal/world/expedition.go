@@ -14,22 +14,24 @@ const (
 	cruiseLinks   = stageCount + tutorialLinks
 )
 
-// Temporary endgame loop. Keep 399 clears so the lobby offers stage 400.
-const cruiseRestart = 400
+// Keep the first area complete and start the next run at stage 11.
+const cruiseRestart = 11
 const restartArea = (cruiseRestart - 1) / 10
 
 // The client requests chests separately, including after the last battle.
 // Keep one previous claim window until each threshold is earned again.
 type cruiseClaims struct {
-	Stars   [areaCount - restartArea]int
-	Claimed [areaCount - restartArea][3]int
+	Stars   []int
+	Claimed [][3]int
 }
 
 func (p *Player) loopCruise() {
 	if len(p.Stars) != stageCount {
 		return
 	}
-	previous := new(cruiseClaims)
+	p.Supply.CruiseParcels = append(p.Supply.CruiseParcels, p.NextID)
+	p.NextID++
+	previous := &cruiseClaims{Stars: make([]int, areaCount-restartArea), Claimed: make([][3]int, areaCount-restartArea)}
 	for area := restartArea; area < areaCount; area++ {
 		previous.Stars[area-restartArea] = p.areaStars(area)
 		previous.Claimed[area-restartArea] = *p.chestsFor(area)
@@ -38,15 +40,7 @@ func (p *Player) loopCruise() {
 	for stage := cruiseRestart; stage <= stageCount; stage++ {
 		delete(p.Stars, stageID(stage))
 	}
-	for area := restartArea; area < areaCount; area++ {
-		total := p.areaStars(area)
-		for tier := range 3 {
-			// The first two chests in area 40 still have enough stars.
-			if total < 10*(tier+1) {
-				p.chestsFor(area)[tier] = 0
-			}
-		}
-	}
+	p.LaterChests = [areaCount - 1][3]int{}
 }
 
 func stageID(n int) string { return fmt.Sprintf("n_%02d_%02d", 1+(n-1)/10, 1+(n-1)%10) }
