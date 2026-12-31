@@ -1225,7 +1225,7 @@ Only the matching observations above have direct historical support.
   The grouping and GC2 ticket are guesses. Paid steps persist within
   the simulated membership. Contributions are still local.
 - **Traces and hearts.** Ordinary trace targets follow 20, 40, 80, 160
-  for base ranks 1 through 4. The guided Lapis exchange consumes a full one-star stack.
+  for base ranks 1 through 4. The guided Lapis exchange consumes a full one-star stack. A successful guided replay may supply the shortfall once before recruitment, based on the unlocked stack.
   Ordinary one-star traces sell for 50, excluding Captain pending identity
   verification. All three Secret Shop hearts cost 799 LCOIN each.
 

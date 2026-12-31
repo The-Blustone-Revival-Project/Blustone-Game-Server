@@ -59,10 +59,11 @@ type searchRun struct {
 	Guided bool
 }
 type searchResult struct {
-	Guided    bool `json:",omitempty"`
-	Log, Wave int
-	Boxes     []Object
-	Max       int
+	LessonToppedUp bool `json:",omitempty"`
+	Guided         bool `json:",omitempty"`
+	Log, Wave      int
+	Boxes          []Object
+	Max            int
 }
 type Search struct {
 	Prize                     *searchPrize `json:",omitempty"`
@@ -213,10 +214,25 @@ func (s *Server) search(p *Player, path string, f url.Values, now int64, who Ide
 		if x.Active != nil && x.Active.Guided {
 			x.Active.Terms.Collect = offer.Collect
 		} else if win && p.canResumeSearch() && log == x.Last.Log && wave == x.Last.Wave {
-			// Only a successful replay of the old lesson can pay the difference.
-			if box := p.legacyLessonBox(offer); box != nil && offer.Collect > 10 {
-				box["qty"] = offer.Collect
-				return x.Last.receipt(p, []Object{p.grantStack(offer.TraceID, offer.Collect-10)})
+			// Older Lapis victories paid 10 traces while the client required 20.
+			// Replaying the cached receipt alone leaves recruitment blocked and
+			// tutorial 37/1 unfinished. On a winning retry, use the spendable
+			// stack and current catalog cost: players may have earned or spent
+			// traces since winning. Persist the top-up with the receipt so selling
+			// traces and retrying cannot turn the free lesson into repeat rewards.
+			if !x.Last.LessonToppedUp {
+				need := offer.Collect
+				for _, item := range p.Items {
+					if item.Ref == offer.TraceID && item.Lock == 0 {
+						need -= item.Qty
+						break // grantStack and exchange use one unlocked stack.
+					}
+				}
+				if need > 0 {
+					x.Last.LessonToppedUp = true
+					x.Last.Boxes = []Object{{"ref_id": offer.TraceID, "qty": need}}
+					return x.Last.receipt(p, []Object{p.grantStack(offer.TraceID, need)})
+				}
 			}
 		}
 		return p.endSearch(log, wave, win)
@@ -336,21 +352,6 @@ func (p *Player) lessonPartner(f url.Values) (string, bool) {
 	}
 	_, err = strconv.ParseUint(f.Get("friend_leader_id"), 10, 64)
 	return "", err == nil && (f.Get("vfid") == "" || f.Get("vfid") == "0")
-}
-
-// Older guided wins paid ten traces. Use the recorded box, never the
-// current balance, to identify and settle the shortfall exactly once.
-func (p *Player) legacyLessonBox(offer searchOffer) Object {
-	last := p.Search.Last
-	if !p.done(37, 0) || p.done(37, 1) || !p.Search.Cleared[guideSearch] ||
-		last == nil || !last.Guided || last.Wave != last.Max || len(last.Boxes) != 1 {
-		return nil
-	}
-	box := last.Boxes[0]
-	if box["ref_id"] == offer.TraceID && (box["qty"] == 10 || box["qty"] == 10.0) {
-		return box
-	}
-	return nil
 }
 
 // After a cold start between victory and the guided exchange, the client

@@ -310,7 +310,7 @@ Lapis keeps tutorial reference `017`. Joy precedes Locke at the turn.
 For the guided Lapis battle, verify a save just after tutorial 37 step 0.
 Select a recommended player even if Hunter Union is absent. The lesson
 uses the client selection without granting access to another player's save.
-Expect no Helium charge, 20 traces on victory and one Lapis after step 1. For an unfinished guided win recorded with ten traces, verify inventory reloads leave the balance unchanged. Win the guided replay and verify ten additional traces arrive exactly once.
+Expect no Helium charge, 20 traces on victory and one Lapis after step 1. For an unfinished guided win recorded with ten traces, verify inventory reloads leave the balance unchanged. Win the guided replay and verify it supplies only the missing unlocked traces once. With eight remaining, expect twelve more. With twenty or more, expect no grant.
 A rejected start can be retried from the same save after the update.
 Check that a defeat permits another attempt and reopening the battle
 after victory cannot pay twice. Ordinary Search and Abyss still require

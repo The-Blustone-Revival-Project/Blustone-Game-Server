@@ -44,8 +44,12 @@ func TestSearch(t *testing.T) {
 		t.Fatal("repeat begin")
 	}
 	finish(1, 1, 2001)
+	required := lapisRequirement(t, s, 9)
 	first := finish(1, 2, 1)
-	if first["item"].([]any)[0].(Object)["ref_id"] != "local_library_trace_017" || first["item"].([]any)[0].(Object)["added"] != float64(20) || len(finish(1, 2, 1)["item"].([]any)) != 0 {
+	if boxes := first["reward_item"].([]any); len(boxes) != 1 || boxes[0].(Object)["qty"] != required {
+		t.Fatal(boxes)
+	}
+	if first["item"].([]any)[0].(Object)["ref_id"] != "local_library_trace_017" || first["item"].([]any)[0].(Object)["added"] != required || len(finish(1, 2, 1)["item"].([]any)) != 0 {
 		t.Fatal("trace replay")
 	}
 	if start("017", lantern, 1)["log_id"] != float64(1) || len(finish(1, 2, 1)["item"].([]any)) != 0 {
@@ -289,56 +293,109 @@ func TestLapisTutorialDefeatRetry(t *testing.T) {
 	ack(t, s, uid, 37, 1, 1)
 }
 
-func TestLapisLegacyVictoryReplay(t *testing.T) {
-	s := server(t, ":memory:")
-	const uid = 58
-	opening(t, s, uid)
-	for stage := 1; stage <= 10; stage++ {
-		winStage(t, s, uid, stage)
+func lapisRequirement(t *testing.T, s *Server, uid int) float64 {
+	t.Helper()
+	for _, raw := range call(t, s, "/reference/GetItem", uid, 1).(Object)["item"].([]any) {
+		item := raw.(Object)
+		if item["use_type"] == 3.0 && item["effect"] == guideSearch {
+			qty := item["collect_qty"].(float64)
+			if qty != 20 || item["id"] != s.searches[guideSearch].TraceID || qty != float64(s.searches[guideSearch].Collect) {
+				t.Fatal("Lapis catalog mismatch", item)
+			}
+			return qty
+		}
 	}
-	ack(t, s, uid, 37, 0, 1)
-	offer := s.searches[guideSearch]
-	if offer.Collect != 20 {
-		t.Fatal(offer.Collect)
-	}
-	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, now int64) Reply {
-		p.Search.Cleared = map[string]bool{guideSearch: true}
-		p.Search.LastID = 1
-		p.Search.Last = &searchResult{Guided: true, Log: 1, Wave: 2, Max: 2, Boxes: []Object{{"ref_id": offer.TraceID, "qty": 10}}}
-		p.grantStack(offer.TraceID, 13) // Three earned independently.
-		return ok(nil)
-	}); err != nil {
-		t.Fatal(err)
-	}
-	check := func(want float64) {
-		t.Helper()
-		for _, row := range call(t, s, "/lobby/GetItemInven", uid, 1).(Object)["item"].([]any) {
-			it := row.(Object)
-			if it["ref_id"] == offer.TraceID && it["qty"] == want {
+	t.Fatal("missing Lapis traces")
+	return 0
+}
+
+func TestLapisVictoryReplay(t *testing.T) {
+	for _, initial := range []int{0, 8, 10, 13, 20, 23} {
+		t.Run(strconv.Itoa(initial), func(t *testing.T) {
+			s := server(t, ":memory:")
+			const uid = 58
+			opening(t, s, uid)
+			for stage := 1; stage <= 10; stage++ {
+				winStage(t, s, uid, stage)
+			}
+			ack(t, s, uid, 37, 0, 1)
+			offer := s.searches[guideSearch]
+			if offer.Collect != 20 {
+				t.Fatal(offer.Collect)
+			}
+			if _, err := s.Store.apply(t.Context(), uid, func(p *Player, now int64) Reply {
+				p.Search.Cleared = map[string]bool{guideSearch: true}
+				p.Search.LastID = 1
+				p.Search.Last = &searchResult{Guided: true, Log: 1, Wave: 2, Max: 2, Boxes: []Object{{"ref_id": offer.TraceID, "qty": 10}}}
+				if initial > 0 {
+					p.grantStack(offer.TraceID, initial)
+				}
+				return ok(nil)
+			}); err != nil {
+				t.Fatal(err)
+			}
+			check := func(want float64) {
+				t.Helper()
+				for _, row := range call(t, s, "/lobby/GetItemInven", uid, 1).(Object)["item"].([]any) {
+					it := row.(Object)
+					if it["ref_id"] == offer.TraceID {
+						if it["qty"] != want {
+							t.Fatalf("expected %v, got %v", want, it["qty"])
+						}
+						return
+					}
+				}
+				if want != 0 {
+					t.Fatalf("expected %v Lapis traces", want)
+				}
+			}
+			check(float64(initial))
+			check(float64(initial))
+			call(t, s, "/explore/Begin", uid, 1, "owner", "0", "type", "1", "ref_id", "017", "inst_id", "0", "friend_pvid", "0", "friend_leader_id", "0", "vfid", lantern, "wave_info", "1")
+			finish := func(log string, code int) Object {
+				return call(t, s, "/explore/End", uid, code, "log_id", log, "cleared_wave", "2", "play_info", `{"clear":1,"item_use":[]}`).(Object)
+			}
+			finish("2", 2001)
+			check(float64(initial))
+			required := lapisRequirement(t, s, uid)
+			need := max(0, required-float64(initial))
+			replay := finish("1", 1)
+			items := replay["item"].([]any)
+			if need > 0 {
+				if len(items) != 1 || items[0].(Object)["added"] != need || replay["reward_item"].([]any)[0].(Object)["qty"] != need {
+					t.Fatal(items)
+				}
+			} else if len(items) != 0 {
+				t.Fatal(items)
+			}
+			if items := finish("1", 1)["item"].([]any); len(items) != 0 {
+				t.Fatal(items)
+			}
+			check(float64(initial) + need)
+			if initial == 13 {
+				// Even spending traces before the acknowledgement cannot farm a replay.
+				if _, err := s.Store.apply(t.Context(), uid, func(p *Player, now int64) Reply {
+					for i, it := range p.Items {
+						if it.Ref == offer.TraceID {
+							p.Items[i].Qty--
+						}
+					}
+					return ok(nil)
+				}); err != nil {
+					t.Fatal(err)
+				}
+				if items := finish("1", 1)["item"].([]any); len(items) != 0 {
+					t.Fatal(items)
+				}
+				check(19)
 				return
 			}
-		}
-		t.Fatalf("expected %v Lapis traces", want)
-	}
-	check(13)
-	check(13)
-	call(t, s, "/explore/Begin", uid, 1, "owner", "0", "type", "1", "ref_id", "017", "inst_id", "0", "friend_pvid", "0", "friend_leader_id", "0", "vfid", lantern, "wave_info", "1")
-	finish := func(log string, code int) Object {
-		return call(t, s, "/explore/End", uid, code, "log_id", log, "cleared_wave", "2", "play_info", `{"clear":1,"item_use":[]}`).(Object)
-	}
-	finish("2", 2001)
-	check(13)
-	if items := finish("1", 1)["item"].([]any); len(items) != 1 || items[0].(Object)["added"] != 10.0 {
-		t.Fatal(items)
-	}
-	if items := finish("1", 1)["item"].([]any); len(items) != 0 {
-		t.Fatal(items)
-	}
-	check(23)
-	ack(t, s, uid, 37, 1, 1)
-	ack(t, s, uid, 37, 1, 1)
-	check(3)
-	if len(call(t, s, "/lobby/GetCardInven", uid, 1).([]any)) != 3 {
-		t.Fatal("expected one Lapis")
+			ack(t, s, uid, 37, 1, 1)
+			ack(t, s, uid, 37, 1, 1)
+			check(float64(initial) + need - required)
+			if len(call(t, s, "/lobby/GetCardInven", uid, 1).([]any)) != 3 {
+				t.Fatal("expected one Lapis")
+			}
+		})
 	}
 }
