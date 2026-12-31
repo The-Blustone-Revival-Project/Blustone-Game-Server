@@ -2,6 +2,7 @@
 package world
 
 import (
+	"blustone-game-server/internal/stages"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -139,7 +140,7 @@ type cruiseSpawn struct {
 	Preview []string `json:"show_thumbnail"`
 }
 
-func (s *Server) publishCruiseEnemies(stages []Object, powers []int, rules cruiseEnemyRules) error {
+func (s *Server) publishStageEnemies(rows []Object, powers []int, rules cruiseEnemyRules, table stages.Table) error {
 	var cards []struct {
 		ID   string
 		Base struct{ Role int }
@@ -162,13 +163,51 @@ func (s *Server) publishCruiseEnemies(stages []Object, powers []int, rules cruis
 			return fmt.Errorf("%s: %w", id, err)
 		}
 		// The assigned stats already include the entire power budget.
-		stages[i]["enemy_hp_per"], stages[i]["enemy_atk_per"] = 100, 100
+		rows[i]["enemy_hp_per"], rows[i]["enemy_atk_per"] = 100, 100
 		if i < tutorialLinks {
-			stages[stageCount+i]["enemy_hp_per"], stages[stageCount+i]["enemy_atk_per"] = 100, 100
+			rows[stageCount+i]["enemy_hp_per"], rows[stageCount+i]["enemy_atk_per"] = 100, 100
 			if err := s.tuneEncounter(guidedID(i+1), total, rules); err != nil {
 				return err
 			}
 		}
+	}
+	byID := map[string]Object{}
+	for _, row := range rows {
+		id, _ := row["id"].(string)
+		byID[id] = row
+	}
+	for area, key := range abyssIDs {
+		for slot, total := range table.Abyss[key] {
+			id := abyssStageID(area, slot)
+			row := byID[id]
+			if row == nil {
+				return fmt.Errorf("missing Abyss stage %s", id)
+			}
+			if err := s.tuneEncounter(id, total, rules); err != nil {
+				return fmt.Errorf("%s: %w", id, err)
+			}
+			row["power"], row["enemy_hp_per"], row["enemy_atk_per"] = total, 100, 100
+		}
+	}
+	// Search uses the same stage for many targets. The client applies
+	// separate wave percentages issued at battle start.
+	for id, tier := range table.Search {
+		row := byID[id]
+		var enc struct {
+			Waves []json.RawMessage `json:"wave_list"`
+		}
+		if row == nil || json.Unmarshal(s.waves[id], &enc) != nil || len(enc.Waves) != len(tier.Waves) {
+			return fmt.Errorf("invalid Search stage %s", id)
+		}
+		row["power"] = tier.Power
+	}
+	for id, offer := range s.searches {
+		tier, ok := table.Search[offer.Stage]
+		if !ok || len(tier.Waves) != len(offer.Boxes) {
+			return fmt.Errorf("invalid Search tier for %s", id)
+		}
+		offer.Power, offer.Waves = tier.Power, tier.Waves
+		s.searches[id] = offer
 	}
 	raw, err := json.Marshal(s.monsters)
 	if err != nil {

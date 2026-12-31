@@ -555,7 +555,10 @@ display on a stock client after deployment.
 Check the opening tutorial and a multi-wave Cruise fight with the new
 per-spawn monster IDs. At stage 465 verify the two beasts and Harley
 appear in order, the preview shows 157,000 and the battle can finish.
-Check a non-Cruise battle for unchanged opponents. Confirm the stock client
+Include stage-balance.json alongside cruise-power.json in any external
+balance directory. Check an Abyss fight for increasing enemy strength,
+Lapis and a regular Search for wave scaling, and Mirage for the correct
+stair count and retained damage after re-entry. Confirm the stock client
 requests and renders the referenced monsters after an app restart.
 
 ## Catalog and team progression rollout

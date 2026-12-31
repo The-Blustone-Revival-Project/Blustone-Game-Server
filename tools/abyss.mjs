@@ -19,6 +19,7 @@ const maps = [
 ];
 
 export function addAbysses(data) {
+  const {abyss} = JSON.parse(readFileSync(new URL('../config/balance/stage-balance.json', import.meta.url), 'utf8'));
   const settings = JSON.parse(readFileSync(new URL('../config/balance/abyss.json', import.meta.url), 'utf8'));
   const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   data.GetAbyss.list = [];
@@ -35,7 +36,7 @@ export function addAbysses(data) {
     for (let serial = 1; serial <= 8; serial++) {
       const base = data.GetStage[9 + serial];
       const id = 'a_0' + (index + 1) + '_0' + serial;
-      data.GetStage.push({...base, id, ap_cost: rules.fuel_cost, gold: preview.includes('RP1') ? rules.stage_rupees[serial - 1] : 0,
+      data.GetStage.push({...base, id, power: abyss[area][serial - 1], ap_cost: rules.fuel_cost, gold: preview.includes('RP1') ? rules.stage_rupees[serial - 1] : 0,
         character_exp: 50, group_exp: 0, title: title + ' ' + serial, item: items,
         begin_dialog_id: '', end_dialog_id: '', story_id: ''});
       data.GetTargetStageMonster[id] = encounter(data, base, id);

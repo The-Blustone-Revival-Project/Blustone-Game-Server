@@ -178,11 +178,12 @@ lesson.period=86400;
 // the player to exchange them, with no second attempt available.
 lapis.collect_qty=10;
 addAbysses(data);
+const {search: searchBalance} = JSON.parse(readFileSync(new URL('../config/balance/stage-balance.json', import.meta.url), 'utf8'));
 for(const [index,id] of searchIds.entries()){
   // Keep the synthetic tiers in the same short format as the map stages.
   const wire=index===0?id:'s_0'+index+'_01';
   const stage=searchStages.searchStageReference(id);
-  data.GetStage.push({...stage,id:wire});
+  data.GetStage.push({...stage,id:wire,power:searchBalance[wire].power});
   const waves=searchStages.searchStageMonsters(id).wave_list.map(group=>
     group.map(unit=>({...unit,_id:unit._id.replace(id,wire)})));
   data.GetTargetStageMonster[wire]={_id:waves,wave_list:waves};
@@ -190,8 +191,7 @@ for(const [index,id] of searchIds.entries()){
 }
 data.SearchTerms=Object.fromEntries(data.Explore.ref.map(r=>{
   const terms=targeted.targetedSearchTerms(r.id) ?? {
-    traceId:lapis.id,boxes:[0,1],minOrdinal:10,
-    waves:[{hp:100,atk:100},{hp:100,atk:100}]
+    traceId:lapis.id,boxes:[0,1],minOrdinal:10
   };
   if(!itemIds.has(terms.traceId)||!data.GetTargetStageMonster[r.target_stage_id])
     throw Error('Unresolved search target '+r.id);
@@ -202,7 +202,8 @@ data.SearchTerms=Object.fromEntries(data.Explore.ref.map(r=>{
   item.sell_price=10*item.rank;
   return [r.id,{...terms,cardId:item.effect,rank:b.referenceRecruitRank(item.effect),
     collect:item.collect_qty,stage:r.target_stage_id,cost:r.cost,limit:r.max_play_cnt,
-    power:data.GetStage.find(s=>s.id===r.target_stage_id).power}];
+    waves:searchBalance[r.target_stage_id].waves.map(({HP,Atk})=>({hp:HP,atk:Atk})),
+    power:searchBalance[r.target_stage_id].power}];
 }));
 for(const item of data.GetItem.item) {
   if(item.use_type===3 && item.desc.startsWith('Original trace'))

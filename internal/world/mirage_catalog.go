@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package world
 
-import "slices"
+import (
+	"blustone-game-server/internal/stages"
+	"slices"
+)
 
 const (
-	lastMirageFloor = 250
+	lastMirageFloor = stages.Floors
 	mirageTeamSize  = 5
 	fullMirageHP    = 10000
 	mirageWeek      = 7 * daySeconds
@@ -14,10 +17,6 @@ const (
 // board layout and the rules for re-entry, claiming and carrying damage.
 const (
 	powerPerFloor     = 75
-	firstBalance      = 5000
-	balancePerFloor   = 40
-	balancePerStage   = 100
-	floorsPerRank     = 80
 	activeHunterBonus = 1500 // 15% in the client's ten-thousandths
 	goldPerStair      = 100
 	fragmentsPerChest = 500
@@ -27,14 +26,7 @@ const (
 // In order of increasing depth. Changing combat tuning must never change
 // the number of battles in an existing attempt.
 func mirageStairs(floor int) int {
-	switch {
-	case floor <= 20:
-		return 3
-	case floor <= 40:
-		return 6
-	default:
-		return 9
-	}
+	return stages.Stairs(floor)
 }
 
 // The client supplies the stage number and final label. A zero grade
@@ -90,6 +82,7 @@ func (m Mirage) team() [mirageTeamSize]string {
 }
 
 type mirageRef struct {
+	floors     []stages.Floor
 	Background string   `json:"bg_res"`
 	Prefix     string   `json:"res_prefix"`
 	Suffix     []string `json:"res_postfix_list"`
@@ -128,7 +121,7 @@ func (r mirageRef) board(floor int) Object {
 	count := mirageStairs(floor)
 	stairs := make([]Object, count)
 	for i := range stairs {
-		stairs[i] = Object{"grade": stairGrade(i+1, count), "balance": firstBalance + max(0, floor-1)*balancePerFloor + i*balancePerStage}
+		stairs[i] = Object{"grade": stairGrade(i+1, count), "balance": r.floors[max(1, floor)-1].Balance[i]}
 	}
 	return Object{"res_prefix": r.Prefix, "res_postfix_list": r.Suffix, "list": stairs}
 }
@@ -138,7 +131,7 @@ func mirageOpponent(id string, rank, hp int) Object {
 		"skill_1_level": 1, "skill_2_level": 1, "skill_3_level": 1, "skill_4_level": 0, "skill_5_level": 0}
 }
 
-func (m Mirage) enemies() []Object {
+func (r mirageRef) enemies(m Mirage) []Object {
 	if m.State == 0 {
 		return []Object{}
 	}
@@ -147,7 +140,7 @@ func (m Mirage) enemies() []Object {
 		// opponent. Finish that encounter before switching formations.
 		return []Object{mirageOpponent("003", 3, m.Enemy)}
 	}
-	rank := min(5, 3+(m.Floor-1)/floorsPerRank)
+	rank := r.floors[m.Floor-1].Rank
 	enemies := make([]Object, mirageTeamSize)
 	for i, id := range m.team() {
 		enemies[i] = mirageOpponent(id, rank, m.EnemyHP[i])

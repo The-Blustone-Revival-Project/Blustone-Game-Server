@@ -52,7 +52,7 @@ func TestMirageAllEncounters(t *testing.T) {
 				t.Fatalf("wrong appearance %d/%d", floor, stage)
 			}
 			lineup := p.Mirage.team()
-			if seen[lineup] || len(p.Mirage.enemies()) != 5 {
+			if seen[lineup] || len(s.ruins.enemies(p.Mirage)) != 5 {
 				t.Fatalf("formation %d/%d", floor, stage)
 			}
 			seen[lineup] = true
@@ -249,7 +249,7 @@ func TestMirageExistingAttempt(t *testing.T) {
 	s := server(t, ":memory:")
 	p := ruinsPlayer()
 	p.Mirage = Mirage{Began: ruinsNow, Floor: 1, Stair: 2, State: 1, Deck: []int{1}, HP: map[int]int{1: 1800}, Enemy: 2000}
-	if !p.validMirage() || len(p.Mirage.enemies()) != 1 || p.Mirage.enemies()[0]["hp_percent"] != 2000 {
+	if !p.validMirage() || len(s.ruins.enemies(p.Mirage)) != 1 || s.ruins.enemies(p.Mirage)[0]["hp_percent"] != 2000 {
 		t.Fatal("old opponent changed")
 	}
 	f := url.Values{"floor": {"1"}, "stair": {"2"}, "remain_enemy_hp": {"[0]"}, "remain_deck_hp": {`[{"inst_id":1,"hp_percent":1200}]`}}
@@ -258,7 +258,7 @@ func TestMirageExistingAttempt(t *testing.T) {
 			t.Fatal(path, out)
 		}
 	}
-	if p.Mirage.Stair != 3 || len(p.Mirage.enemies()) != 5 || p.Mirage.HP[1] != 1200 || !p.validMirage() {
+	if p.Mirage.Stair != 3 || len(s.ruins.enemies(p.Mirage)) != 5 || p.Mirage.HP[1] != 1200 || !p.validMirage() {
 		t.Fatal("transition from old stage")
 	}
 }

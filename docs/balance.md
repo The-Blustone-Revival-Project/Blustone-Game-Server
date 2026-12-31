@@ -77,20 +77,20 @@ the percentage further for low-power stages with many opponents.
 
 ### Rebuild after a new observation
 
-Run [cruise-balance](../cmd/cruise-balance) from the repository root with
+Run [stage-balance](../cmd/stage-balance) from the repository root with
 Go and the local game reference export in `.local/reference`. Read the
 **opponent team** number from Prepare for Battle. This example repeats the
 existing Area 465 observation and is safe to run.
 
 ```sh
-go run ./cmd/cruise-balance -stage 465 -power 157000 -source "Prepare for Battle, Deep in the Silent Forest"
+go run ./cmd/stage-balance -stage 465 -power 157000 -source "Prepare for Battle, Deep in the Silent Forest"
 ```
 
 Each new entry updates the [evidence file](../references/cruise-power-evidence.json)
 and regenerates `config/balance/cruise-power.json`. Review and commit both.
 Repeated stage and power pairs leave the source unchanged. For corrections
 or a batch of observations, edit the evidence file and run
-`go run ./cmd/cruise-balance`. Run `go run ./cmd/cruise-balance -check`
+`go run ./cmd/stage-balance`. Run `go run ./cmd/stage-balance -check`
 to verify the current files without writing. The regression suite also
 checks for stale defaults without requiring the local export.
 
@@ -106,6 +106,46 @@ and role profiles before writing either file. Conflicting observations or
 impossible encounters stop the rebuild. Enemy stats regenerate at server
 startup. For deployments using a separate `WORLD_BALANCE_DIR`, include the
 updated curve in that directory during rollout.
+
+### Other stage settings
+
+The same command rebuilds [stage-balance.json](../config/balance/stage-balance.json)
+from [stage-evidence.json](../references/stage-evidence.json). The older
+`go run ./cmd/cruise-balance` command remains an alias. Both commands always
+validate all modes. With no arguments they rebuild both outputs. Use
+`-check` alone for a read-only check.
+
+Choose the flags below and add `-source "description of the evidence"`.
+Replace the placeholders with measured integers.
+
+| Mode | Flags for an observation | Scope |
+| --- | --- | --- |
+| Cruise | `-stage N -power P` | Combined strength for area 1–500 |
+| Abyss | `-mode Z900 -stage N -power P` | Combined strength for stage 1–8 in that map |
+| Missing Hunters | `-mode search -stage N -power P` | Preview and dispatch threshold for tier 1–4 or tutorial 0 |
+| Mirage Ruins | `-mode mirage -stage F -stair N -balance B` | Client balance value for a stair on floor 1–250 |
+
+Abyss IDs Z900 through Z904 correspond to Cryogenic, Electric, Volcanic,
+Golden and Metron respectively. Each starts with the same provisional
+eight values. The generator preserves adjacent estimates wherever possible
+and adjusts them only to maintain increasing strength within that map.
+Abyss uses the same per-spawn allocation and role profiles as Cruise.
+
+Search targets sharing a stage share a tier. The generated wave HP and
+attack percentages control actual difficulty separately from preview power.
+Edit the tier's `waves` in the source file when those values are known.
+Active attempts retain their saved terms.
+
+Mirage uses three stairs through floor 20, six through 40 and nine thereafter.
+The generator constrains stair balance within each floor independently.
+The generated rank controls the rotating hunter team. Never enter a team
+power screenshot as a stair balance without verifying that relationship.
+Rotations, damage carryover, rewards and entry rules remain separate.
+
+For a separate `WORLD_BALANCE_DIR`, ship both generated files. Reference
+exports consume generated settings and the server also applies them on
+startup to existing exports. Player-built Fight Club and Blitz teams
+remain outside the static stage tables.
 
 ## Cruise dispatches
 

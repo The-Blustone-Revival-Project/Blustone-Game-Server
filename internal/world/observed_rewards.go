@@ -2,6 +2,7 @@
 package world
 
 import (
+	"blustone-game-server/internal/stages"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -22,7 +23,7 @@ func prizeAt(rank int) seasonPrize {
 }
 
 // Apply the same values to the stock client tables and the validated transactions.
-func (s *Server) publishObservedRewards(powers []int, enemies cruiseEnemyRules) error {
+func (s *Server) publishObservedRewards(powers []int, enemies cruiseEnemyRules, table stages.Table) error {
 	if s.itemPrices == nil {
 		return nil
 	}
@@ -168,7 +169,7 @@ func (s *Server) publishObservedRewards(powers []int, enemies cruiseEnemyRules) 
 			}
 		}
 	}
-	if err := s.publishCruiseEnemies(stages, powers, enemies); err != nil {
+	if err := s.publishStageEnemies(stages, powers, enemies, table); err != nil {
 		return err
 	}
 	for name, src := range map[string]any{"GetBattle": battle, "GetItem": items, "GetLevel": levels, "GetStage": stages} {

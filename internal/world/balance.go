@@ -3,6 +3,7 @@ package world
 
 import (
 	"blustone-game-server/config/balance"
+	"blustone-game-server/internal/stages"
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
@@ -213,7 +214,15 @@ func (s *Server) readBalance(source fs.FS) error {
 	if err := enemies.validate(); err != nil {
 		return fmt.Errorf("cruise-enemies.json: %w", err)
 	}
-	if err := s.publishObservedRewards(powers, enemies); err != nil {
+	var table stages.Table
+	if err := read("stage-balance.json", &table); err != nil {
+		return err
+	}
+	if err := table.Validate(); err != nil {
+		return fmt.Errorf("stage-balance.json: %w", err)
+	}
+	s.ruins.floors = table.Mirage
+	if err := s.publishObservedRewards(powers, enemies, table); err != nil {
 		return err
 	}
 	if err := s.configureMarkets(markets); err != nil {

@@ -507,6 +507,19 @@ to the nearest thousand. Intermediate strengths are linear estimates.
 Tests check both the defaults and the published table against each recorded
 observation independently of the configured milestones.
 
+### Other generated encounter settings
+
+**Provisional.** The five Abyss maps inherit the previous stage 11–18
+strength estimates as independent defaults. Applying Cruise role weights
+and the 66% allocation to their waves is a project tuning decision.
+Missing Hunters preserves the previous tutorial and four tier powers and
+wave modifiers. Mirage preserves the previous 5,000 starting balance,
+40 per floor and 100 per additional stair, with rank increasing every
+80 floors from three to a maximum of five. The relationship between
+Mirage balance and actual team power remains unconfirmed. The
+[stage evidence file](../references/stage-evidence.json) separates these
+initial estimates from new observations.
+
 ### Earlier Area 465 reward evidence
 
 **Area 465, Deep in the Silent Forest.** The Available Items panel

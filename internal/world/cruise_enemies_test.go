@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -40,9 +41,12 @@ func TestCruiseEnemyDelivery(t *testing.T) {
 	stages := call(t, s, "/reference/GetStage", 42, 1).([]any)
 	seen := map[string]bool{}
 	roles := map[int]bool{}
-	for _, raw := range stages[:stageCount+tutorialLinks] {
+	for i, raw := range stages {
 		stage := raw.(Object)
 		id := stage["id"].(string)
+		if i >= stageCount+tutorialLinks && !strings.HasPrefix(id, "a_") {
+			continue
+		}
 		if stage["enemy_hp_per"] != 100.0 || stage["enemy_atk_per"] != 100.0 {
 			t.Fatal(id, "double scaling")
 		}

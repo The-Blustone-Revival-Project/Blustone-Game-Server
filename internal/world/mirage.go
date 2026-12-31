@@ -172,7 +172,7 @@ func (r mirageRef) info(p *Player, f url.Values, now int64, busy bool, stats hun
 		"tier_percent": 0, "highest": m.Highest, "revive_price": m.firstAid(),
 		"begin_ltime": m.beginLocal(p.Supply),
 	}
-	out := Object{"entry": entries, "inst_base": base, "inst_enemy": m.enemies(),
+	out := Object{"entry": entries, "inst_base": base, "inst_enemy": r.enemies(*m),
 		"ref_stair": r.board(m.Floor),
 		"ref_hero":  mirageHeroes(now, p.Supply)}
 	if filtered {
@@ -277,7 +277,7 @@ func (r mirageRef) handle(p *Player, path string, f url.Values, now int64, stats
 			m.Deck = slices.DeleteFunc(m.Deck, func(id int) bool { return m.HP[id] == 0 })
 		}
 		m.Last = nil
-		return p.withDaily(Object{"cur_stair": m.Stair, "state": m.State, "inst_enemy": m.enemies(), "user": Object{"gold": pair(p.Gold-gold, p.Gold)}, "item": items, "gem": gems})
+		return p.withDaily(Object{"cur_stair": m.Stair, "state": m.State, "inst_enemy": r.enemies(*m), "user": Object{"gold": pair(p.Gold-gold, p.Gold)}, "item": items, "gem": gems})
 	}
 	return reject("unsupported Mirage request")
 }
