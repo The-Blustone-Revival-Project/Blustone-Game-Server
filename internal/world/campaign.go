@@ -15,14 +15,24 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 	rules := s.balance.recruitment
 	start := p.Supply.dayStart(p.Journal.Day)
 	end := start + daySeconds
+	key := p.Journal.Day
+	if s.balance.bannerEnd != 0 {
+		// A scheduled event keeps its ID across local daily resets.
+		end = s.balance.bannerEnd
+		key = end
+		if now >= end {
+			rules.Active = nil
+		}
+	}
+	show := p.canRecruit(11, false)
 	for _, banner := range rules.Active {
 		if len(p.Stars) < 8 || !p.done(2, 1) {
 			break
 		}
 		// Reject stale requests from the former one-Manda menu.
-		id := "banner_v2_" + strconv.FormatInt(p.Journal.Day, 10) + "_" + banner
+		id := "banner_v2_" + strconv.FormatInt(key, 10) + "_" + banner
 		if instances || list {
-			if p.hunterSlotsLeft() <= 0 {
+			if !show {
 				break
 			}
 			if instances {
@@ -38,7 +48,7 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 			}
 			if rules.DailyFree {
 				periods = append(periods, Object{"event_id": id, "binding_event_id": id, "is_skin_gacha": 0,
-					"max_cnt_per_day": 1, "price": 0, "price_type": 8, "draw_cnt": 1, "begin_utc": start, "end_utc": end,
+					"max_cnt_per_day": 1, "price": 0, "price_type": 8, "draw_cnt": 1, "begin_utc": start, "end_utc": min(end, start+daySeconds),
 					"title": banners[banner].title, "desc": "One free single daily"})
 			}
 			// The client loads native sprite names directly and appends .png only to URLs.
@@ -93,7 +103,7 @@ func (s *Server) drawBanner(p *Player, path string, f url.Values, now int64, dra
 	default:
 		return reject("event draw unavailable")
 	}
-	if p.hunterSlotsLeft() <= 0 {
+	if !p.canRecruit(count, false) {
 		return reject("event hunter inventory full")
 	}
 	if p.Battle != nil || p.Abyss.Active != nil || p.Free < cost {

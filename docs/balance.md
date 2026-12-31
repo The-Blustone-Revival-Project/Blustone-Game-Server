@@ -529,3 +529,11 @@ The server accepts a supported shot level on 10+1 ticket requests from
 clients that play it. Ticket singles, free events and the tutorial do
 not pay shot bonuses. The client reports the level. The server checks
 the level and payment, but cannot verify aim from the request.
+
+### Scheduling active recruitment banners
+
+Set `WORLD_BANNER_END_UTC` to a UTC timestamp such as `2027-01-06T00:00:00Z`
+for a shared exclusive cutoff. All active banners retain their IDs through
+local daily resets. At the cutoff the server stops listing the events and
+rejects stale purchases. Optional free claims still reset daily. Leave this
+variable unset for recurring local-day events. Restart after changing it.

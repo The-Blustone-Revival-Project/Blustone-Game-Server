@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"slices"
+	"time"
 )
 
 // A tenth of a percentage point is both one roll in 1,000 and one unit
@@ -51,6 +52,7 @@ type dispatchRules struct {
 
 type economy struct {
 	gems        gemGacha
+	bannerEnd   int64
 	recruitment recruitmentRules
 	daily       []dailyGoal
 	dispatch    dispatchRules
@@ -69,7 +71,17 @@ func (s *Server) loadBalance() error {
 	if dir := os.Getenv("WORLD_BALANCE_DIR"); dir != "" {
 		source = os.DirFS(dir)
 	}
-	return s.readBalanceProfile(source, os.Getenv("WORLD_CRUISE_PROFILE"))
+	if err := s.readBalanceProfile(source, os.Getenv("WORLD_CRUISE_PROFILE")); err != nil {
+		return err
+	}
+	if raw := os.Getenv("WORLD_BANNER_END_UTC"); raw != "" {
+		end, err := time.Parse("2006-01-02T15:04:05Z", raw)
+		if err != nil || end.Unix() <= 0 {
+			return fmt.Errorf("invalid WORLD_BANNER_END_UTC %q", raw)
+		}
+		s.balance.bannerEnd = end.Unix()
+	}
+	return nil
 }
 func (s *Server) readBalance(source fs.FS) error {
 	return s.readBalanceProfile(source, "")

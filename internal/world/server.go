@@ -551,10 +551,11 @@ func (s *Server) handle(r *http.Request) Reply {
 			return s.training.train(p, path, f, s.strength, s.balance.guild(p).Training)
 		case "/gacha_period/GetInst", "/shop/GetGachaEventRef2", "/shop/GachaEvent", "/gacha_period/DrawGacha", "/skin/Gacha":
 			if path == "/shop/GachaEvent" {
+				count := recruitOption(f, "cnt", 11)
 				diagnostics.Annotate(r, "recruitment",
-					"draw_count", recruitOption(f, "cnt", 11),
+					"draw_count", count,
 					"draw_bonus", recruitOption(f, "bonus_level", 3),
-					"draw_over_capacity", p.hunterSlotsLeft() <= 0,
+					"draw_over_capacity", !p.canRecruit(count, false),
 					"draw_blocked_by_reveal", f.Get("cnt") == "11" && p.ViewingBundleResults)
 			}
 			return s.campaign(p, path, f, now, &draws)
@@ -604,13 +605,14 @@ func (s *Server) handle(r *http.Request) Reply {
 			// Compare result-screen requests with initial pulls without logging
 			// raw form values, credentials or inventory instance IDs.
 			count := recruitOption(f, "cnt", 11)
+			ticket, _ := number(f, "item_inst_id")
 			diagnostics.Annotate(r, "recruitment",
 				"draw_count", count,
 				"draw_blocked_by_reveal", count == 11 && p.ViewingBundleResults,
 				"draw_type", recruitOption(f, "gacha_type", 8),
 				"draw_bonus", recruitOption(f, "bonus_level", 3),
 				"draw_payment", p.recruitmentPayment(f),
-				"draw_over_capacity", (count == 1 || count == 11) && p.hunterSlotsLeft() <= 0,
+				"draw_over_capacity", (count == 1 || count == 11) && !p.canRecruit(count, ticket != 0),
 				"draw_in_battle", p.Battle != nil)
 			return s.recruit(p, f, now, &draws)
 		case "/shop/RewardGachaMileage":

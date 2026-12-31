@@ -12,17 +12,28 @@ import (
 
 const hunterCapacity = 100
 
-// The client excludes resource cards (trainers). Singles and 10+1 pulls
-// need one open slot to start. Allow one atomic bundle to finish, even
-// across the limit, then require room again before another pull.
-func (p *Player) hunterSlotsLeft() int {
-	slots := hunterCapacity
+// The stock roster excludes resource cards (trainers).
+func (p *Player) hunterCount() int {
+	count := 0
 	for _, c := range p.Cards {
 		if !isTrainer(c.Ref) {
-			slots--
+			count++
 		}
 	}
-	return max(0, slots)
+	return count
+}
+
+func (p *Player) hunterSlotsLeft() int { return max(0, hunterCapacity-p.hunterCount()) }
+
+// Check10GatchOverRecruitLimit includes gacha10_over_recruit_limit.
+// No inventory expansion offer is published. Coupons instead check
+// current occupancy before starting, even for the 10+1 ticket.
+func (p *Player) canRecruit(count int, coupon bool) bool {
+	const bundleOverflow = 100
+	if count == 11 && !coupon {
+		return p.hunterCount()+count <= hunterCapacity+bundleOverflow
+	}
+	return (count == 1 || count == 11) && p.hunterSlotsLeft() > 0
 }
 
 // The search map covers only part of the catalog. Birth ranks come from
@@ -149,7 +160,7 @@ func (s *Server) recruit(p *Player, f url.Values, now int64, draws *recruitmentB
 	}
 	kind, okKind := number(f, "gacha_type")
 	ticket, okTicket := number(f, "item_inst_id")
-	if !okCount || !okKind || (!okTicket && f.Get("item_inst_id") != "") || p.Battle != nil || (count != 1 && count != 11) || p.hunterSlotsLeft() <= 0 {
+	if !okCount || !okKind || (!okTicket && f.Get("item_inst_id") != "") || p.Battle != nil || !p.canRecruit(count, ticket != 0) {
 		return reject("invalid recruit request")
 	}
 	cost, rank, slot := 0, 0, -1

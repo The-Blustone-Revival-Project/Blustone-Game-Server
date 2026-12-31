@@ -166,10 +166,10 @@ func TestGoodBannerShotNearCapacity(t *testing.T) {
 	if len(draw(1)["card_list"].([]any)) != 11 || len(draw(1)["card_list"].([]any)) != 0 {
 		t.Fatal("bundle or replay")
 	}
-	if len(menu()) != 0 {
-		t.Fatal("offered more banners while full")
+	if len(menu()) != 10 {
+		t.Fatal("hidden bundles above ordinary capacity")
 	}
-	draw(2001)
+	call(t, s, "/shop/GachaEvent", uid, 2001, "event_id", id, "ge_id", id, "cnt", "1", "bonus_level", "0")
 	inspect(func(p *Player, _ int64) {
 		if len(p.Cards) != 106 || p.Free != 300 || p.Gold != gold+s.balance.slingshot.Good {
 			t.Error("incorrect bundle settlement")
@@ -192,6 +192,69 @@ func TestHunterSlotsExcludeTrainers(t *testing.T) {
 		p.Cards = append(p.Cards, Card{Ref: "017"})
 		if p.hunterSlotsLeft() != 0 {
 			t.Fatal("full roster allowed another pull")
+		}
+	}
+}
+
+func TestScheduledBundleCutoff(t *testing.T) {
+	const uid = 505
+	const menu = "/shop/GetGachaEventRef2"
+	t.Setenv("WORLD_BANNER_END_UTC", "2027-01-06T00:00:00Z")
+	s := server(t, ":memory:")
+	end := time.Date(2027, 1, 6, 0, 0, 0, 0, time.UTC)
+	now := end.Add(-48 * time.Hour)
+	s.Store.now = func() time.Time { return now }
+	trainedParty(t, s, uid)
+	for stage := 6; stage <= 8; stage++ {
+		winStage(t, s, uid, stage)
+	}
+	seedFreeManda(t, s, uid, 900)
+	list := func() []any { return call(t, s, menu, uid, 1).(Object)["event"].([]any) }
+	id := list()[0].(Object)["id"].(string)
+	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, at int64) Reply {
+		for len(p.Cards) < 189 {
+			p.issue("017", 1, 0, at)
+		}
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	now = end.Add(-time.Second)
+	rows := list()
+	if len(rows) != 10 || rows[0].(Object)["id"] != id || rows[0].(Object)["end_dtm"] != float64(end.Unix()) {
+		t.Fatal("lost scheduled event at daily reset")
+	}
+	draw := func(code int) Object {
+		return call(t, s, "/shop/GachaEvent", uid, code, "event_id", id, "ge_id", id, "cnt", "11", "bonus_level", "0").(Object)
+	}
+	if len(draw(1)["card_list"].([]any)) != 11 || len(list()) != 0 {
+		t.Fatal("bundle at exact ceiling")
+	}
+	draw(2001)
+	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, at int64) Reply {
+		if len(p.Cards) != 200 || p.Free != 600 {
+			t.Error("wrong settlement")
+		}
+		p.Cards = p.Cards[:100]
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(list()) != 10 {
+		t.Fatal("expected banners before cutoff")
+	}
+	now = end
+	if len(list()) != 0 {
+		t.Fatal("advertised after cutoff")
+	}
+	draw(2001)
+}
+func TestClientHunterLimits(t *testing.T) {
+	for _, n := range []int{99, 100, 103, 189, 190, 200} {
+		p := &Player{Cards: make([]Card, n)}
+		p.Cards = append(p.Cards, Card{Ref: "901"})
+		if p.canRecruit(1, false) != (n < 100) || p.canRecruit(11, true) != (n < 100) || p.canRecruit(11, false) != (n <= 189) {
+			t.Error(n)
 		}
 	}
 }

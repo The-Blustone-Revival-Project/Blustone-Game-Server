@@ -1274,9 +1274,14 @@ change. The server rejects mismatches without charging Manda.
   excluding resource cards (the seven trainer references). Singles check
   current capacity. Bundles use `Check10GatchOverRecruitLimit`, which
   includes additional headroom and remaining inventory expansion options.
-- **Project rule** pending evidence of original overflow handling. Allow
-  a single or an entire 10+1 bundle when below 100 hunters. At 99, a
-  bundle can leave 110 hunters. Block further recruitment until below
-  100. No automatic expansion purchase, partial grants or discarded cards.
-  The old server rejected a bundle at 95 cards including three trainers
-  before evaluating the shot. The regression test covers that case.
+- **Confirmed** in the recovered settings and native client. The value of
+  `gacha10_over_recruit_limit` is 100. Regular and event Manda bundles
+  check the post-draw hunter count. With Test's 100 base slots and no
+  expansion offer, 189 hunters can become 200 and 190 cannot become 201.
+  `OnClickRequestGachaByCoupon` checks current occupancy against ordinary
+  capacity, including for a bundle. Trainers are excluded from both counts.
+- **Observed** on Test. At 95 cards including three trainers the old
+  server rejected a banner bundle before evaluating the shot. After a
+  successful bundle the temporary one-bundle policy hid the event menu at
+  103 hunters. Show events while a Manda bundle fits, keeping singles
+  subject to the ordinary limit.
