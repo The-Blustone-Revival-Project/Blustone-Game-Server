@@ -24,7 +24,7 @@ type marketOffer struct {
 }
 
 // Store one counter per offer and period, independent of the number of
-// refreshes. Limited nonrotating offers use Sequence to invalidate old quotes.
+// refreshes. Sequence records purchases even when the offer serial is stable.
 type MarketState struct {
 	ResetShop           string
 	ResetDay, ResetSlot int64
@@ -96,17 +96,14 @@ func (shop shelf) quote(p *Player, w window, r marketOffer) (int, bool) {
 	if i := slices.Index(refillNames[:], r.Item); i >= 0 && p.Refills[i].total() >= max(refillLimit, p.refillAllowance) {
 		sold = true
 	}
-	seq := l.Sequence
+	// Build 28010 reuses cached rows for repeat purchases. A fixed shop's
+	// serial identifies the offer throughout its lifetime. The counters
+	// above enforce caps even when the client still shows a buy button.
+	serial := r.Serial
 	if shop.Interval > 0 {
-		seq = int(w.issue)
+		serial += int(w.issue) * 64
 		sold = sold || l.Sequence > 0 && l.Issue == w.issue
-	} else if shop.ID == "local_market_secret" && r.Daily == 0 && r.Weekly == 0 && r.Monthly == 0 && r.Shared == 0 {
-		// Build 28010 keeps the same Secret Shop row after a purchase.
-		// Changing its serial rejects every repeat until the next login.
-		// Unlimited rows identify an offer, not an individual transaction.
-		seq = 0
 	}
-	serial := seq*64 + r.Serial
 	return serial, sold || serial > 2147483647
 }
 

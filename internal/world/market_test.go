@@ -54,6 +54,7 @@ func TestMarket(t *testing.T) {
 		p.Gold, p.Free = 30000, 100
 		p.grantStack("EM02", 600)
 		p.grantStack("LCOIN", 16)
+		p.grantStack("HMEDAL", 200)
 		return ok(nil)
 	}); err != nil {
 		t.Fatal(err)
@@ -142,12 +143,17 @@ func TestMarket(t *testing.T) {
 	call(t, s, "/card_handler/SetLeader", uid, 2001, "target_inst_id", fmt.Sprint(tr["inst_id"]))
 	buy("secret", offerFor("secret", "904"), 2001)
 	const crystal = "local_metron_crystal"
-	first := offerFor("manda", crystal)
-	buy("manda", first, 1)
-	buy("manda", first, 2001)
-	buy("manda", offerFor("manda", crystal), 1)
-	if offerFor("manda", crystal)["sold_out"] != true {
-		t.Fatal("weekly cap")
+	// Use the original listing for both purchases, as the stock client does.
+	for _, tc := range []struct{ shop, item string }{
+		{"manda", crystal}, {"medal", crystal}, {"medal", "AIRSHIP_TICKET"},
+	} {
+		first := offerFor(tc.shop, tc.item)
+		buy(tc.shop, first, 1)
+		buy(tc.shop, first, 1)
+		buy(tc.shop, first, 2001)
+		if row := offerFor(tc.shop, tc.item); row["sold_out"] != true || row["serial"] != first["serial"] {
+			t.Fatal("weekly cap or serial changed", tc, row)
+		}
 	}
 	stale := offerFor("rupee", "local_skill_shell_low")
 	if deadline != float64(start.Add(7*time.Hour).Unix()) {
@@ -315,7 +321,7 @@ func TestSecretShopCachedOffers(t *testing.T) {
 				t.Fatal(row)
 			}
 		case "GC9":
-			if row["sold_out"] != true {
+			if row["sold_out"] != true || row["serial"] != rows["GC9"]["serial"] {
 				t.Fatal(row)
 			}
 		}

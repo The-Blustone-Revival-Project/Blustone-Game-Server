@@ -252,9 +252,15 @@ in any mounted balance directory.
   across participating shops. Fuel and invitations also share refill limits.
   Disabled bundles are excluded from both display and purchase.
 
-Unlimited Secret Shop offers keep their serial across purchases because the client
-reuses the displayed row. Each accepted purchase charges the listed price again.
-Monthly ticket caps and rotating shop serials still apply.
+Non-rotating shops (Manda, Guild and Secret) keep each offer's serial across
+purchases because the client reuses the displayed row. Each accepted purchase
+charges the listed price again. The server checks balances and purchase limits
+on every request. Rotating shops invalidate previous offers on refresh.
+
+When changing a bundle quantity without changing its price or item ID, assign
+a new offer serial if old listings must be rejected. The client sends a count
+of bundles, so the server cannot verify the quantity shown on a cached row.
+Purchase limits follow the shop and item ID across serial changes.
 
 ## Searching Hunter
 
