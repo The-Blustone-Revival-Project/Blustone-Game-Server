@@ -14,8 +14,8 @@ const (
 	cruiseLinks   = stageCount + tutorialLinks
 )
 
-// Keep the first area complete and start the next run at stage 11.
-const cruiseRestart = 11
+// Keep all four tutorial areas complete on subsequent runs.
+const cruiseRestart = 41
 const restartArea = (cruiseRestart - 1) / 10
 
 // The client requests chests separately, including after the last battle.
@@ -34,13 +34,14 @@ func (p *Player) loopCruise() {
 	previous := &cruiseClaims{Stars: make([]int, areaCount-restartArea), Claimed: make([][3]int, areaCount-restartArea)}
 	for area := restartArea; area < areaCount; area++ {
 		previous.Stars[area-restartArea] = p.areaStars(area)
-		previous.Claimed[area-restartArea] = *p.chestsFor(area)
+		claims := p.chestsFor(area)
+		previous.Claimed[area-restartArea] = *claims
+		*claims = [3]int{}
 	}
 	p.PreviousCruise = previous
 	for stage := cruiseRestart; stage <= stageCount; stage++ {
 		delete(p.Stars, stageID(stage))
 	}
-	p.LaterChests = [areaCount - 1][3]int{}
 }
 
 func stageID(n int) string { return fmt.Sprintf("n_%02d_%02d", 1+(n-1)/10, 1+(n-1)%10) }

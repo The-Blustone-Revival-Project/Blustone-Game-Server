@@ -533,10 +533,10 @@ TestLiveGuild for the local save and queue contract checks.
 ## Cruise stage 500 and supplies
 
 Winning stage 500 saves the victory, puts a non-expiring reward in the
-Supply inbox, and makes stage 11 the next destination. Reaching the stage
+Supply inbox, and makes stage 41 the next destination. Reaching the stage
 on the map or losing the battle does not qualify. A retry of the same
 victory cannot award a second parcel. Each new run can earn another.
-Saves already rewound to 400 continue from their current stage.
+Earlier saves continue from their current stage until the next stage 500 victory.
 
 The title is “Congratulations on reaching Stage 500!” Each claim grants
 one four-star Vincent, 200 Metron Fragments, two Metron Crystals,
@@ -544,12 +544,12 @@ one four-star Vincent, 200 Metron Fragments, two Metron Crystals,
 reward stays independent. If the hunter roster is full, free a slot before
 claiming. A failed claim leaves the entire parcel available.
 
-Stage 1 through 10 progress and chests survive. Areas 2 through 50 can
+Stages 1 through 40 retain their stars and chest claims. Areas 5 through 50 can
 earn chests again. The previous run's chest claims remain available until
 each threshold is reached again, including outstanding final chests and
-older claim windows from the stage 400 loop. The server keeps prior
+older claim windows from the stage 11 and 400 loops. The server keeps prior
 feature unlocks, hunter progress and the highest stage for major goals.
-Verify the stage 11 map, unlocked activities, last chest and mixed supply
+Verify the stage 41 map, unlocked activities, last chest and mixed supply
 display on a stock client after deployment.
 
 ## Catalog and team progression rollout

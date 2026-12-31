@@ -56,11 +56,11 @@ func TestExpeditionCatalog(t *testing.T) {
 	s.Store.Close()
 	s = server(t, db)
 	m := call(t, s, "/lobby/GetMissionInst", 15, 1).(Object)
-	if len(m["stage"].([]any)) != 10 || len(m["area_achieve"].([]any)) != 3 || len(m["area_progress"].(Object)) != 2 {
+	if len(m["stage"].([]any)) != 40 || len(m["area_achieve"].([]any)) != 12 || len(m["area_progress"].(Object)) != 5 {
 		t.Fatal("wrong progress after stage 500")
 	}
-	if m["area_progress"].(Object)["Z002"].(Object)["achieve_cnt"] != float64(0) || call(t, s, "/lobby/Enter", 15, 1).(Object)["stage_id"] != stageID(11) {
-		t.Fatal("expected stage 11 next")
+	if m["area_progress"].(Object)["Z005"].(Object)["achieve_cnt"] != float64(0) || call(t, s, "/lobby/Enter", 15, 1).(Object)["stage_id"] != stageID(41) {
+		t.Fatal("expected stage 41 next")
 	}
 	parcels := func() []any {
 		var rewards []any
@@ -76,8 +76,8 @@ func TestExpeditionCatalog(t *testing.T) {
 	if len(parcels()) != 1 {
 		t.Fatal("expected one parcel after retry", parcels())
 	}
-	call(t, s, startPath, 15, 2001, "stage_id", stageID(12))
-	for _, stage := range []int{1, 10} {
+	call(t, s, startPath, 15, 2001, "stage_id", stageID(42))
+	for _, stage := range []int{1, 10, 11, 40} {
 		winStage(t, s, 15, stage)
 	}
 	if !reflect.DeepEqual(m, call(t, s, "/lobby/GetMissionInst", 15, 1)) {
@@ -94,15 +94,17 @@ func TestExpeditionCatalog(t *testing.T) {
 	claimAgain("Z040", "30", false)
 	claimAgain("Z050", "30", false)
 	claimAgain("Z002", "10", false)
+	claimAgain("Z004", "30", false)
+	claimAgain("Z005", "10", false)
 	// The loop grants no free fuel. Supply enough for the second run.
 	if _, err := s.Store.apply(t.Context(), 15, func(p *Player, _ int64) Reply { p.AP += 6000; return ok(nil) }); err != nil {
 		t.Fatal(err)
 	}
-	for stage := 11; stage <= 500; stage++ {
+	for stage := 41; stage <= 500; stage++ {
 		winStage(t, s, 15, stage)
-		if stage == 14 {
-			claimAgain("Z002", "10", true)
-			claimAgain("Z002", "10", false)
+		if stage == 44 {
+			claimAgain("Z005", "10", true)
+			claimAgain("Z005", "10", false)
 		}
 		if stage == 404 {
 			claimAgain("Z041", "10", true)
@@ -110,7 +112,7 @@ func TestExpeditionCatalog(t *testing.T) {
 	}
 	claimAgain("Z050", "30", true)
 	claimAgain("Z050", "30", false)
-	if call(t, s, "/lobby/Enter", 15, 1).(Object)["stage_id"] != stageID(11) {
+	if call(t, s, "/lobby/Enter", 15, 1).(Object)["stage_id"] != stageID(41) {
 		t.Fatal("second loop")
 	}
 	if len(parcels()) != 2 {

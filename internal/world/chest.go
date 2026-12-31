@@ -62,7 +62,7 @@ func (p *Player) claimChest(f url.Values, rewards []Chest) Reply {
 	} else if n < areaCount {
 		total, chests = p.areaStars(n), p.chestsFor(n)
 		if last := p.PreviousCruise; last != nil && total < target {
-			// Snapshots end at area 50. Older saves start at 40, new ones at 2.
+			// Snapshots end at area 50. Infer the start for areas 40, 2 or 5.
 			i := n - (areaCount - len(last.Stars))
 			if i >= 0 && i < len(last.Claimed) {
 				total, chests = last.Stars[i], &last.Claimed[i]
