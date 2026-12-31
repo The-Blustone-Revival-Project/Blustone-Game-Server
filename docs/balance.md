@@ -288,7 +288,13 @@ remain valid above the last rank.
 in order. Edit `ref_id` and `qty` for each day. Use existing GetItem IDs.
 RP1, FMD1, AP1 and BP1 credit rupees, free Manda, fuel and invitations.
 Other rewards enter inventory. Claims follow the same schedule as previews.
-The separate attendance, welcome and timed Activity Supply rewards are unchanged.
+Attendance, welcome and timed Activity Supply rewards have separate schedules.
+
+Hunter gifts without an explicit rank use the world's catalog starting rank
+at collection. For example, the seventh welcome reward grants Lantern (001)
+at three stars with the skills for that rank. An explicit gift rank takes
+precedence. The player's highest recorded rank does not affect the grant.
+Existing hunter instances retain their ranks.
 
 See [calendar evidence](balance-evidence.md#daily-sign-in-supply).
 

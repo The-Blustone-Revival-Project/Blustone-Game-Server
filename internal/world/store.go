@@ -43,6 +43,7 @@ type Player struct {
 	refillAllowance    int
 	daily              []dailyGoal
 	skillRules         map[string]skillRequirements
+	birth              map[string]int
 	invites            inviteRules
 	clubResult         *clubRecord             // Only populated on a newly settled ranked attack.
 	pulledRefs         []string                // Successful recruitment grants in this transaction only.
@@ -276,6 +277,7 @@ func (p *Player) valid(id uint32) bool {
 
 type Store struct {
 	skillRules      map[string]skillRequirements
+	birth           map[string]int
 	invites         inviteRules
 	hunterNames     map[string]string
 	SuppliesEnabled bool
@@ -364,6 +366,7 @@ func (s *Store) apply(ctx context.Context, id uint32, run func(*Player, int64) R
 	p.migrateTeamXP()
 	p.initCruiseGoal()
 	p.initSkills(s.skillRules)
+	p.birth = s.birth
 	p.invites = s.invites.withDefaults()
 	// Include players who finished before the temporary loop was added.
 	if p.Battle == nil {

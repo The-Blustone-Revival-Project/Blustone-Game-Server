@@ -120,6 +120,14 @@ var weekly = gift{free: 10}
 
 var summitPool = [...]gift{{gold: 750}, {ap: 30}, {free: 5}}
 
+// Resolve against this world's catalog, never the player's highest owned rank.
+func (g gift) rank(birth map[string]int) int {
+	if g.hunterRank != 0 {
+		return g.hunterRank
+	}
+	return birth[g.hunter]
+}
+
 func (g gift) preview() Object {
 	return Object{"gold": g.gold, "ap": g.ap, "bp": 0, "vip_exp": 0, "honor": 0, "paid_iap": 0, "free_iap": g.free, "item_list": "[]", "card_list": "[]", "skin_list": "[]"}
 }
@@ -271,7 +279,7 @@ func (p *Player) collect(g gift, now int64) Object {
 	u["vip_exp"], u["card_inven_max"] = pair(p.Supply.veteranXP(), p.Supply.veteranXP()), pair(hunterCapacity, hunterCapacity)
 	cards := []Object{}
 	if g.hunter != "" {
-		id := p.issue(g.hunter, max(1, g.hunterRank), 0, now)
+		id := p.issue(g.hunter, g.rank(p.birth), 0, now)
 		cards = append(cards, p.card(id).wire())
 	}
 	return Object{"user": u, "item": []Object{}, "card": cards, "achievement": []Object{}}

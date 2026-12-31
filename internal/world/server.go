@@ -229,6 +229,13 @@ func (s *Server) Load(catalog, root string) error {
 	if err = s.loadBalance(); err != nil {
 		return err
 	}
+	for _, gifts := range [][]gift{welcome[:], summitPool[:], wheel[:], {regular, weekly}} {
+		for _, g := range gifts {
+			if g.hunter != "" && s.strength[hunterRank{g.hunter, g.rank(s.birth)}] == nil {
+				return fmt.Errorf("missing hunter stats for gift %s at rank %d", g.hunter, g.rank(s.birth))
+			}
+		}
+	}
 	if err := s.linkStories(root); err != nil {
 		return err
 	}
@@ -251,6 +258,7 @@ func (s *Server) Load(catalog, root string) error {
 	}
 	if s.Store != nil {
 		s.Store.skillRules = s.training.hunters
+		s.Store.birth = s.birth
 	}
 	if err := s.training.advanced.load(s); err != nil {
 		return err

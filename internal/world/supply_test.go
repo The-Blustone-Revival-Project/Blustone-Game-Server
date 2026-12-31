@@ -33,7 +33,13 @@ func TestSupply(t *testing.T) {
 		value := strconv.Itoa(day)
 		call(t, s, inst, 14, 1)
 		call(t, s, welcomePath, 14, 2001, key, strconv.Itoa(day+1))
-		call(t, s, welcomePath, 14, 1, key, value)
+		claim := call(t, s, welcomePath, 14, 1, key, value).(Object)
+		if day == 7 {
+			lantern := claim["card"].([]any)[0].(Object)
+			if lantern["ref_id"] != "001" || lantern["rank"] != 3.0 || lantern["skill_3_level"] != 1.0 {
+				t.Fatal("welcome Lantern should start at three stars with three skills", lantern)
+			}
+		}
 		call(t, s, normal, 14, 1, key, value)
 		call(t, s, login, 14, 1, "target_cnt", value)
 		if day == 1 {
@@ -54,7 +60,7 @@ func TestSupply(t *testing.T) {
 	call(t, s, week, 14, 1, key, "7")
 	call(t, s, week, 14, 2001, key, "7")
 	cards := call(t, s, "/lobby/GetCardInven", 14, 1).([]any)
-	if len(cards) != 3 || cards[2].(Object)["ref_id"] != "001" {
+	if len(cards) != 3 || cards[2].(Object)["ref_id"] != "001" || cards[2].(Object)["rank"] != 3.0 {
 		t.Fatal("missing day seven hunter")
 	}
 	u := call(t, s, "/lobby/Enter", 14, 1).(Object)["user"].(Object)
@@ -110,4 +116,28 @@ func TestParcel(t *testing.T) {
 	}
 	now += 7 * daySeconds
 	call(t, s, grant, 16, 2001, "id_list", ids)
+}
+
+func TestGiftHunterRank(t *testing.T) {
+	s := server(t, ":memory:")
+	_, err := s.Store.apply(t.Context(), 81, func(p *Player, now int64) Reply {
+		p.Book["001"] = 5
+		for _, g := range []gift{{hunter: "001", hunterRank: 1}, {hunter: "001"}, {hunter: "010"}} {
+			p.collect(g, now)
+		}
+		return ok(nil)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.Store.apply(t.Context(), 81, func(p *Player, _ int64) Reply {
+		cards := p.Cards[len(p.Cards)-3:]
+		if cards[0].Rank != 1 || cards[1].Rank != 3 || cards[2].Rank != 4 || p.Book["001"] != 5 || p.Book["010"] != 4 {
+			t.Error("gift ranks or discovery history changed", cards, p.Book)
+		}
+		return ok(nil)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 }
