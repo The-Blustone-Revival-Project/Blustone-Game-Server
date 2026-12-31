@@ -198,7 +198,7 @@ func TestRankUpWithPromotedTutorialRecruit(t *testing.T) {
 		call(t, s, "/mirage/RegisterDeck", id, 1, "inst_list", fmt.Sprintf("[%d]", member))
 	}
 	register(recruit)
-	rank(2001, 1, recruit) // Currently deployed in Mirage.
+	rank(2001, 1, recruit, recruit) // Duplicate selection must leave Mirage intact.
 	register(1)
 	for range 2 {
 		lock := call(t, s, "/card_handler/ToggleLock", id, 1, "target_inst_id", fmt.Sprint(recruit)).(Object)
@@ -212,9 +212,10 @@ func TestRankUpWithPromotedTutorialRecruit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, enrolled := before.Mirage.HP[recruit]; !enrolled || before.card(recruit).Rank != 3 || before.availablePartner(recruit) || before.card(1).Promotions != 0 {
+	if _, enrolled := before.Mirage.HP[recruit]; !enrolled || before.card(recruit).Rank != 3 || before.hunterLock(before.card(recruit), groupMaterial) == "" || before.card(1).Promotions != 0 {
 		t.Fatal("expected an idle Mirage entry, intact and protected from automatic selection")
 	}
+	register(recruit) // A Mirage label alone does not block explicit rank training.
 	rank(1, 1, recruit)
 	s.Store.Close()
 	s = server(t, db)
@@ -223,7 +224,7 @@ func TestRankUpWithPromotedTutorialRecruit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, enrolled := p.Mirage.HP[recruit]; enrolled || p.Recruit != 0 || p.card(recruit) != nil || p.card(lower) == nil || p.card(1).Promotions != 1 || p.Gold != before.Gold-s.training.prices.Rank[2] || p.Book["032"] != 3 {
+	if _, enrolled := p.Mirage.HP[recruit]; enrolled || len(p.Mirage.Deck) != 0 || p.Recruit != 0 || p.card(recruit) != nil || p.card(lower) == nil || p.card(1).Promotions != 1 || p.Gold != before.Gold-s.training.prices.Rank[2] || p.Book["032"] != 3 {
 		t.Fatal("partial advancement did not persist exactly once")
 	}
 	rank(1, 1, other, last)

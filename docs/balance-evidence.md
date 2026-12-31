@@ -603,7 +603,7 @@ the same rates that SellCard awards.
 
 The fifth reference row remains for compatibility. A promotion to five
 stars does not change the payout. The original confirmation warns that
-equipped jewels disappear. This server still requires removing them first.
+equipped jewels disappear. The server discards them on confirmed release. See [hunter locks](hunter-locks.md).
 
 ## Secret Shop hearts
 

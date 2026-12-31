@@ -83,6 +83,28 @@ func (p *Player) validMirage() bool {
 	return true
 }
 
+// The client allows explicit consumption of Mirage entries. Reconcile at
+// removal time, without replaying enrollment, resetting damage or erasing
+// first aid costs and outstanding victory receipts.
+func (p *Player) detachMirageHunters(ids []int) {
+	m := &p.Mirage
+	if m.State == 0 {
+		return
+	}
+	hp := 0
+	for _, id := range ids {
+		hp = max(hp, m.HP[id])
+		delete(m.HP, id)
+	}
+	m.Deck = slices.DeleteFunc(m.Deck, func(id int) bool { return slices.Contains(ids, id) })
+	if len(m.HP) == 0 {
+		// A new leader can have joined after enrollment. If the last
+		// entries leave, carry their best remaining HP onto the protected
+		// leader. Zero stays zero so selling cannot grant a free revive.
+		m.HP[p.Leader] = hp
+	}
+}
+
 func (m Mirage) resetTime(clock Calendar) int64 {
 	if m.ResetAt != 0 || m.Floor == 0 {
 		return m.ResetAt

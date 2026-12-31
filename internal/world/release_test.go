@@ -174,7 +174,7 @@ func TestReleaseProtectsOnlyAssignedHunters(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	call(t, s, "/shop/SellCard", uid, 2001, "inst_id_list", fmt.Sprintf("[%d,%d]", spare, bench))
+	call(t, s, "/shop/SellCard", uid, 2001, "inst_id_list", fmt.Sprintf("[%d,1]", bench))
 	call(t, s, "/world/SetDeck", uid, 1, "deck_info", fmt.Sprintf(`[{"type":2,"list":[%d]}]`, dispatched))
 	call(t, s, "/mission/Entrust", uid, 1, "stage_id", stageID(4), "cnt", "1", "is_tuto", "0", "deck_type", "2")
 	call(t, s, "/shop/SellCard", uid, 2001, "inst_id_list", fmt.Sprintf("[%d,%d]", spare, dispatched))
@@ -186,7 +186,11 @@ func TestReleaseProtectsOnlyAssignedHunters(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	call(t, s, "/shop/SellCard", uid, 1, "inst_id_list", fmt.Sprintf("[%d]", spare))
+	call(t, s, "/shop/SellCard", uid, 1, "inst_id_list", fmt.Sprintf("[%d,%d]", spare, bench))
+	p, err := saved(t.Context(), s.Store.db, uid)
+	if err != nil || p.card(bench) != nil || len(p.Mirage.HP) != 1 || p.Mirage.HP[1] != fullMirageHP || !p.onDispatch(dispatched) {
+		t.Fatal("sale left stale references", err)
+	}
 }
 
 func TestReleaseKeepsBlitzSnapshot(t *testing.T) {
@@ -198,6 +202,7 @@ func TestReleaseKeepsBlitzSnapshot(t *testing.T) {
 	if !valid || entry.registeredCards()["010"] == nil {
 		t.Fatal("registration")
 	}
+	entry.Field = &blitzField{Teams: []defenseTeam{{Cards: []string{"010"}}}}
 	p.Guild.Blitz = entry
 	before, err := json.Marshal(entry)
 	if err != nil {

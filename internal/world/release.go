@@ -30,9 +30,6 @@ func (s *Server) release(p *Player, f url.Values) Reply {
 	if len(raw) > 4096 || json.Unmarshal([]byte(raw), &list) != nil || len(list) == 0 || len(list) > 100 {
 		return reject("invalid release selection")
 	}
-	if p.Battle != nil || p.Search.Active != nil || p.Abyss.Active != nil || p.Club.Active != 0 {
-		return reject("release during battle")
-	}
 	ids := map[int]bool{}
 	gold, coins := 0, 0
 	for _, id := range list {
@@ -40,24 +37,8 @@ func (s *Server) release(p *Player, f url.Values) Reply {
 			return reject("duplicate release hunter")
 		}
 		card := p.card(id)
-		if card == nil {
-			return reject("missing release hunter")
-		}
-		if card.Lock != 0 {
-			return reject("locked release hunter")
-		}
-		// Check the departure snapshot even when the saved preset changes.
-		if p.dispatchActive() && slices.Contains(p.Dispatch.Deck[:], id) {
-			return reject("release hunter on dispatch")
-		}
-		if _, enrolled := p.Mirage.HP[id]; enrolled {
-			return reject("release hunter enrolled in Mirage")
-		}
-		if !p.availableGymSource(id) {
-			return reject("protected release hunter")
-		}
-		if isTrainer(card.Ref) {
-			return reject("training material")
+		if reason := p.hunterLock(card, releaseHunter); reason != "" {
+			return reject("release unavailable: " + reason)
 		}
 		rank := s.birth[card.Ref]
 		if rank < 1 || rank > len(releaseTerms) {

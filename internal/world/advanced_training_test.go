@@ -126,7 +126,7 @@ func TestAdvancedTraining(t *testing.T) {
 		}
 	}
 	edit(func(p *Player, _ int64) {
-		if p.Gold != 0 || len(p.Items) != 0 || p.card(locked) == nil || p.card(wrong) == nil || p.card(low) == nil || p.availablePartner(target) {
+		if p.Gold != 0 || len(p.Items) != 0 || p.card(locked) == nil || p.card(wrong) == nil || p.card(low) == nil || p.hunterLock(p.card(target), groupMaterial) == "" {
 			t.Fatal("final balances")
 		}
 		for _, v := range partners {

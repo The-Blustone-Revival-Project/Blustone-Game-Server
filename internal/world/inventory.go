@@ -18,7 +18,7 @@ func (p *Player) changeHunter(path string, f url.Values) Reply {
 		return ok(id)
 	}
 	// The request is an edge-triggered toggle. There is no desired-state field.
-	if p.tutorialRecruitLocked(id) {
+	if p.tutorialReserved(id) {
 		return ok(Object{"inst_id": id, "lock": 1})
 	}
 	c.Lock = 1 - c.Lock

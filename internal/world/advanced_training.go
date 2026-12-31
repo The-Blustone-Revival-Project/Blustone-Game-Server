@@ -238,10 +238,10 @@ func (s *Server) advancedTraining(p *Player, path string, f url.Values) Reply {
 		}
 		family := s.training.hunters[c.Ref].family
 		for i, id := range partners {
-			if id == c.ID || slices.Contains(partners[:i], id) || !p.availablePartner(id) {
+			h := p.card(id)
+			if id == c.ID || slices.Contains(partners[:i], id) || p.hunterLock(h, transcendMaterial) != "" {
 				return reject("partner unavailable")
 			}
-			h := p.card(id)
 			// Special transcendence trainers are distinct from level and rank trainers.
 			special := s.birth[c.Ref] >= 2 && s.birth[c.Ref] <= 4 && h.Rank == s.birth[c.Ref] && h.Ref == strconv.Itoa(910+s.birth[c.Ref])
 			if !special && (family == "" || s.training.hunters[h.Ref].family != family || h.Rank < recipe.MinRank || s.strength[hunterRank{h.Ref, h.Rank}] == nil) {
