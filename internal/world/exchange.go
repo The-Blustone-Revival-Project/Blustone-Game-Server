@@ -22,7 +22,10 @@ func (s *Server) exchange(p *Player, f url.Values, now int64, lesson bool) Reply
 			return reject("finish Search first")
 		}
 		offer = s.searches[guideSearch]
-		offer.Collect = 10 // Guided Search always supplies ten Lapis traces.
+		// An already-open client may acknowledge before refreshing inventory.
+		if p.legacyLessonBox(offer) != nil {
+			offer.Collect = 10
+		}
 		index = slices.IndexFunc(p.Items, func(i Item) bool { return i.Ref == offer.TraceID && i.Lock == 0 && i.Qty >= offer.Collect })
 	} else {
 		id, k := number(f, "item_inst_id")

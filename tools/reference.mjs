@@ -174,9 +174,9 @@ if(!lesson || !lapis || !data.GetCard.some(r=>r.base.id==='017')) throw Error('M
 data.Explore.ref=data.Explore.ref.filter(r=>r.target_card_id!=='017');
 lesson.target_card_id='017';
 lesson.period=86400;
-// One guided search pays ten Lapis traces. The lesson immediately asks
+// One guided search pays a full one-star stack. The lesson immediately asks
 // the player to exchange them, with no second attempt available.
-lapis.collect_qty=10;
+lapis.collect_qty=20;
 addAbysses(data);
 const {search: searchBalance} = JSON.parse(readFileSync(new URL('../config/balance/stage-balance.json', import.meta.url), 'utf8'));
 for(const [index,id] of searchIds.entries()){

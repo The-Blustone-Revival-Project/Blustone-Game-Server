@@ -209,6 +209,16 @@ func (s *Server) search(p *Player, path string, f url.Values, now int64, who Ide
 		default:
 			return reject("missing outcome")
 		}
+		offer := s.searches[guideSearch]
+		if x.Active != nil && x.Active.Guided {
+			x.Active.Terms.Collect = offer.Collect
+		} else if win && p.canResumeSearch() && log == x.Last.Log && wave == x.Last.Wave {
+			// Only a successful replay of the old lesson can pay the difference.
+			if box := p.legacyLessonBox(offer); box != nil && offer.Collect > 10 {
+				box["qty"] = offer.Collect
+				return x.Last.receipt(p, []Object{p.grantStack(offer.TraceID, offer.Collect-10)})
+			}
+		}
 		return p.endSearch(log, wave, win)
 	case "/explore/Reset", "/explore/Retry":
 		if len(x.Plays) == 0 && x.LastAction != "/explore/Reset" || x.Active != nil {
@@ -328,9 +338,24 @@ func (p *Player) lessonPartner(f url.Values) (string, bool) {
 	return "", err == nil && (f.Get("vfid") == "" || f.Get("vfid") == "0")
 }
 
+// Older guided wins paid ten traces. Use the recorded box, never the
+// current balance, to identify and settle the shortfall exactly once.
+func (p *Player) legacyLessonBox(offer searchOffer) Object {
+	last := p.Search.Last
+	if !p.done(37, 0) || p.done(37, 1) || !p.Search.Cleared[guideSearch] ||
+		last == nil || !last.Guided || last.Wave != last.Max || len(last.Boxes) != 1 {
+		return nil
+	}
+	box := last.Boxes[0]
+	if box["ref_id"] == offer.TraceID && (box["qty"] == 10 || box["qty"] == 10.0) {
+		return box
+	}
+	return nil
+}
+
 // After a cold start between victory and the guided exchange, the client
-// can request the same battle again. Reuse the settled log. End will only
-// replay its preview, with no second item delta, charge or helper use.
+// can request the same battle again. Reuse the settled log. A fully paid win
+// replays only its preview, with no second item delta, charge or helper use.
 func (p *Player) canResumeSearch() bool {
 	x := &p.Search
 	if x.Active != nil || !p.done(37, 0) || p.done(37, 1) || !x.Cleared[guideSearch] || x.Last == nil || x.Last.Wave != x.Last.Max || p.searchPartyBusy() {
@@ -407,7 +432,12 @@ func (p *Player) endSearch(log, wave int, win bool) Reply {
 	totals := map[string]int{}
 	// A failed lesson can be retried for free. Only victory awards lesson traces.
 	for _, qty := range a.Terms.Boxes[:wave] {
-		if a.Guided && !win {
+		if a.Guided {
+			if win {
+				ref := a.Terms.TraceID
+				totals[ref] = a.Terms.Collect
+				r.Boxes = append(r.Boxes, Object{"ref_id": ref, "qty": a.Terms.Collect})
+			}
 			break
 		}
 		ref := a.Terms.TraceID
@@ -416,9 +446,6 @@ func (p *Player) endSearch(log, wave int, win bool) Reply {
 				continue
 			}
 			qty, ref = 1, a.Terms.NonTraceBoxItem
-		}
-		if a.Guided {
-			qty = 10
 		}
 		r.Boxes = append(r.Boxes, Object{"ref_id": ref, "qty": qty})
 		totals[ref] += qty

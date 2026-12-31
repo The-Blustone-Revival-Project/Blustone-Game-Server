@@ -760,7 +760,7 @@ The [archived search captures](https://github.com/The-Blustone-Revival-Project/B
 confirm the named examples. Applying one threshold to every hunter of the
 same rarity remains an assumption. Some local item records match the 20,
 40, 80, 160 progression, but others contain placeholder quantities.
-Keep the tutorial's 10-trace Lapis recruitment separate from this progression.
+The guided victory and exchange use the same 20 traces as the catalog. The former ten-trace grant left some players below the displayed requirement even after victory. This is a compatibility decision.
 
 ### Gameplay 3 catalog audit
 
@@ -1225,7 +1225,7 @@ Only the matching observations above have direct historical support.
   The grouping and GC2 ticket are guesses. Paid steps persist within
   the simulated membership. Contributions are still local.
 - **Traces and hearts.** Ordinary trace targets follow 20, 40, 80, 160
-  for base ranks 1 through 4. The guided Lapis exchange consumes ten.
+  for base ranks 1 through 4. The guided Lapis exchange consumes a full one-star stack.
   Ordinary one-star traces sell for 50, excluding Captain pending identity
   verification. All three Secret Shop hearts cost 799 LCOIN each.
 
