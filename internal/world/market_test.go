@@ -256,3 +256,68 @@ func TestMarketScheduleValidation(t *testing.T) {
 		t.Fatal(w)
 	}
 }
+
+func TestSecretShopCachedOffers(t *testing.T) {
+	s := server(t, ":memory:")
+	const uid = 42
+	const shop = "local_market_secret"
+	const crystal = "local_metron_crystal"
+	opening(t, s, uid)
+	for i := 1; i <= 21; i++ {
+		winStage(t, s, uid, i)
+	}
+	seed := func(n int) {
+		t.Helper()
+		if _, err := s.Store.apply(t.Context(), uid, func(p *Player, now int64) Reply {
+			p.grantStack("LCOIN", n)
+			return ok(nil)
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seed(45)
+	rows := map[string]Object{}
+	for _, raw := range call(t, s, "/shop/Refresh", uid, 1, "shop_id", shop).(Object)["item_list"].([]any) {
+		row := raw.(Object)
+		rows[row["item_id"].(string)] = row
+	}
+	buy := func(item string, price, serial any, code int) Object {
+		t.Helper()
+		return call(t, s, "/shop/BuyItem", uid, code, "shop_id", shop, "item_id", item, "price", fmt.Sprint(price), "cnt", "1", "serial", fmt.Sprint(serial)).(Object)
+	}
+	cached := func(item string, code int) Object {
+		t.Helper()
+		return buy(item, rows[item]["price"], rows[item]["serial"], code)
+	}
+	buy(crystal, 4, rows[crystal]["serial"], 2001)
+	buy(crystal, 5, rows["903"]["serial"], 2001)
+	for i := 1; i <= 2; i++ {
+		out := cached(crystal, 1)
+		it := out["add_result"].(Object)["item"].([]any)[0].(Object)
+		if it["ref_id"] != crystal || it["added"] != 1.0 || it["qty"] != float64(i) || out["consume_result"].(Object)["item"].([]any)[0].(Object)["qty"] != 5.0 {
+			t.Fatal(out)
+		}
+		cached("903", 1)
+	}
+	// The same quote remains valid only while the buyer can pay.
+	for range 5 {
+		cached(crystal, 1)
+	}
+	cached(crystal, 2001)
+	seed(300)
+	cached("GC9", 1)
+	cached("GC9", 2001)
+	for _, raw := range call(t, s, "/shop/Refresh", uid, 1, "shop_id", shop).(Object)["item_list"].([]any) {
+		row := raw.(Object)
+		switch row["item_id"] {
+		case crystal, "903":
+			if row["serial"] != rows[row["item_id"].(string)]["serial"] || row["sold_out"] != false {
+				t.Fatal(row)
+			}
+		case "GC9":
+			if row["sold_out"] != true {
+				t.Fatal(row)
+			}
+		}
+	}
+}

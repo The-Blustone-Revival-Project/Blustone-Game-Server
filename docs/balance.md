@@ -252,6 +252,10 @@ in any mounted balance directory.
   across participating shops. Fuel and invitations also share refill limits.
   Disabled bundles are excluded from both display and purchase.
 
+Unlimited Secret Shop offers keep their serial across purchases because the client
+reuses the displayed row. Each accepted purchase charges the listed price again.
+Monthly ticket caps and rotating shop serials still apply.
+
 ## Searching Hunter
 
 [Hunter search](../config/balance/hunter-search.json) lists 30 map positions

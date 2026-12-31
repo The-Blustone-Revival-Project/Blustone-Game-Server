@@ -24,7 +24,7 @@ type marketOffer struct {
 }
 
 // Store one counter per offer and period, independent of the number of
-// refreshes. Sequence invalidates retries on shelves that don't rotate.
+// refreshes. Limited nonrotating offers use Sequence to invalidate old quotes.
 type MarketState struct {
 	ResetShop           string
 	ResetDay, ResetSlot int64
@@ -100,6 +100,11 @@ func (shop shelf) quote(p *Player, w window, r marketOffer) (int, bool) {
 	if shop.Interval > 0 {
 		seq = int(w.issue)
 		sold = sold || l.Sequence > 0 && l.Issue == w.issue
+	} else if shop.ID == "local_market_secret" && r.Daily == 0 && r.Weekly == 0 && r.Monthly == 0 && r.Shared == 0 {
+		// Build 28010 keeps the same Secret Shop row after a purchase.
+		// Changing its serial rejects every repeat until the next login.
+		// Unlimited rows identify an offer, not an individual transaction.
+		seq = 0
 	}
 	serial := seq*64 + r.Serial
 	return serial, sold || serial > 2147483647
