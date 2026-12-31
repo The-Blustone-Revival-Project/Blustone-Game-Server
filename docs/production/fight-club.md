@@ -21,6 +21,21 @@ The [ranking service](https://github.com/The-Blustone-Revival-Project/Blustone-F
 
 Recovery reads the current standings in batches and checks the generation again before publishing. Continuous writes can delay a full rebuild. Allow a quieter period to warm a large cold index. The 3-million-entry microbenchmark covers the in-memory index, not throughput of the single writer, recovery, native payloads or end-of-season SQL. Load-test these separately before scaling. Closing a season ranks all participants in a single write transaction. Large rollovers can stall other writes. Monitor disk, WAL growth, memory, CPU and transaction latency.
 
+## Local capacity check
+
+A local file-backed SQLite trial using synthetic standings took 1.04 seconds
+to close and carry 100,000 entries and 46.85 seconds at 3,000,000 entries.
+Both trials checked every carried score, reset win counter and unique final
+placement. No traffic, player saves, open battles or remote database were
+part of this timing. The three-million run is reproducible with
+`go test -tags clubscale ./internal/world -run '^TestLiveClubScale$' -v -count=1`.
+Use a disposable development machine with several GB of free disk.
+
+At that scale, a single synchronous weekly transaction is too long for
+uninterrupted gameplay. Before admitting a population of that size, move
+settlement off the request writer or schedule maintenance. Do not extrapolate
+these timings to the Test host.
+
 ## Prepare without starting services
 
 Use these steps on the candidate branch with the ordinary private reference directory. Pin the partner repository to the tested commit. The example only checks and builds.
