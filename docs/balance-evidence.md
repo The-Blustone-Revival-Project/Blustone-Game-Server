@@ -471,8 +471,26 @@ reward list predates this checkpoint. The game now publishes 157,000 and the Dee
 region title. The encounter uses two level-5 lightning beasts followed
 by Harley (C046, ice, rank 5, level 30 in our current table). M013 and
 M014 both have matching yellow-maned artwork. M013 is provisional.
-Spawn counts, timing, ranks and combat stats are estimates. The displayed
-team strength is independent of the inherited combat stats.
+Spawn counts, timing and ranks are estimates. The project assigns
+18,149 to the first beast, 35,231 to the second and 103,620 to Harley.
+Only the sum is confirmed.
+
+**Project rule for all Cruise encounters.** Allocate 66% of the remaining
+power in reverse spawn order across all waves, rounding to nearest with
+halves up and leaving the balance to the first enemy. Each enemy must be
+stronger than the previous one. Use the existing hunter power calculation
+with final monster stats and zero trained skill levels. The original enemy
+formula and individual HP, attack and defense are unknown.
+
+**Provisional role weights.** The HP, attack and defense percentages in
+`cruise-enemies.json` approximate the median rank-five unawakened stats
+for each role relative to the full local hunter catalog. These templates
+are reconstruction inputs. They do not establish historical enemy values.
+Named hunters use the catalog role (Harley is a defender). Imported beast
+rows all specify attacker. To give the other roles representation, the
+default overrides use M046 and M052 as defenders, M048, M049 and M051
+as gunners and M050 as a supporter. These are design choices based on
+relative template attack and defense. They do not grant new skills.
 
 ### Cruise team power curve
 

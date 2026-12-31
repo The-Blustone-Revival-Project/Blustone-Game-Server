@@ -206,7 +206,14 @@ func (s *Server) readBalance(source fs.FS) error {
 	if err != nil {
 		return fmt.Errorf("cruise-power.json: %w", err)
 	}
-	if err := s.publishObservedRewards(powers); err != nil {
+	var enemies cruiseEnemyRules
+	if err := read("cruise-enemies.json", &enemies); err != nil {
+		return err
+	}
+	if err := enemies.validate(); err != nil {
+		return fmt.Errorf("cruise-enemies.json: %w", err)
+	}
+	if err := s.publishObservedRewards(powers, enemies); err != nil {
 		return err
 	}
 	if err := s.configureMarkets(markets); err != nil {

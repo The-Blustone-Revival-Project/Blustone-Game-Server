@@ -158,14 +158,20 @@ func (h hunterStats) projectHunter(c Card, skin string, owned []jewel, book map[
 	return data, power
 }
 
-func combatPower(rank int, levels [5]int, row map[string]float32, hp, atk, def float32) float32 {
+const combatPowerOffset = 335
+
+func combatProduct(rank int, row map[string]float32, hp, atk, def float32) float32 {
 	extra := max(0, (row["crt_dmg"]-100)*row["crt_chance"]*0.01)
 	attack := (100 + extra) * (float32(rank*2+8) * atk) * 0.006
 	guard := (hp + 100) * def * (row["block_chance"] + 100) * (row["block_dec_dmg"] + 200) * 2e-7
+	return attack * guard
+}
+
+func combatPower(rank int, levels [5]int, row map[string]float32, hp, atk, def float32) float32 {
 	// Weight the same five skill levels sent to the client, in slot order.
 	skillPower := 0
 	for i, weight := range [...]int{10, 10, 15, 20, 25} {
 		skillPower += weight * levels[i]
 	}
-	return max(0, float32(math.Sqrt(float64(attack*guard)))+float32(skillPower)-335)
+	return max(0, float32(math.Sqrt(float64(combatProduct(rank, row, hp, atk, def))))+float32(skillPower)-combatPowerOffset)
 }

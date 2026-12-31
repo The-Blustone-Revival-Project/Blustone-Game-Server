@@ -552,6 +552,12 @@ feature unlocks, hunter progress and the highest stage for major goals.
 Verify the stage 41 map, unlocked activities, last chest and mixed supply
 display on a stock client after deployment.
 
+Check the opening tutorial and a multi-wave Cruise fight with the new
+per-spawn monster IDs. At stage 465 verify the two beasts and Harley
+appear in order, the preview shows 157,000 and the battle can finish.
+Check a non-Cruise battle for unchanged opponents. Confirm the stock client
+requests and renders the referenced monsters after an app restart.
+
 ## Catalog and team progression rollout
 
 Ship the matching hunter-ranks.json with external balance directories.

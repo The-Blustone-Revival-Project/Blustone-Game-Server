@@ -1,0 +1,17 @@
+{
+  "remaining_percent": 66,
+  "profiles": {
+    "attacker":  {"hp": 104, "atk": 110, "def": 100},
+    "defender":  {"hp": 102, "atk": 86,  "def": 121},
+    "gunner":    {"hp": 91,  "atk": 116, "def": 94},
+    "supporter": {"hp": 100, "atk": 91,  "def": 105}
+  },
+  "beast_roles": {
+    "M046": "defender",
+    "M048": "gunner",
+    "M049": "gunner",
+    "M050": "supporter",
+    "M051": "gunner",
+    "M052": "defender"
+  }
+}

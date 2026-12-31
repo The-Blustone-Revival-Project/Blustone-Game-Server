@@ -52,8 +52,28 @@ opponent strength shown in Prepare for Battle. The `opening` array specifies
 consecutive stages from 1. Each subsequent `milestones` entry pins a stage
 and power. The server interpolates between them, rounding to the nearest
 integer. End at stage 500 and allow at least one point per stage. Guided
-battles share their regular stage values. Editing power leaves enemy HP,
-attack, defense and drops unchanged.
+battles share their regular stage values. Editing power also changes enemy
+HP, attack and defense. Drops stay unchanged.
+
+[Cruise enemies](../config/balance/cruise-enemies.json) sets
+`remaining_percent` to 66. Starting with the final boss, each enemy gets
+66% of the remaining points, rounded to the nearest integer with halves
+rounded up. Continue across wave boundaries. The first enemy gets the
+balance, or the entire budget in a solo encounter. For example, the three
+enemies at stage 465 receive 18,149, 35,231 and 103,620 in spawn order.
+
+Named enemies use their hunter catalog role. For beasts, `beast_roles`
+can override the template role by resource prefix. The four `profiles`
+weight HP, attack and defense as percentages of the template stats before
+normalization. Tuning a profile redistributes stats within the allocated
+power. Each weight accepts 1–1,000. The share accepts 51–99 percent.
+
+At startup the server builds separate monster records for each spawn and
+links them to the encounter and its preview. It scales the weighted stats,
+then adjusts HP to match the assigned power. Stage attack and HP
+multipliers are set to 100% to avoid double counting. Startup rejects
+zero, tied, decreasing or unrepresentable enemy power. This can constrain
+the percentage further for low-power stages with many opponents.
 
 For new screenshot evidence, update the configured curve, record the source
 in the evidence log and add the exact observation to `observedCruisePower`

@@ -22,7 +22,7 @@ func prizeAt(rank int) seasonPrize {
 }
 
 // Apply the same values to the stock client tables and the validated transactions.
-func (s *Server) publishObservedRewards(powers []int) error {
+func (s *Server) publishObservedRewards(powers []int, enemies cruiseEnemyRules) error {
 	if s.itemPrices == nil {
 		return nil
 	}
@@ -167,6 +167,9 @@ func (s *Server) publishObservedRewards(powers []int) error {
 				return err
 			}
 		}
+	}
+	if err := s.publishCruiseEnemies(stages, powers, enemies); err != nil {
+		return err
 	}
 	for name, src := range map[string]any{"GetBattle": battle, "GetItem": items, "GetLevel": levels, "GetStage": stages} {
 		data, err := json.Marshal(src)

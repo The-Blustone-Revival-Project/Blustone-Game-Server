@@ -46,6 +46,8 @@ type Server struct {
 	Log             *slog.Logger
 	refs            map[string]json.RawMessage
 	waves           map[string]json.RawMessage
+	monsters        map[string]json.RawMessage
+	openingWave     json.RawMessage
 	catalog         map[string]bool
 	episodes        episodeCatalog
 	stages          []Stage
@@ -413,6 +415,21 @@ func (s *Server) handle(r *http.Request) Reply {
 	}
 	path := r.URL.Path
 
+	if path == "/reference/GetMonster" {
+		// A normal encounter needs only its requested rows. Preserve the
+		// full catalog for empty lists and older request formats.
+		var ids []string
+		if json.Unmarshal([]byte(f.Get("list")), &ids) == nil && len(ids) > 0 {
+			rows := map[string]json.RawMessage{}
+			for _, id := range ids {
+				if s.monsters[id] == nil {
+					return ok(s.refs[path])
+				}
+				rows[id] = s.monsters[id]
+			}
+			return ok(rows)
+		}
+	}
 	if raw, okRef := s.refs[path]; okRef {
 		return ok(raw)
 	}
@@ -422,7 +439,7 @@ func (s *Server) handle(r *http.Request) Reply {
 		// The opening episode supplies its actors locally and has no map
 		// stage. Only the bootstrap M001 reference is requested in this case.
 		if f.Has("stage_id") && stage == "" {
-			return ok(Object{"M001": s.waves["n_01_01"]})
+			return ok(Object{"M001": s.openingWave})
 		}
 		if !exists {
 			if s.Log != nil {
