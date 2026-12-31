@@ -130,3 +130,68 @@ func TestTimedRecruit(t *testing.T) {
 		t.Fatal("disabled banners advertised")
 	}
 }
+
+func TestGoodBannerShotNearCapacity(t *testing.T) {
+	s := server(t, ":memory:")
+	const uid = 504
+	trainedParty(t, s, uid)
+	for stage := 6; stage <= 8; stage++ {
+		winStage(t, s, uid, stage)
+	}
+	seedFreeManda(t, s, uid, 600)
+	inspect := func(fn func(*Player, int64)) {
+		t.Helper()
+		if _, err := s.Store.apply(t.Context(), uid, func(p *Player, now int64) Reply {
+			fn(p, now)
+			return ok(nil)
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var gold int
+	inspect(func(p *Player, now int64) {
+		for len(p.Cards) < 92 {
+			p.issue("017", 1, 0, now)
+		}
+		for len(p.Cards) < 95 {
+			p.issue("901", 1, 0, now)
+		}
+		gold = p.Gold
+	})
+	menu := func() []any { return call(t, s, "/shop/GetGachaEventRef2", uid, 1).(Object)["event"].([]any) }
+	id := menu()[0].(Object)["id"].(string)
+	draw := func(code int) Object {
+		return call(t, s, "/shop/GachaEvent", uid, code, "event_id", id, "ge_id", id, "cnt", "11", "bonus_level", "1").(Object)
+	}
+	if len(draw(1)["card_list"].([]any)) != 11 || len(draw(1)["card_list"].([]any)) != 0 {
+		t.Fatal("bundle or replay")
+	}
+	if len(menu()) != 0 {
+		t.Fatal("offered more banners while full")
+	}
+	draw(2001)
+	inspect(func(p *Player, _ int64) {
+		if len(p.Cards) != 106 || p.Free != 300 || p.Gold != gold+s.balance.slingshot.Good {
+			t.Error("incorrect bundle settlement")
+		}
+	})
+}
+
+func TestHunterSlotsExcludeTrainers(t *testing.T) {
+	p := &Player{}
+	for i := 0; i < 99; i++ {
+		p.Cards = append(p.Cards, Card{Ref: "017"})
+	}
+	for _, ref := range []string{"901", "902", "903", "904", "912", "913", "914"} {
+		p.Cards = append(p.Cards, Card{Ref: ref})
+	}
+	if p.hunterSlotsLeft() != 1 {
+		t.Fatal("trainers used hunter slots")
+	}
+	for i := 0; i < 11; i++ {
+		p.Cards = append(p.Cards, Card{Ref: "017"})
+		if p.hunterSlotsLeft() != 0 {
+			t.Fatal("full roster allowed another pull")
+		}
+	}
+}

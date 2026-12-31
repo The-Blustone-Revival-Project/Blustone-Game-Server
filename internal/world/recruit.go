@@ -10,6 +10,21 @@ import (
 	"slices"
 )
 
+const hunterCapacity = 100
+
+// The client excludes resource cards (trainers). Singles and 10+1 pulls
+// need one open slot to start. Allow one atomic bundle to finish, even
+// across the limit, then require room again before another pull.
+func (p *Player) hunterSlotsLeft() int {
+	slots := hunterCapacity
+	for _, c := range p.Cards {
+		if !isTrainer(c.Ref) {
+			slots--
+		}
+	}
+	return max(0, slots)
+}
+
 // The search map covers only part of the catalog. Birth ranks come from
 // the card references. Exclude the Captain and alternate awakened portraits.
 func (s *Server) catalogRank(rank int) []string {
@@ -134,7 +149,7 @@ func (s *Server) recruit(p *Player, f url.Values, now int64, draws *recruitmentB
 	}
 	kind, okKind := number(f, "gacha_type")
 	ticket, okTicket := number(f, "item_inst_id")
-	if !okCount || !okKind || (!okTicket && f.Get("item_inst_id") != "") || p.Battle != nil || (count != 1 && count != 11) || len(p.Cards)+count > 100 {
+	if !okCount || !okKind || (!okTicket && f.Get("item_inst_id") != "") || p.Battle != nil || (count != 1 && count != 11) || p.hunterSlotsLeft() <= 0 {
 		return reject("invalid recruit request")
 	}
 	cost, rank, slot := 0, 0, -1
@@ -226,7 +241,7 @@ func (p *Player) spendRecruitmentTicket(slot int) Object {
 // same endpoint but name an owned hunter instance and include a quantity.
 func (s *Server) selectRecruit(p *Player, f url.Values, now int64, draws *recruitmentBatch) Reply {
 	ticket, valid := number(f, "inst_id")
-	if !valid || ticket == 0 || f.Has("target_id") || f.Has("qty") || p.loadoutLocked() || len(p.Cards) >= 100 {
+	if !valid || ticket == 0 || f.Has("target_id") || f.Has("qty") || p.loadoutLocked() || p.hunterSlotsLeft() <= 0 {
 		return reject("selection unavailable")
 	}
 	slot := slices.IndexFunc(p.Items, func(row Item) bool { return row.ID == ticket && row.Lock == 0 && row.Qty > 0 })

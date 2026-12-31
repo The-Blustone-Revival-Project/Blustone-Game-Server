@@ -271,10 +271,10 @@ func TestMandaTenPlusOne(t *testing.T) {
 
 func TestFullDormRejectsBundle(t *testing.T) {
 	p := fresh(12, 100)
-	p.Cards = make([]Card, 90)
+	p.Cards = make([]Card, hunterCapacity)
 	p.Free = 300
 	r := new(Server).recruit(p, map[string][]string{"cnt": {"11"}, "gacha_type": {"1"}, "item_inst_id": {"0"}}, 100, &recruitmentBatch{})
-	if r.Code != 2001 || p.Free != 300 || len(p.Cards) != 90 || p.Mileage != 0 {
+	if r.Code != 2001 || p.Free != 300 || len(p.Cards) != hunterCapacity || p.Mileage != 0 {
 		t.Fatal("accepted partial bundle")
 	}
 }

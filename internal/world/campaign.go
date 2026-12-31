@@ -22,7 +22,7 @@ func (s *Server) campaign(p *Player, path string, f url.Values, now int64, draws
 		// Reject stale requests from the former one-Manda menu.
 		id := "banner_v2_" + strconv.FormatInt(p.Journal.Day, 10) + "_" + banner
 		if instances || list {
-			if len(p.Cards) >= 100 {
+			if p.hunterSlotsLeft() <= 0 {
 				break
 			}
 			if instances {
@@ -93,7 +93,10 @@ func (s *Server) drawBanner(p *Player, path string, f url.Values, now int64, dra
 	default:
 		return reject("event draw unavailable")
 	}
-	if p.Battle != nil || p.Abyss.Active != nil || p.Free < cost || len(p.Cards)+count > 100 {
+	if p.hunterSlotsLeft() <= 0 {
+		return reject("event hunter inventory full")
+	}
+	if p.Battle != nil || p.Abyss.Active != nil || p.Free < cost {
 		return reject("event draw unavailable")
 	}
 	bonus := 0

@@ -36,7 +36,7 @@ func (s *Server) exchange(p *Player, f url.Values, now int64, lesson bool) Reply
 			offer = s.traces[p.Items[index].Ref]
 		}
 	}
-	if index < 0 || offer.Collect < 1 || len(p.Cards)+count > 100 || p.Search.Active != nil || p.Club.Active != 0 || p.Battle != nil {
+	if index < 0 || offer.Collect < 1 || count > p.hunterSlotsLeft() || p.Search.Active != nil || p.Club.Active != 0 || p.Battle != nil {
 		return reject("trace exchange unavailable")
 	}
 	item := p.Items[index]

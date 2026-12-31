@@ -1262,3 +1262,21 @@ change. The server rejects mismatches without charging Manda.
   a provisional value of 3,000. No third hit area or level-3 sender was
   found in this build. Its setting is disabled and level 3 is rejected
   by default.
+
+- **Observed** on Test. A player reported Good when aiming at the small
+  triangular flag. The screenshot confirms the flag. The failed event
+  request did not log a shot grade, so this does not establish a third
+  scoring zone or a reward for hitting the flag.
+
+## Hunter capacity during recruitment
+
+- **Confirmed** for client 2.8.0.1. Event Manda recruitment counts cards
+  excluding resource cards (the seven trainer references). Singles check
+  current capacity. Bundles use `Check10GatchOverRecruitLimit`, which
+  includes additional headroom and remaining inventory expansion options.
+- **Project rule** pending evidence of original overflow handling. Allow
+  a single or an entire 10+1 bundle when below 100 hunters. At 99, a
+  bundle can leave 110 hunters. Block further recruitment until below
+  100. No automatic expansion purchase, partial grants or discarded cards.
+  The old server rejected a bundle at 95 cards including three trainers
+  before evaluating the shot. The regression test covers that case.

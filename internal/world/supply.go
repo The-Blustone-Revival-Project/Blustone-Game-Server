@@ -268,7 +268,7 @@ func (p *Player) collect(g gift, now int64) Object {
 	p.Free += g.free
 	u["free_iap_qty"] = p.Free
 	u["iap"] = p.manda(p.Free - g.free)
-	u["vip_exp"], u["card_inven_max"] = pair(p.Supply.veteranXP(), p.Supply.veteranXP()), pair(100, 100)
+	u["vip_exp"], u["card_inven_max"] = pair(p.Supply.veteranXP(), p.Supply.veteranXP()), pair(hunterCapacity, hunterCapacity)
 	cards := []Object{}
 	if g.hunter != "" {
 		id := p.issue(g.hunter, max(1, g.hunterRank), 0, now)
@@ -317,7 +317,7 @@ func (s *Server) supply(p *Player, path string, f url.Values, now int64) Reply {
 			return reject("welcome unavailable")
 		}
 		g := welcome[day-1]
-		if g.hunter != "" && len(p.Cards) >= 100 {
+		if g.hunter != "" && p.hunterSlotsLeft() <= 0 {
 			return reject("inventory full")
 		}
 		c.Newbie++

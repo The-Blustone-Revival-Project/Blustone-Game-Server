@@ -260,7 +260,7 @@ func (p *Player) claimInbox(ids []int, now int64) Reply {
 	if p.BP > 2147483647-bp || p.Club.Honor > 2147483647-honor || p.AP > 2147483647-total.ap || p.Free > 2147483647-total.free || p.Gold > 2147483647-total.gold {
 		return reject("wallet full")
 	}
-	if vincentCount > 0 && len(p.Cards)+vincentCount > 100 {
+	if vincentCount > 0 && vincentCount > p.hunterSlotsLeft() {
 		return reject("inventory full")
 	}
 	out := p.collect(total, now)

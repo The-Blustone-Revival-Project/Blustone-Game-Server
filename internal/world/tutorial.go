@@ -210,7 +210,7 @@ func (p *Player) guidedRecruit(f url.Values, now int64, draws *recruitmentBatch)
 		if !p.done(2, 0) {
 			p.Free += 30
 		}
-		if p.Free < 30 || len(p.Cards) >= 100 {
+		if p.Free < 30 || p.hunterSlotsLeft() <= 0 {
 			return reject("insufficient free currency or space")
 		}
 		p.Free -= 30
