@@ -154,6 +154,10 @@ func (s *Server) publishObservedRewards() error {
 			pool := []string{"local_skill_metal_low", "local_skill_metal_mid", "local_skill_metal_high", "local_metron_fragment"}
 			s.stages[i].Items = pool
 			stages[i]["item"] = pool
+			stages[i]["power"] = 157000
+			if err := s.silentForestEncounter(); err != nil {
+				return err
+			}
 		}
 	}
 	for name, src := range map[string]any{"GetBattle": battle, "GetItem": items, "GetLevel": levels, "GetStage": stages} {
@@ -202,4 +206,60 @@ func teddyBaseline(data []byte) ([]byte, error) {
 		}
 	}
 	return data, nil
+}
+
+// Keep area 465 independent of the region 11 template and its shared
+// monsters. The preview establishes the lineup, not the combat stats.
+func (s *Server) silentForestEncounter() error {
+	const stage = "n_47_05"
+	const monsterPath = "/reference/GetMonster"
+	const areaPath = "/reference/GetArea"
+	var areas Object
+	if err := json.Unmarshal(s.refs[areaPath], &areas); err != nil {
+		return err
+	}
+	rows, _ := areas["area"].([]any)
+	if len(rows) <= 47 {
+		return fmt.Errorf("missing Silent Forest")
+	}
+	region, _ := rows[47].(Object)
+	if region["id"] != "Z047" {
+		return fmt.Errorf("unexpected Silent Forest region")
+	}
+	region["title"] = "Deep in the Silent Forest"
+	var monsters map[string]json.RawMessage
+	if err := json.Unmarshal(s.refs[monsterPath], &monsters); err != nil {
+		return err
+	}
+	var old struct {
+		Preview []string `json:"show_thumbnail"`
+	}
+	if json.Unmarshal(s.waves[stage], &old) != nil || len(old.Preview) != 3 {
+		return fmt.Errorf("invalid %s encounter template", stage)
+	}
+	preview := []string{"n_47_05_M013_1", "n_47_05_M013_2", "n_47_05_C046"}
+	waves := make([][]Object, 2)
+	for i, id := range preview {
+		var m Object
+		source := old.Preview[0]
+		if i == 2 {
+			source = old.Preview[2]
+		}
+		if json.Unmarshal(monsters[source], &m) != nil || m == nil {
+			return fmt.Errorf("missing monster %q", source)
+		}
+		m["_server"], m["id"], m["ref_id"] = id, id, id
+		m["title"], m["res_prefix"], m["attr"], m["level"] = "M013 Beast", "M013", 3, 5
+		group, delay := 0, 1800
+		if i == 2 {
+			m["title"], m["res_prefix"], m["attr"], m["role"], m["rank"], m["level"] = "Harley", "C046", 2, 2, 5, 30
+			group, delay = 1, 0
+		}
+		monsters[id], _ = json.Marshal(m)
+		waves[group] = append(waves[group], Object{"_id": stage + "_" + id, "ref_id": id, "group": group, "next_spawn_ms": delay, "show_thumbnail": preview})
+	}
+	s.waves[stage], _ = json.Marshal(Object{"_id": waves, "wave_list": waves, "show_thumbnail": preview})
+	s.refs[monsterPath], _ = json.Marshal(monsters)
+	s.refs[areaPath], _ = json.Marshal(areas)
+	return nil
 }

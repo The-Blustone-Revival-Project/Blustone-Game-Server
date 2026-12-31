@@ -189,7 +189,7 @@ which value was chosen. Keep private screenshots and client files outside Git.
   14 by 17 shop glyph and IT_RK_VIP is an empty frame. After deployment, check
   the emblem's size and alignment in the stock client's reward popup.
 
-### Professional 3 progress (pending evidence after `217f7de`)
+### Professional 3 progress
 
 **Confirmed display.** An original Veteran Level screenshot shows
 Professional 3 at 670 / 1,280 Veteran Points. The recovered client
@@ -199,8 +199,10 @@ the same ratio. This supports 1,280 cumulative XP to enter Expert 1,
 with 610 remaining in the screenshot. Professional 3 began at or below
 670 in that version. Its exact starting threshold remains unknown.
 
-The project's five-year schedule uses 3,600 XP for Professional 3 and
-4,800 XP for Expert 1. Preserve those settings pending review.
+**Applied.** Expert 1 now begins at 1,280 XP (32 full days). Professional
+3 begins at 640 XP, the highest whole-day threshold consistent with 670.
+The preceding thresholds of 1, 2, 4, 7 and 11 days are provisional. Expert
+2 onward and the five-year target are unchanged. Existing balances carry over.
 
 ### Guru 3 benefits
 
@@ -381,12 +383,14 @@ a list of `CSRSyncShop::BONUS_ITEM` entries to the result popup. The shared
 purchase handler can add inventory items. The callbacks do not establish
 the original reward tables.
 
-**Guru 1 rupee exchange offer (pending review after `217f7de`).**
+**Guru 1 rupee exchange offer.**
 The original Rupee screen shows 0/17 daily purchases, a 5,000-rupee
 offer, one coupon or seven Manda, and a possible bonus. The total of 17
 matches the configured five plus twelve. The seven-Manda display differs
 from our flat five. With no purchases remaining, the screen does not
 establish the price actually charged on any purchase or when it changes.
+Keep the five-Manda rate until a purchase at another price is observed.
+The 17-exchange limit is covered by a transaction test.
 
 **Guru 3 rupee exchange offer.** The Rupee
 purchase screenshot confirms 21/21 daily purchases and a standard payout
@@ -445,7 +449,7 @@ These are sample averages, not drop probabilities or guaranteed rewards.
 | Green branch | 1 | 0.056 | UI_ITEM sprite 254 (EV33). Name and permanent availability unknown. |
 | Unusual Metal Piece | 1 | 0.056 | UI_ITEM sprite 200 |
 
-### Pending evidence after `217f7de` - Cruise Area 465
+### Cruise Area 465
 
 **Confirmed.** The original Prepare for Battle screen for Deep in the
 Silent Forest, Area 465 shows opponent team strength **157,000** against
@@ -463,8 +467,12 @@ the mode suffixes. No per-area timer is required from the game server.
 
 **Corroboration.** The same screen repeats the four available item icons
 described below. It supplies no quantities or drop rates. The existing
-reward list predates this checkpoint. The lineup and team strength are
-pending implementation review.
+reward list predates this checkpoint. The game now publishes 157,000 and the Deep in the Silent Forest
+region title. The encounter uses two level-5 lightning beasts followed
+by Harley (C046, ice, rank 5, level 30 in our current table). M013 and
+M014 both have matching yellow-maned artwork. M013 is provisional.
+Spawn counts, timing, ranks and combat stats are estimates. The displayed
+team strength is independent of the inherited combat stats.
 
 ### Earlier Area 465 reward evidence
 

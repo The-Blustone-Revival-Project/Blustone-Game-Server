@@ -72,7 +72,17 @@ func TestRupeeExchange(t *testing.T) {
 	}
 	buy("1", "0", 2001)
 	now += daySeconds
-	buy("1", "0", 1)
+	xp = uint32(s.fuel.purchases[10].minimum) // Guru 1
+	if _, err := s.Store.apply(t.Context(), 42, func(p *Player, _ int64) Reply {
+		p.Free = 100
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for range 17 {
+		buy("1", "0", 1)
+	}
+	buy("1", "0", 2001)
 }
 
 func TestTeamProgressionAndChest(t *testing.T) {
@@ -133,5 +143,47 @@ func TestDiscoveryBonuses(t *testing.T) {
 	book["017"] = 5
 	if again, _ := s.strength.projectHunter(c, "", nil, book); again["crt_dmg"] != got["crt_dmg"] {
 		t.Fatal("rank changed discovery count")
+	}
+}
+
+func TestSilentForest465(t *testing.T) {
+	s := server(t, ":memory:")
+	const id = "n_47_05"
+	area := call(t, s, "/reference/GetArea", 42, 1).(Object)["area"].([]any)[47].(Object)
+	if area["title"] != "Deep in the Silent Forest" {
+		t.Fatal(area["title"])
+	}
+	stage := call(t, s, "/reference/GetStage", 42, 1).([]any)[464].(Object)
+	if stage["id"] != id || stage["power"] != 157000.0 {
+		t.Fatal(stage)
+	}
+	for i, item := range []string{"local_skill_metal_low", "local_skill_metal_mid", "local_skill_metal_high", "local_metron_fragment"} {
+		if stage["item"].([]any)[i] != item || s.stages[464].Items[i] != item {
+			t.Fatal(stage)
+		}
+	}
+	m := call(t, s, "/reference/GetMonster", 42, 1, "list", "[]").(Object)
+	w := call(t, s, "/reference/GetTargetStageMonster", 42, 1, "stage_id", id).(Object)[id].(Object)
+	preview := w["show_thumbnail"].([]any)
+	i := 0
+	for _, group := range w["wave_list"].([]any) {
+		for _, raw := range group.([]any) {
+			ref := raw.(Object)["ref_id"].(string)
+			row := m[ref].(Object)
+			if preview[i] != ref || row["id"] != ref {
+				t.Fatal(ref)
+			}
+			if i < 2 {
+				if row["attr"] != 3.0 || row["level"] != 5.0 || row["res_prefix"] != "M013" {
+					t.Fatal(row)
+				}
+			} else if row["title"] != "Harley" || row["res_prefix"] != "C046" || row["attr"] != 2.0 || row["level"] != 30.0 {
+				t.Fatal(row)
+			}
+			i++
+		}
+	}
+	if i != 3 || len(preview) != 3 {
+		t.Fatal(w)
 	}
 }

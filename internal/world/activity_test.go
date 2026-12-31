@@ -123,7 +123,7 @@ func TestActivityVeteranAndGuild(t *testing.T) {
 	if len(vip) != 16 {
 		t.Fatal("need an unranked row and fifteen veteran levels")
 	}
-	thresholds := []uint32{0, 40, 280, 560, 1200, 2400, 3600, 4800, 7200, 10800, 14600, 21920, 29200, 43800, 58400, 73000}
+	thresholds := []uint32{0, 40, 80, 160, 280, 440, 640, 1280, 7200, 10800, 14600, 21920, 29200, 43800, 58400, 73000}
 	for i, name := range []string{"Beginner", "Professional", "Expert", "Guru", "Legendary"} {
 		for rank := 1; rank <= 3; rank++ {
 			level := 3*i + rank
@@ -194,7 +194,7 @@ func TestActivityLegacyReceipts(t *testing.T) {
 
 func TestVeteranDaysRejectInvalidSchedule(t *testing.T) {
 	var s Server
-	days := []int{1, 7, 14, 30, 60, 90, 120, 180, 270, 365, 548, 730, 1095, 1460, 1825}
+	days := []int{1, 2, 4, 7, 11, 16, 32, 180, 270, 365, 548, 730, 1095, 1460, 1825}
 	for _, invalid := range [][]int{days[:14], append([]int{0}, days[1:]...), append([]int{7}, days[1:]...), append(days[:14:14], 53687092)} {
 		if s.publishVeteranLevels(invalid, 50) == nil {
 			t.Fatal("accepted invalid progression", invalid)

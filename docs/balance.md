@@ -119,9 +119,9 @@ remain valid above the last rank.
 
 | Tier | Days for rank 1 | Rank 2 | Rank 3 |
 | --- | ---: | ---: | ---: |
-| Beginner | 1 | 7 | 14 |
-| Professional | 30 | 60 | 90 |
-| Expert | 120 | 180 | 270 |
+| Beginner | 1 | 2 | 4 |
+| Professional | 7 | 11 | 16 |
+| Expert | 32 | 180 | 270 |
 | Guru | 365 | 548 | 730 |
 | Legendary | 1,095 | 1,460 | 1,825 |
 
