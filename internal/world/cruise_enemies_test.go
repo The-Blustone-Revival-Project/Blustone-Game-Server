@@ -37,6 +37,15 @@ func TestEnemyPowerShares(t *testing.T) {
 }
 
 func TestCruiseEnemyDelivery(t *testing.T) {
+	for _, profile := range []string{"classic", "playtest"} {
+		t.Run(profile, func(t *testing.T) {
+			t.Setenv("WORLD_CRUISE_PROFILE", profile)
+			checkEnemyDelivery(t, profile)
+		})
+	}
+}
+
+func checkEnemyDelivery(t *testing.T, profile string) {
 	s := server(t, ":memory:")
 	stages := call(t, s, "/reference/GetStage", 42, 1).([]any)
 	seen := map[string]bool{}
@@ -45,6 +54,16 @@ func TestCruiseEnemyDelivery(t *testing.T) {
 		stage := raw.(Object)
 		id := stage["id"].(string)
 		if i >= stageCount+tutorialLinks && !strings.HasPrefix(id, "a_") {
+			continue
+		}
+		if profile == "playtest" && (i < 40 || i >= stageCount && i < cruiseLinks) {
+			enc := call(t, s, "/reference/GetTargetStageMonster", 42, 1, "stage_id", id).(Object)[id].(Object)
+			ref := enc["wave_list"].([]any)[0].([]any)[0].(Object)["ref_id"].(string)
+			list, _ := json.Marshal([]string{ref})
+			m := call(t, s, "/reference/GetMonster", 42, 1, "list", string(list)).(Object)[ref].(Object)
+			if m["power"] != nil || (i == 0 || i == stageCount) && (m["hp"] != "100" || m["atk"] != "10" || m["def"] != "5") {
+				t.Fatal("altered tutorial", id, m)
+			}
 			continue
 		}
 		if stage["enemy_hp_per"] != 100.0 || stage["enemy_atk_per"] != 100.0 {
@@ -73,6 +92,14 @@ func TestCruiseEnemyDelivery(t *testing.T) {
 			}
 		}
 		remaining := int(stage["power"].(float64))
+		if profile == "playtest" {
+			if want := map[int]int{40: 2400, 465: 11473, 500: 11550}[i+1]; want != 0 && remaining != want {
+				t.Fatal(id, remaining, want)
+			}
+			if i == 464 && len(ids) != 3 {
+				t.Fatal("unexpected Area 465 lineup")
+			}
+		}
 		later := remaining + 1
 		for i := len(ids) - 1; i >= 0; i-- {
 			m := monsters[ids[i]].(Object)
@@ -99,6 +126,9 @@ func TestCruiseEnemyDelivery(t *testing.T) {
 			}
 			if got != want || m["power"] != float64(want) || got < 1 || got >= later {
 				t.Fatal(id, ids[i], got, want)
+			}
+			if profile == "playtest" && id == "n_47_05" && i == 2 && got != 7572 {
+				t.Fatal("Harley", got)
 			}
 			later = got
 			remaining -= got

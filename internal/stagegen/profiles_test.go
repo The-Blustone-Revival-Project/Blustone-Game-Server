@@ -2,6 +2,7 @@
 package stagegen
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -61,5 +62,22 @@ func TestRecordAndFork(t *testing.T) {
 	}
 	if p.Cruise.Milestones[0] != (point{465, 157000}) || len(p.Modes.Overrides) != 1 || p.Modes.Overrides[0].Source != "" {
 		t.Fatal("incorrect snapshot")
+	}
+}
+
+func TestPlaytestCurve(t *testing.T) {
+	var p profile
+	if err := load("../../config/stage-profiles/playtest.json", &p); err != nil {
+		t.Fatal(err)
+	}
+	if !p.CruiseOnly || p.Modes != nil {
+		t.Fatal("playtest must only override Cruise")
+	}
+	raw, err := json.Marshal(p.Cruise)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = save("../../config/balance/curves/playtest.json", raw, true); err != nil {
+		t.Fatal(err)
 	}
 }

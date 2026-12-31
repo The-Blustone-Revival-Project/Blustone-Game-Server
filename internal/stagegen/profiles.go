@@ -17,8 +17,9 @@ import (
 const profiles = "config/stage-profiles"
 
 type profile struct {
-	Cruise curve     `json:"cruise"`
-	Modes  estimates `json:"modes"`
+	Cruise     curve      `json:"cruise"`
+	Modes      *estimates `json:"modes,omitempty"`
+	CruiseOnly bool       `json:"cruise_only,omitempty"`
 }
 
 func validSample(o sample) bool {
@@ -90,6 +91,9 @@ func classic(root string) (profile, error) {
 	if err := load(filepath.Join(root, modesFile), &m); err != nil {
 		return p, err
 	}
+	if p.CruiseOnly || p.Modes == nil {
+		return p, fmt.Errorf("Classic requires all modes")
+	}
 	if len(p.Cruise.Milestones) != 1 || p.Cruise.Milestones[0].Stage != last {
 		return p, fmt.Errorf("Classic needs one provisional end point at stage %d", last)
 	}
@@ -154,11 +158,37 @@ func generate(name string, initProfile, check bool) error {
 	if err != nil {
 		return err
 	}
-	t, err := p.Modes.build()
+	data, err := json.MarshalIndent(p.Cruise, "", "  ")
 	if err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(p.Cruise, "", "  ")
+	if p.CruiseOnly {
+		if p.Modes != nil {
+			return fmt.Errorf("cruise_only profile cannot specify other modes")
+		}
+		extra, err := os.ReadFile(tableFile)
+		if err != nil {
+			return err
+		}
+		if err = validate(data, extra, filepath.Dir(output), true); err != nil {
+			return fmt.Errorf("validate %s: %w", name, err)
+		}
+		dest = filepath.Join(filepath.Dir(output), "curves", name+".json")
+		if !check {
+			if err = os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
+				return err
+			}
+		}
+		if err = save(dest, data, check); err != nil {
+			return err
+		}
+		fmt.Printf("Verified %d Cruise stages in %s.\n", last, dest)
+		return nil
+	}
+	if p.Modes == nil {
+		return fmt.Errorf("missing modes in %s", path)
+	}
+	t, err := p.Modes.build()
 	if err != nil {
 		return err
 	}

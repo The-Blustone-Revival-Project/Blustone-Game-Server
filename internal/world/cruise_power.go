@@ -12,8 +12,9 @@ type cruisePowerPoint struct {
 }
 
 type cruisePowerCurve struct {
-	Opening    []int              `json:"opening"`
-	Milestones []cruisePowerPoint `json:"milestones"`
+	PreserveTutorial bool               `json:"preserve_tutorial_stats,omitempty"`
+	Opening          []int              `json:"opening"`
+	Milestones       []cruisePowerPoint `json:"milestones"`
 }
 
 // Compile once at startup. Power is the preview for the entire opposing team.

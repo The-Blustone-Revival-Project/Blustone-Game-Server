@@ -552,7 +552,13 @@ feature unlocks, hunter progress and the highest stage for major goals.
 Verify the stage 41 map, unlocked activities, last chest and mixed supply
 display on a stock client after deployment.
 
-Check the opening tutorial and a multi-wave Cruise fight with the new
+For Test with WORLD_CRUISE_PROFILE=playtest, verify the original tutorial
+stats, stage 41 at 2,630, stage 465 at 11,473 and stage 500 at 11,550.
+Check the 500 reward and return to 41. Switching back to Classic requires
+recreating the world with the profile unset or set to classic. See
+[profile selection](../balance.md#temporary-test-cruise-curve).
+
+For Classic, check the opening tutorial and a multi-wave Cruise fight with the new
 per-spawn monster IDs. At stage 465 verify the two beasts and Harley
 appear in order, the preview shows 157,000 and the battle can finish.
 Include stage-balance.json alongside cruise-power.json in any external

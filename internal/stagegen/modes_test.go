@@ -5,10 +5,10 @@ import "testing"
 
 func TestStageTable(t *testing.T) {
 	p, err := classic("../../")
-	e := p.Modes
 	if err != nil {
 		t.Fatal(err)
 	}
+	e := *p.Modes
 	table, err := e.build()
 	if err != nil {
 		t.Fatal(err)

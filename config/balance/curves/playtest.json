@@ -1,0 +1,53 @@
+{
+  "preserve_tutorial_stats": true,
+  "opening": [
+    1,
+    70
+  ],
+  "milestones": [
+    {
+      "stage": 20,
+      "power": 110
+    },
+    {
+      "stage": 25,
+      "power": 296
+    },
+    {
+      "stage": 30,
+      "power": 593
+    },
+    {
+      "stage": 35,
+      "power": 1300
+    },
+    {
+      "stage": 40,
+      "power": 2400
+    },
+    {
+      "stage": 50,
+      "power": 4700
+    },
+    {
+      "stage": 75,
+      "power": 7400
+    },
+    {
+      "stage": 100,
+      "power": 9600
+    },
+    {
+      "stage": 190,
+      "power": 10500
+    },
+    {
+      "stage": 465,
+      "power": 11473
+    },
+    {
+      "stage": 500,
+      "power": 11550
+    }
+  ]
+}

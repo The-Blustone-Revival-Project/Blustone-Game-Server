@@ -5,6 +5,7 @@ import (
 	"blustone-game-server/config/balance"
 	"encoding/json"
 	"os"
+	"reflect"
 	"testing"
 )
 
@@ -61,6 +62,7 @@ func TestCruisePowerDefaults(t *testing.T) {
 func TestCruisePowerPublished(t *testing.T) {
 	// Historical observations constrain only the embedded Classic profile.
 	t.Setenv("WORLD_BALANCE_DIR", "")
+	t.Setenv("WORLD_CRUISE_PROFILE", "classic")
 	s := server(t, ":memory:")
 	stages := call(t, s, "/reference/GetStage", 42, 1).([]any)
 	powers := make([]int, stageCount)
@@ -78,22 +80,39 @@ func TestCruisePowerPublished(t *testing.T) {
 }
 
 func TestCruisePowerInterpolation(t *testing.T) {
-	c := cruisePowerCurve{[]int{5}, []cruisePowerPoint{{4, 10}, {500, 506}}}
+	c := cruisePowerCurve{false, []int{5}, []cruisePowerPoint{{4, 10}, {500, 506}}}
 	p, err := c.compile()
 	if err != nil || p[0] != 5 || p[1] != 7 || p[2] != 8 || p[3] != 10 || p[499] != 506 {
 		t.Fatal(p, err)
 	}
 	for _, bad := range []cruisePowerCurve{
-		{}, {[]int{0}, c.Milestones}, {[]int{5, 5}, c.Milestones},
-		{c.Opening, []cruisePowerPoint{{1, 10}, {500, 600}}},
-		{c.Opening, []cruisePowerPoint{{499, 600}}},
-		{c.Opening, []cruisePowerPoint{{501, 600}}},
-		{c.Opening, []cruisePowerPoint{{500, 503}}},
-		{c.Opening, []cruisePowerPoint{{465, 157000}, {465, 159000}, {500, 168000}}},
-		{c.Opening, []cruisePowerPoint{{465, 157000}, {500, 156999}}},
+		{}, {false, []int{0}, c.Milestones}, {false, []int{5, 5}, c.Milestones},
+		{false, c.Opening, []cruisePowerPoint{{1, 10}, {500, 600}}},
+		{false, c.Opening, []cruisePowerPoint{{499, 600}}},
+		{false, c.Opening, []cruisePowerPoint{{501, 600}}},
+		{false, c.Opening, []cruisePowerPoint{{500, 503}}},
+		{false, c.Opening, []cruisePowerPoint{{465, 157000}, {465, 159000}, {500, 168000}}},
+		{false, c.Opening, []cruisePowerPoint{{465, 157000}, {500, 156999}}},
 	} {
 		if _, err := bad.compile(); err == nil {
 			t.Fatal("accepted invalid curve", bad)
 		}
+	}
+}
+
+func TestCruiseProfileIsolation(t *testing.T) {
+	classic := Server{refs: map[string]json.RawMessage{}}
+	playtest := Server{refs: map[string]json.RawMessage{}}
+	if err := classic.readBalanceProfile(balance.Defaults, "classic"); err != nil {
+		t.Fatal(err)
+	}
+	if err := playtest.readBalanceProfile(balance.Defaults, "playtest"); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(classic.balance, playtest.balance) || !reflect.DeepEqual(classic.ruins, playtest.ruins) {
+		t.Fatal("unrelated settings changed")
+	}
+	if err := playtest.readBalanceProfile(balance.Defaults, "unknown"); err == nil {
+		t.Fatal("unknown profile accepted")
 	}
 }

@@ -509,6 +509,22 @@ to the nearest thousand. Intermediate strengths are linear estimates.
 Tests check both the defaults and the published table against each recorded
 observation independently of the configured milestones.
 
+### Temporary Test tuning
+
+**Project choice.** The playtest curve targets fast progression. It uses
+the pre-rebuild server (c7229a3) as a reference for practical difficulty.
+These are estimates from game server templates, separate from original
+game evidence. The 500-stage comparison included the stage HP and attack
+multipliers. Early monsters often computed to zero despite having positive
+stats, so the tutorial retains its raw combat stats. Later regions reused
+prior enemies after 190 and dropped sharply in difficulty at some boundaries.
+
+At 465 the five old spawns totaled 15,344, including a 7,572 boss. The
+playtest budget of 11,473 yields 1,326, 2,575 and 7,572 for the new lineup.
+This matches the old boss power with the 66% allocation. The last stage
+targets 11,550 for the team. These values deliberately smooth the prior
+swings and do not establish original stats or combat outcomes.
+
 ### Other generated encounter settings
 
 **Provisional.** The five Abyss maps inherit the previous stage 11–18

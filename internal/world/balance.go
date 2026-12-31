@@ -69,13 +69,21 @@ func (s *Server) loadBalance() error {
 	if dir := os.Getenv("WORLD_BALANCE_DIR"); dir != "" {
 		source = os.DirFS(dir)
 	}
-	return s.readBalance(source)
+	return s.readBalanceProfile(source, os.Getenv("WORLD_CRUISE_PROFILE"))
 }
 func (s *Server) readBalance(source fs.FS) error {
+	return s.readBalanceProfile(source, "")
+}
+func (s *Server) readBalanceProfile(source fs.FS, profile string) error {
 	var cfg economy
 	hash := sha256.New()
 	read := func(name string, dst any) error {
-		raw, err := fs.ReadFile(source, name)
+		files := source
+		if name == "cruise-power.json" && profile != "" && profile != "classic" {
+			files = balance.CruiseCurves
+			name = "curves/" + profile + ".json"
+		}
+		raw, err := fs.ReadFile(files, name)
 		if err != nil {
 			return err
 		}
@@ -222,6 +230,7 @@ func (s *Server) readBalance(source fs.FS) error {
 		return fmt.Errorf("stage-balance.json: %w", err)
 	}
 	s.ruins.floors = table.Mirage
+	enemies.preserveTutorial = curve.PreserveTutorial
 	if err := s.publishObservedRewards(powers, enemies, table); err != nil {
 		return err
 	}

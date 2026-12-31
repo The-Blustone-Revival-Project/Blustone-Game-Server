@@ -128,7 +128,7 @@ other modes under `modes`. Individual `modes.overrides` entries use the
 observation fields below without a source, for example
 `{"mode":"Z903","stage":8,"power":6000}`.
 
-Each custom build writes a complete directory at
+Each full custom build writes a complete directory at
 `.local/stage-profiles/<name>/`. Missing non-stage settings are seeded from
 the embedded defaults. Rebuilds preserve existing non-stage files including
 `cruise-enemies.json`. Review these separately when updating a server.
@@ -137,6 +137,31 @@ before writing. Use the full directory as that world's `WORLD_BALANCE_DIR`
 and restart the server. Commit the named profile to share its curve.
 The generated directory stays local. The default embedded settings remain
 Classic.
+
+### Temporary Test Cruise curve
+
+[Playtest](../config/stage-profiles/playtest.json) is a Cruise-only profile.
+It keeps the original combat stats and stage multipliers for stages 1–40
+and their guided equivalents. The opening previews are estimates because
+the strength formula floors many of those monsters at zero. From stage 41,
+the server applies the same per-spawn allocation and role profiles as Classic.
+
+```sh
+go run ./cmd/stage-balance -profile playtest
+go run ./cmd/stage-balance -profile playtest -check
+```
+
+Commit the profile and [generated curve](../config/balance/curves/playtest.json)
+together before building the binary. For another Cruise-only variant, copy
+the profile to a new lowercase name, edit the anchors, and run the same
+commands with that name. Omit `modes` and keep `cruise_only` true.
+
+Set `WORLD_CRUISE_PROFILE=playtest` when starting Test. This replaces only
+the Cruise power file, even when a complete external directory supplies
+other settings. An unknown profile fails startup. Remove the variable or
+set it to `classic` and recreate the service to use the normal power file
+again. If using `WORLD_BALANCE_DIR`, that file comes from the mounted
+directory. No player save migration or scheduled switch is involved.
 
 ### Other stage settings
 

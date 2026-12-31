@@ -37,8 +37,9 @@ type evidence struct {
 	Observations []observation `json:"observations"`
 }
 type curve struct {
-	Opening    []int   `json:"opening"`
-	Milestones []point `json:"milestones"`
+	PreserveTutorial bool    `json:"preserve_tutorial_stats,omitempty"`
+	Opening          []int   `json:"opening"`
+	Milestones       []point `json:"milestones"`
 }
 
 func (e *evidence) add(o observation) error {
@@ -133,6 +134,13 @@ func validate(data, extra []byte, destination string, check bool) error {
 	}
 	if err = os.WriteFile(filepath.Join(dir, filepath.Base(tableFile)), extra, 0644); err != nil {
 		return err
+	}
+	// Always validate the candidate file, even in a shell configured for Test.
+	if selected, ok := os.LookupEnv("WORLD_CRUISE_PROFILE"); ok {
+		defer os.Setenv("WORLD_CRUISE_PROFILE", selected)
+		if err = os.Unsetenv("WORLD_CRUISE_PROFILE"); err != nil {
+			return err
+		}
 	}
 	old, had := os.LookupEnv("WORLD_BALANCE_DIR")
 	defer func() {

@@ -21,6 +21,7 @@ type enemyProfile struct {
 }
 
 type cruiseEnemyRules struct {
+	preserveTutorial bool
 	RemainingPercent int                     `json:"remaining_percent"`
 	Profiles         map[string]enemyProfile `json:"profiles"`
 	Beasts           map[string]string       `json:"beast_roles"`
@@ -158,6 +159,11 @@ func (s *Server) publishStageEnemies(rows []Object, powers []int, rules cruiseEn
 	}
 	s.openingWave = s.waves[stageID(1)]
 	for i, total := range powers {
+		// Many early templates have zero computed strength. Normalizing
+		// them to even one point would multiply the tutorial stats.
+		if rules.preserveTutorial && i < 40 {
+			continue
+		}
 		id := stageID(i + 1)
 		if err := s.tuneEncounter(id, total, rules); err != nil {
 			return fmt.Errorf("%s: %w", id, err)
