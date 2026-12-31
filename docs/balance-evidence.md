@@ -494,7 +494,12 @@ relative template attack and defense. They do not grant new skills.
 
 ### Cruise team power curve
 
-**Confirmed** at stage 465 only (157,000). The requirement that each higher
+The [Cruise evidence file](../references/cruise-power-evidence.json) records
+verified opponent totals separately from the provisional estimates.
+Follow the [rebuild instructions](balance.md#rebuild-after-a-new-observation)
+for new screenshots.
+
+**Confirmed** at the initial checkpoint for stage 465 (157,000). The requirement that each higher
 stage display greater team strength is a project rule. Stages 1–40 retain
 the previous tutorial values, ending at 23,000. The estimate for stage 500
 is 168,000, extending the average increase from stages 40–465 and rounding

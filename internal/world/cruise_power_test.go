@@ -4,17 +4,28 @@ package world
 import (
 	"blustone-game-server/config/balance"
 	"encoding/json"
+	"os"
 	"testing"
 )
 
-// Keep historical observations independent of operator-editable defaults.
-// Add a row here for each new verified Prepare for Battle screenshot.
-var observedCruisePower = []cruisePowerPoint{
-	{Stage: 465, Power: 157000},
-}
-
 func checkCruisePower(t *testing.T, powers []int) {
 	t.Helper()
+	raw, err := os.ReadFile("../../references/cruise-power-evidence.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var evidence struct{ Observations []cruisePowerPoint }
+	if err := json.Unmarshal(raw, &evidence); err != nil {
+		t.Fatal(err)
+	}
+	if len(evidence.Observations) == 0 {
+		t.Fatal("missing Cruise evidence")
+	}
+	for _, ref := range evidence.Observations {
+		if ref.Stage < 1 || ref.Stage > stageCount {
+			t.Fatal("invalid observed stage", ref.Stage)
+		}
+	}
 	if len(powers) != stageCount {
 		t.Fatalf("got %d powers", len(powers))
 	}
@@ -23,7 +34,7 @@ func checkCruisePower(t *testing.T, powers []int) {
 		if p <= 0 || i > 0 && p <= powers[i-1] {
 			t.Fatalf("power must increase at stage %d, got %d", stage, p)
 		}
-		for _, ref := range observedCruisePower {
+		for _, ref := range evidence.Observations {
 			if stage < ref.Stage && p >= ref.Power || stage == ref.Stage && p != ref.Power || stage > ref.Stage && p <= ref.Power {
 				t.Fatalf("stage %d power %d conflicts with observed stage %d power %d", stage, p, ref.Stage, ref.Power)
 			}

@@ -75,9 +75,37 @@ multipliers are set to 100% to avoid double counting. Startup rejects
 zero, tied, decreasing or unrepresentable enemy power. This can constrain
 the percentage further for low-power stages with many opponents.
 
-For new screenshot evidence, update the configured curve, record the source
-in the evidence log and add the exact observation to `observedCruisePower`
-in [the regression tests](../internal/world/cruise_power_test.go).
+### Rebuild after a new observation
+
+Run [cruise-balance](../cmd/cruise-balance) from the repository root with
+Go and the local game reference export in `.local/reference`. Read the
+**opponent team** number from Prepare for Battle. This example repeats the
+existing Area 465 observation and is safe to run.
+
+```sh
+go run ./cmd/cruise-balance -stage 465 -power 157000 -source "Prepare for Battle, Deep in the Silent Forest"
+```
+
+Each new entry updates the [evidence file](../references/cruise-power-evidence.json)
+and regenerates `config/balance/cruise-power.json`. Review and commit both.
+Repeated stage and power pairs leave the source unchanged. For corrections
+or a batch of observations, edit the evidence file and run
+`go run ./cmd/cruise-balance`. Run `go run ./cmd/cruise-balance -check`
+to verify the current files without writing. The regression suite also
+checks for stale defaults without requiring the local export.
+
+Confirmed observations take priority. The tool keeps provisional opening
+values wherever possible, adjusting them only to allow a strictly rising
+curve through the observations. An unobserved final stage keeps its estimate
+unless it needs to increase to maintain at least one point per stage.
+An observed stage 500 replaces that estimate.
+
+The tool loads the proposed defaults into a temporary server without a
+player database. It checks every encounter using the configured enemy shares
+and role profiles before writing either file. Conflicting observations or
+impossible encounters stop the rebuild. Enemy stats regenerate at server
+startup. For deployments using a separate `WORLD_BALANCE_DIR`, include the
+updated curve in that directory during rollout.
 
 ## Cruise dispatches
 

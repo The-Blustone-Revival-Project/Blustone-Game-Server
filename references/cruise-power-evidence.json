@@ -1,0 +1,16 @@
+{
+  "provisional_opening": [
+    1, 650, 800, 950, 1140, 1300, 1450, 1614, 1797, 2000,
+    2192, 2402, 2633, 2885, 3162, 3466, 3798, 4163, 4562, 5000,
+    5410, 5854, 6334, 6854, 7416, 8025, 8683, 9395, 10166, 11000,
+    11842, 12749, 13724, 14775, 15906, 17124, 18434, 19845, 21365, 23000
+  ],
+  "provisional_final_power": 168000,
+  "observations": [
+    {
+      "stage": 465,
+      "power": 157000,
+      "source": "Original Prepare for Battle screenshot, Deep in the Silent Forest, Area 465"
+    }
+  ]
+}
