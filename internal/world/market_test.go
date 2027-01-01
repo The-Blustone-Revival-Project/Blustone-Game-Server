@@ -307,6 +307,66 @@ func TestMarketScheduleValidation(t *testing.T) {
 	}
 }
 
+func TestReleaseCoinsAfterTrainerPurchase(t *testing.T) {
+	s := server(t, ":memory:")
+	const shop = "local_market_secret"
+	for _, initial := range []int{0, 1} {
+		t.Run(fmt.Sprintf("remaining_%d", initial), func(t *testing.T) {
+			uid := 42 + initial
+			opening(t, s, uid)
+			for i := 1; i <= 21; i++ {
+				winStage(t, s, uid, i)
+			}
+			var hunters [4]int
+			if _, err := s.Store.apply(t.Context(), uint32(uid), func(p *Player, now int64) Reply {
+				if initial > 0 {
+					p.grantStack("LCOIN", initial)
+				}
+				for i := range hunters {
+					hunters[i] = p.issue("054", 3, 0, now)
+				}
+				return ok(nil)
+			}); err != nil {
+				t.Fatal(err)
+			}
+			release := func(i int) Object {
+				t.Helper()
+				list := fmt.Sprintf("[%d,%d]", hunters[i], hunters[i+1])
+				out := call(t, s, "/shop/SellCard", uid, 1, "inst_id_list", list).(Object)
+				it := out["item"].([]any)[0].(Object)
+				if it["ref_id"] != "LCOIN" || it["added"] != 16.0 || it["qty"] != float64(initial+16) {
+					t.Fatal(it)
+				}
+				return it
+			}
+			first := release(0)
+			rows := call(t, s, "/shop/Refresh", uid, 1, "shop_id", shop).(Object)["item_list"].([]any)
+			buy := func(ref string, price float64) {
+				t.Helper()
+				for _, raw := range rows {
+					r := raw.(Object)
+					if r["item_id"] != ref {
+						continue
+					}
+					out := call(t, s, "/shop/BuyItem", uid, 1, "shop_id", shop, "item_id", ref,
+						"price", fmt.Sprint(price), "serial", fmt.Sprint(r["serial"]), "cnt", "1").(Object)
+					spent := out["consume_result"].(Object)["item"].([]any)[0].(Object)
+					if spent["inst_id"] != first["inst_id"] || spent["qty"] != price {
+						t.Fatal(spent)
+					}
+					return
+				}
+				t.Fatal("missing offer", ref)
+			}
+			buy("904", 16)
+			if second := release(2); second["inst_id"] != first["inst_id"] {
+				t.Fatalf("coin stack switched from %v to %v", first, second)
+			}
+			buy("903", 4)
+		})
+	}
+}
+
 func TestSecretShopCachedOffers(t *testing.T) {
 	s := server(t, ":memory:")
 	const uid = 42

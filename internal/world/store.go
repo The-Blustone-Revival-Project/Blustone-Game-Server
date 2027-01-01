@@ -197,6 +197,12 @@ func (p *Player) valid(id uint32) bool {
 		return false
 	}
 	ids := map[int]bool{}
+	if reserved := p.Market.EmptyLotteryCoinID; reserved != 0 {
+		if reserved < 1 || reserved >= p.NextID {
+			return false
+		}
+		ids[reserved] = true
+	}
 	if parcel := p.Supply.VincentParcel; parcel != 0 {
 		if p.VincentGranted || parcel < 1 || parcel >= p.NextID || parcel == p.Supply.ParcelID || parcel == p.Supply.BoxID {
 			return false

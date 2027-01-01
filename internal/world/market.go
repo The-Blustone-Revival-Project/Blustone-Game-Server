@@ -26,6 +26,7 @@ type marketOffer struct {
 // Store one counter per offer and period, independent of the number of
 // refreshes. Sequence records purchases even when the offer serial is stable.
 type MarketState struct {
+	EmptyLotteryCoinID  int `json:",omitempty"`
 	ResetShop           string
 	ResetDay, ResetSlot int64
 	Lots                map[string]lot
@@ -240,6 +241,12 @@ func debitMarket(p *Player, currency string, price int, user Object) ([]Object, 
 		it.Qty -= price
 		items = append(items, Object{"inst_id": it.ID, "qty": price})
 		if it.Qty == 0 {
+			// Keep the wallet identity across a zero balance so a subsequent
+			// SellCard updates the same stack the open Secret Shop consumed.
+			// Empty stacks themselves must stay out of inventory.
+			if currency == "LCOIN" {
+				p.Market.EmptyLotteryCoinID = it.ID
+			}
 			p.Items = slices.Delete(p.Items, index, index+1)
 		}
 	default:

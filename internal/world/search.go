@@ -488,8 +488,14 @@ func (p *Player) grantStack(ref string, qty int) Object {
 	i := slices.IndexFunc(p.Items, func(row Item) bool { return row.Ref == ref && row.Lock == 0 })
 	if i < 0 {
 		i = len(p.Items)
-		p.Items = append(p.Items, Item{ID: p.NextID, Ref: ref})
-		p.NextID++
+		id := p.NextID
+		if ref == "LCOIN" && p.Market.EmptyLotteryCoinID != 0 {
+			id = p.Market.EmptyLotteryCoinID
+			p.Market.EmptyLotteryCoinID = 0
+		} else {
+			p.NextID++
+		}
+		p.Items = append(p.Items, Item{ID: id, Ref: ref})
 	}
 	p.Items[i].Qty += qty
 	return Object{"inst_id": p.Items[i].ID, "ref_id": ref, "added": qty, "qty": p.Items[i].Qty}
