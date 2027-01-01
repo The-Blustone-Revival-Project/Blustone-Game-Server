@@ -68,6 +68,51 @@ func TestEventCalendar(t *testing.T) {
 	}
 }
 
+func TestVillageWebEvent(t *testing.T) {
+	s := server(t, ":memory:")
+	const origin = "https://accounts.example"
+	const icon = "https://assets.example/fc-icon.png"
+	const start int64 = 1800000000
+	clock := start - 1
+	s.Store.now = func() time.Time { return time.Unix(clock, 0) }
+	a, b := time.Unix(start, 0).UTC().Format(time.RFC3339), time.Unix(start+60, 0).UTC().Format(time.RFC3339)
+	enter := func() []any {
+		return call(t, s, "/lobby/Enter", 51, 1).(Object)["web_event"].([]any)
+	}
+	if len(enter()) != 0 {
+		t.Fatal("unexpected default badge")
+	}
+	for _, bad := range []string{"", "http://assets.example/icon.png", "https://user@assets.example/icon.png"} {
+		if s.ConfigureFightEvent(origin, "", bad, a, b) == nil {
+			t.Fatal("accepted invalid icon-only configuration")
+		}
+	}
+	if err := s.ConfigureFightEvent(origin, "", icon, a, b); err != nil {
+		t.Fatal(err)
+	}
+	if len(enter()) != 0 {
+		t.Fatal("early badge")
+	}
+	clock = start
+	rows := enter()
+	if len(rows) != 1 {
+		t.Fatal(rows)
+	}
+	v := rows[0].(Object)
+	if len(v) != 5 || v["order"] != float64(1) || v["begin_utc"] != float64(start-1) || v["end_utc"] != float64(start+60) || v["icon_url"] != icon || v["target_url"] != origin+"/web/fight-club?web_token=%s" {
+		t.Fatal(v)
+	}
+	for _, row := range call(t, s, "/lobby/GetFrontbanner", 51, 1).([]any) {
+		if row.(Object)["target_link"] != "" {
+			t.Fatal("icon-only event added banner")
+		}
+	}
+	clock = start + 60
+	if len(enter()) != 0 {
+		t.Fatal("expired badge")
+	}
+}
+
 func TestFightEventWindow(t *testing.T) {
 	s := server(t, ":memory:")
 	for _, ref := range []string{"GC2", "GC7", "GC8", "local_metron_crystal", "RP1"} {
@@ -79,7 +124,7 @@ func TestFightEventWindow(t *testing.T) {
 	s.Store.now = func() time.Time { return time.Unix(clock, 0) }
 	a := s.Store.now().Format(time.RFC3339)
 	b := s.Store.now().Add(time.Hour).Format(time.RFC3339)
-	if err := s.ConfigureFightEvent("https://accounts.example", "https://assets.example/fc.png", a, b); err != nil {
+	if err := s.ConfigureFightEvent("https://accounts.example", "https://assets.example/fc.png", "", a, b); err != nil {
 		t.Fatal(err)
 	}
 	rows := call(t, s, "/lobby/GetFrontbanner", 51, 1).([]any)

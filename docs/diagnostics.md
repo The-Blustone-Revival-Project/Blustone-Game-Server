@@ -47,6 +47,46 @@ transaction_ms for the local save and gameplay work, and elapsed_ms for total
 handler time. Tutorial fields describe attempts. Verify result_code before
 counting progress. Readiness, mail, summaries and content use separate kinds.
 
+## Fight Club and rewards
+
+Import [the Fight Club dashboard](../analytics/fight-club.json) with the
+shared Loki source. The integrated game process, ranking server, live
+event API and fulfillment worker each emit one aggregate JSON window per
+minute, including idle periods. There is no new listener or synthetic
+ranking traffic. An unfinished minute can be lost on restart. The shared
+collector accepts the three additional service names `fight-club`,
+`fight-club-event` and `fulfillment` in the same Compose project with
+`observability.collect=true`. Only summary rows pass for those processes.
+Use a separate Loki scope for each world. The dashboard aggregates one
+world and its event workers.
+
+- Check summary coverage first. Expect about three samples per active
+  process in three minutes. Zero means missing telemetry. Index enabled
+  reports configuration, even while the socket is unreachable.
+- The game measures successful and fallback rank and page lookups, not
+  player requests. Fallback share is fallbacks divided by hits plus
+  fallbacks over five minutes. Idle periods have no percentage.
+  DirectSQL means no index configured. Score updates and recovery probes
+  do not enter the percentage. SQLite remains authoritative for writes.
+- NearDeadline counts successful lookups taking at least 60 ms of the
+  80 ms budget. Compare peak game read latency with rank process latency
+  and concurrent requests. MaxSQLMS measures the subsequent SQL path.
+  Inspect timeouts, unavailable sockets and the five-second retry cooldown
+  separately. Invalid responses and other HTTP failures indicate protocol
+  or service trouble.
+- A conflict can be normal at startup. Persistent conflicts, missed score
+  updates or repeated superseded restores suggest the index cannot converge
+  on the committed generation. The ranking process includes probes in its
+  own read count. Its Ready flag means a snapshot has loaded, not that
+  it is current.
+- Event counters cover authenticated page and claim operations. Queued
+  means a broker receipt was saved. Fulfillment counts acknowledged jobs,
+  including redeliveries. Unsent grants await submission and in-flight
+  grants await a completion receipt. Neither proves player collection.
+  Investigate a rising oldest age, retries, or a pause before resuming
+  distribution. GaugeError means the ledger read failed and its gauges
+  show -1.
+
 ## Optional shared Grafana and Loki
 
 1. Use [the shared overlay](../compose.analytics.shared.yaml) with either

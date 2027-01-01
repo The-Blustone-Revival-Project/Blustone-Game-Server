@@ -17,6 +17,7 @@ services:
       transport: {condition: service_healthy}
       fixture-world: {condition: service_healthy}
   fixture-world:
+    labels: {observability.collect: "true"}
     <<: *runtime
     image: blustone-game-server:local
     environment:

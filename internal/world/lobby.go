@@ -4,14 +4,27 @@ package world
 import (
 	"fmt"
 	"maps"
+	"os"
 	"slices"
 )
+
+// The client offers Quick Rank Up until regdate + 3600. Present every
+// acquisition just outside that window to preserve sorting across draws
+// and inventory reloads. Keep real dates in saves and account exports.
+func (c Card) clientRegdate() int64 {
+	const offset = 3601
+	// Synthetic opponents use placeholder timestamps.
+	if c.Registered <= offset || os.Getenv("WORLD_SUPPRESS_QUICK_RANK_UP") == "0" {
+		return c.Registered
+	}
+	return c.Registered - offset
+}
 
 func (c Card) wire() Object {
 	skills := c.skillLevels()
 	weapon, armor, accessory := c.Equipment[0].current(), c.Equipment[1].current(), c.Equipment[2].current()
 	return Object{"inst_id": c.ID, "ref_id": c.Ref, "rank": c.Rank, "rank_up_cnt": c.Promotions, "overcome_cnt": c.Overcome, "exp": c.XP, "lock": c.Lock,
-		"regdate": c.Registered, "mirage_remain_hp": 1000, "equipment_exp": 0, "awk_step": c.Awake, "awk_overcome": c.AwakeOvercome,
+		"regdate": c.clientRegdate(), "mirage_remain_hp": 1000, "equipment_exp": 0, "awk_step": c.Awake, "awk_overcome": c.AwakeOvercome,
 		"weapon_rank": weapon.Rank, "weapon_level": weapon.Level, "armor_rank": armor.Rank, "armor_level": armor.Level, "accessory_rank": accessory.Rank, "accessory_level": accessory.Level,
 		"skill_1_level": skills[0], "skill_2_level": skills[1], "skill_3_level": skills[2], "skill_4_level": skills[3], "skill_5_level": skills[4],
 		"skin_ref_id": "", "skin_id": "", "skin_total_count": 0}

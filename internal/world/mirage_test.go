@@ -66,6 +66,7 @@ func TestMirageFloor(t *testing.T) {
 		t.Fatal(err)
 	}
 	s = server(t, db)
+	call(t, s, "/lobby/Enter", uid, 1)
 	carry := get()
 	if carry["inst_enemy"].([]any)[0].(Object)["hp_percent"] != float64(4880) || carry["entry"].([]any)[0].(Object)["mirage_remain_hp"] != float64(0) {
 		t.Fatal("lost health")
@@ -90,6 +91,7 @@ func TestMirageFloor(t *testing.T) {
 			checkDailyUpdate(t, s, uid, result, "mirage", 0)
 		}
 		register("[2]", 2001)
+		call(t, s, "/lobby/Enter", uid, 1)
 		out := claim(1)
 		if stair == 3 {
 			checkDailyUpdate(t, s, uid, out, "mirage", 1)

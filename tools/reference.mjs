@@ -125,7 +125,7 @@ const data = {
               {point:50,res_id:'IT_HQ_S',item_list:[{id:'GC2',qty:1}]},
               {point:100,res_id:'IT_3HQ_S',item_list:[{id:'GC8',qty:1}]}
             ]},bonus:[]},
-  GetMileageGemGacha:[10,30,50].flatMap((mile,i)=>jewelPools(i+3,0,mile)),
+  GetMileageGemGacha:[5,12,25].flatMap((mile,i)=>jewelPools(i+3,0,mile)),
   GetGem:gems.jewelMineReferences(), GetGemCombinationEffect:gems.jewelMineCombinations(),
   GetGemSellPrice:gems.jewelMineSalePrices(),
   // Preserve the four supplied levels and fill the intervening prices.

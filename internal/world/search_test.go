@@ -283,13 +283,15 @@ func TestLapisTutorialDefeatRetry(t *testing.T) {
 		}
 	}
 	start(1)
-	loss := call(t, s, "/explore/End", uid, 1, "log_id", "1", "cleared_wave", "1", "play_info", `{"clear":0,"item_use":[]}`).(Object)
+	call(t, s, "/lobby/Enter", uid, 1)
+	start(2)
+	loss := call(t, s, "/explore/End", uid, 1, "log_id", "2", "cleared_wave", "1", "play_info", `{"clear":0,"item_use":[]}`).(Object)
 	if len(loss["item"].([]any)) != 0 || len(call(t, s, "/explore/GetInst", uid, 1).(Object)["play_log"].([]any)) != 0 {
 		t.Fatal(loss)
 	}
-	start(2)
-	call(t, s, "/explore/End", uid, 1, "log_id", "2", "cleared_wave", "2", "play_info", `{"clear":1,"item_use":[]}`)
-	start(2)
+	start(3)
+	call(t, s, "/explore/End", uid, 1, "log_id", "3", "cleared_wave", "2", "play_info", `{"clear":1,"item_use":[]}`)
+	start(3)
 	ack(t, s, uid, 37, 1, 1)
 }
 

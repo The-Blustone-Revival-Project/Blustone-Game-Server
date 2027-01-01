@@ -5,6 +5,26 @@
   "required": ["remaining_percent", "profiles", "beast_roles"],
   "properties": {
     "remaining_percent": {"type": "integer", "minimum": 51, "maximum": 99},
+    "encounters": {
+      "type":"object", "propertyNames":{"pattern":"^([1-9]|[1-9][0-9]|[1-4][0-9]{2}|500)$"},
+      "additionalProperties":{
+        "type":"object","additionalProperties":false,"required":["fuel","lineup"],
+        "properties":{
+          "fuel":{"type":"integer","minimum":1,"maximum":1000},
+          "lineup":{"type":"array","minItems":1,"maxItems":3,"items":{
+            "type":"object","additionalProperties":false,"required":["prefix","title","attr","rank","level","overcome"],
+            "properties":{
+              "prefix":{"type":"string","pattern":"^[MC][0-9]{3}$"},
+              "title":{"type":"string","minLength":1},
+              "attr":{"type":"integer","minimum":1,"maximum":3},
+              "rank":{"type":"integer","minimum":1,"maximum":5},
+              "level":{"type":"integer","minimum":1,"maximum":30},
+              "overcome":{"type":"integer","minimum":0,"maximum":3}
+            }
+          }}
+        }
+      }
+    },
     "profiles": {
       "type": "object",
       "required": ["attacker", "defender", "gunner", "supporter"],

@@ -3,7 +3,6 @@ package world
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -43,14 +42,15 @@ func (w *ExportWorker) contribute(ctx context.Context, p map[string]string) erro
 		return invalidJob
 	}
 	// A missing save is an empty contribution. Never initialize a player on read.
-	var raw []byte
-	e = w.queue.store.db.QueryRowContext(ctx, "SELECT state FROM players WHERE pvid=?", id).Scan(&raw)
-	if errors.Is(e, sql.ErrNoRows) {
-		raw = []byte("null")
-	} else if e != nil {
+	data, e := w.queue.store.exportPlayer(ctx, id)
+	if e != nil && !errors.Is(e, errExportSize) {
 		return e
 	}
-	body := map[string]any{"part_id": p["part_id"], "status": "completed", "data": map[string]any{"save": json.RawMessage(raw)}}
+	body := map[string]any{"part_id": p["part_id"], "status": "completed", "data": data}
+	if errors.Is(e, errExportSize) {
+		delete(body, "data")
+		body["status"] = "too_large"
+	}
 	encoded, e := json.Marshal(body)
 	if e != nil {
 		return e

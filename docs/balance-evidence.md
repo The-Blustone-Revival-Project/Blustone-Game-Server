@@ -150,6 +150,14 @@ original odds are unknown. The local reference catalog covers all five
 ranks for each of 12 families and three equipment slots. Its pool art
 does not establish the original odds.
 
+**Client evidence.** The gem mileage popup dispatches literal thresholds
+5, 12 and 25. It checks the status entry for that exact key before opening
+the effect selector. A missing entry returns silently. The reported button
+looked available but tapping it did nothing. The former 10, 30 and 50 keys were server assumptions.
+The selector sends the threshold as `mile` and the selected family as
+`effect_id`. The client derives cycle progress by subtracting the maximum
+milestone times the smallest claim count from lifetime mileage.
+
 ## Gem polishing
 
 The following applies to every destination level from 2 through 15 in
@@ -467,13 +475,28 @@ the mode suffixes. No per-area timer is required from the game server.
 
 **Corroboration.** The same screen repeats the four available item icons
 described below. It supplies no quantities or drop rates. The existing
-reward list predates this checkpoint. The game now publishes 157,000 and the Deep in the Silent Forest
-region title. The encounter uses two level-5 lightning beasts followed
-by Harley (C046, ice, rank 5, level 30 in our current table). M013 and
-M014 both have matching yellow-maned artwork. M013 is provisional.
-Spawn counts, timing and ranks are estimates. The project assigns
+reward list predates this checkpoint.
+
+**Area 465 correction, original versus Test.** The original opponent crop
+and player confirmation establish **5★, third transcendence** for all
+three opponents. Both lightning beasts show level **5**. Harley (C046,
+ice) shows **Lv.MAX**, represented as level 30 under the current cap.
+The player confirms **10 fuel per battle** in the original. The original
+crop omits the cost button. The Test phone capture shows 12 fuel,
+two white rams (levels 25 and 1), and gold-framed level 1 Harley.
+The Test total of 11,473 belongs to the deliberately easier playtest curve.
+
+**Resource inference.** Both M013 (image 0035) and M014 (image 0029)
+contain the yellow-maned portrait. Use M014 provisionally for the rounded
+portrait. The previous server specified M013 yet the phone showed rams.
+The recovered StageMonster parser reads `show_thumbnail` and wave `ref_id`
+values. AddMonster reads `res_prefix`, `attr`, `rank`, `level` and `overcome`
+and preserves the first record for a duplicate ID. This makes stale references
+a possible explanation, not a confirmed cause. Use separate IDs for both
+copies and verify the rendered preview and enemies on a fresh client launch.
+The screenshot does not identify a pack ID, wave timing or individual power.
+Classic uses the confirmed 157,000 total. The configured split assigns
 18,149 to the first beast, 35,231 to the second and 103,620 to Harley.
-Only the sum is confirmed.
 
 **Project rule for all Cruise encounters.** Allocate 66% of the remaining
 power in reverse spawn order across all waves, rounding to nearest with

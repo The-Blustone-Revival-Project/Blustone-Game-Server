@@ -60,6 +60,16 @@ func (a *AbyssProgress) roll(day int64, free int) {
 	a.Remaining = max(0, free-*a.FreeSpent)
 }
 
+// Restore the reserved entry before rolling the day. Legacy saves infer
+// free usage from Remaining. Returning a paid entry never undoes its purchase.
+func (a *AbyssProgress) refundEntry(day int64, free int) {
+	a.Remaining++
+	if a.Reset == 0 && a.FreeSpent != nil && *a.FreeSpent > 0 {
+		(*a.FreeSpent)--
+	}
+	a.roll(day, free)
+}
+
 func (a *AbyssProgress) stars() int {
 	n := 0
 	for _, clear := range a.Cleared {
@@ -236,14 +246,8 @@ func (s *Server) excavate(p *Player, path string, f url.Values, now int64, who I
 		if win == 0 && !b.ForfeitFuel {
 			refund = b.Stage.Cost
 		}
-		// A returned entry does not undo the purchase. Legacy saves infer
-		// free usage from Remaining, so restore it before rolling the day.
 		if win == 0 && !b.ForfeitEntry {
-			a.Remaining++
-			if a.Reset == 0 && a.FreeSpent != nil && *a.FreeSpent > 0 {
-				(*a.FreeSpent)--
-			}
-			a.roll(day, m.free)
+			a.refundEntry(day, m.free)
 		}
 		items := []Object{}
 		cards := Object{}

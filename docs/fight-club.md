@@ -10,6 +10,8 @@ Only real participants from your game world appear in ranked play. You cannot fi
 
 A ranked challenge costs one invitation. A win gives **15 points and 10 Fight Chips**. A loss costs **10 points**, down to zero. Either completed outcome counts for the daily challenge. Friendly matches use no invitation and do not affect standings.
 
+If you sign back in before the season ends with an unfinished ranked battle, it counts as a loss. This includes signing in on a second device. The invitation stays spent. If the season has already ended, the cutoff rule below applies instead.
+
 ## Can someone drain my score while I sleep?
 
 No. A defense win or loss changes your score by zero. Your defense is published when you enter Fight Club, return through lobby entry, save your Fight Club messages or save a deck. Reopen Fight Club after changing equipment or skills. Once a match starts the challenger sees the same defense for that battle, even if you edit your team.

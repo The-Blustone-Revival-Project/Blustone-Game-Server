@@ -140,6 +140,11 @@ func (w *ErasureWorker) erase(ctx context.Context, p map[string]string) error {
 		return e
 	}
 	defer tx.Rollback()
+	// Permanent only for PV erasure. A gameplay reset also calls deletePlayer
+	// and must still allow creation of a new save.
+	if _, e = tx.ExecContext(ctx, "INSERT OR IGNORE INTO erased_players VALUES(?)", id); e != nil {
+		return e
+	}
 	if _, e = tx.ExecContext(ctx, "DELETE FROM supply_reset_blocks WHERE pvid=?", id); e != nil {
 		return e
 	}

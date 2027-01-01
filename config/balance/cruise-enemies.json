@@ -1,5 +1,15 @@
 {
   "remaining_percent": 66,
+  "encounters": {
+    "465": {
+      "fuel": 10,
+      "lineup": [
+        {"prefix":"M014","title":"Yellow-maned beast","attr":3,"rank":5,"level":5,"overcome":3},
+        {"prefix":"M014","title":"Yellow-maned beast","attr":3,"rank":5,"level":5,"overcome":3},
+        {"prefix":"C046","title":"Harley","attr":2,"rank":5,"level":30,"overcome":3}
+      ]
+    }
+  },
   "profiles": {
     "attacker":  {"hp": 104, "atk": 110, "def": 100},
     "defender":  {"hp": 102, "atk": 86,  "def": 121},

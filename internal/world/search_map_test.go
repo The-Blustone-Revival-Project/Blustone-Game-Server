@@ -185,8 +185,8 @@ func TestSearchMapExistingSaves(t *testing.T) {
 			t.Fatal("loading the map must not collect an unclaimed host bonus")
 		}
 		call(t, s, "/lobby/Enter", 22, 1)
-		if qty(22, "AIRSHIP_TICKET") != 0 {
-			t.Fatal("lobby entry refunded spent capsules")
+		if qty(22, "AIRSHIP_TICKET") != s.searches[old].Cost {
+			t.Fatal("retired search should refund its reserved capsules once")
 		}
 		if len(call(t, s, "/abyss/GetHelperList", 22, 1).(Object)["virtual"].([]any)) != 1 {
 			t.Fatal("lobby entry restored the helper")
@@ -197,17 +197,20 @@ func TestSearchMapExistingSaves(t *testing.T) {
 	call(t, s, "/explore/Entrust", 21, 2001, "ref_id", old, "type", "1", "inst_id", "0", "owner", "0")
 	call(t, s, "/explore/Retry", 21, 2001, "ref_id", old, "price_type", "1", "price", "10")
 
-	// A visible search survives re-entry and completes without a second charge.
-	call(t, s, "/lobby/Enter", 24, 1)
-	if len(begin(24, sienna, lantern, 1)["consume_result"].([]any)) != 0 || qty(24, "AIRSHIP_TICKET") != 0 {
-		t.Fatal("active Sienna run changed")
+	// A visible search also settles as a zero-wave loss on login.
+	for range 2 {
+		call(t, s, "/lobby/Enter", 24, 1)
+		if qty(24, "AIRSHIP_TICKET") != s.searches[sienna].Cost {
+			t.Fatal("expected a single Sienna refund in the login inventory")
+		}
 	}
-	end(24, 1)
+	end(24, 2001)
+	begin(24, sienna, lantern, 2001)
 
 	// The retired battle must no longer block missions. Stage 11 gives
 	// enough capsules to verify that the spent helper stays unavailable today.
 	winStage(t, s, 22, 11)
-	if qty(22, "AIRSHIP_TICKET") != s.searches[sienna].Cost {
+	if qty(22, "AIRSHIP_TICKET") != s.searches[old].Cost+s.searches[sienna].Cost {
 		t.Fatal("expected enough capsules for Sienna")
 	}
 	begin(22, sienna, lantern, 2001)

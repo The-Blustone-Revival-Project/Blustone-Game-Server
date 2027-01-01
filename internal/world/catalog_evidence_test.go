@@ -154,7 +154,7 @@ func TestSilentForest465(t *testing.T) {
 		t.Fatal(area["title"])
 	}
 	stage := call(t, s, "/reference/GetStage", 42, 1).([]any)[464].(Object)
-	if stage["id"] != id {
+	if stage["id"] != id || stage["ap_cost"] != 10.0 || s.stages[464].Cost != 10 {
 		t.Fatal(stage)
 	}
 	for i, item := range []string{"local_skill_metal_low", "local_skill_metal_mid", "local_skill_metal_high", "local_metron_fragment"} {
@@ -170,11 +170,11 @@ func TestSilentForest465(t *testing.T) {
 		for _, raw := range group.([]any) {
 			ref := raw.(Object)["ref_id"].(string)
 			row := m[ref].(Object)
-			if preview[i] != ref || row["id"] != ref {
+			if preview[i] != ref || row["id"] != ref || row["rank"] != 5.0 || row["overcome"] != 3.0 {
 				t.Fatal(ref)
 			}
 			if i < 2 {
-				if row["attr"] != 3.0 || row["level"] != 5.0 || row["res_prefix"] != "M013" {
+				if row["attr"] != 3.0 || row["level"] != 5.0 || row["res_prefix"] != "M014" {
 					t.Fatal(row)
 				}
 			} else if row["title"] != "Harley" || row["res_prefix"] != "C046" || row["attr"] != 2.0 || row["level"] != 30.0 {

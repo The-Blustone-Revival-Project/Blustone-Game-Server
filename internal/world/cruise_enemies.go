@@ -20,7 +20,20 @@ type enemyProfile struct {
 	Def int `json:"def"`
 }
 
+type cruiseOpponent struct {
+	Prefix   string `json:"prefix"`
+	Title    string `json:"title"`
+	Attr     int    `json:"attr"`
+	Rank     int    `json:"rank"`
+	Level    int    `json:"level"`
+	Overcome int    `json:"overcome"`
+}
+type cruiseEncounter struct {
+	Fuel   int              `json:"fuel"`
+	Lineup []cruiseOpponent `json:"lineup"`
+}
 type cruiseEnemyRules struct {
+	Encounters       map[int]cruiseEncounter `json:"encounters"`
 	preserveTutorial bool
 	RemainingPercent int                     `json:"remaining_percent"`
 	Profiles         map[string]enemyProfile `json:"profiles"`
@@ -39,6 +52,16 @@ func (r cruiseEnemyRules) validate() error {
 		p := r.Profiles[role]
 		if min(p.HP, p.Atk, p.Def) < 1 || max(p.HP, p.Atk, p.Def) > 1000 {
 			return fmt.Errorf("invalid %s weights", role)
+		}
+	}
+	for stage, enc := range r.Encounters {
+		if stage < 1 || stage > stageCount || enc.Fuel < 1 || enc.Fuel > 1000 || len(enc.Lineup) < 1 || len(enc.Lineup) > 3 {
+			return fmt.Errorf("invalid cruise encounter %d", stage)
+		}
+		for _, u := range enc.Lineup {
+			if len(u.Prefix) != 4 || !strings.ContainsAny(u.Prefix[:1], "MC") || strings.Trim(u.Prefix[1:], "0123456789") != "" || u.Title == "" || u.Attr < 1 || u.Attr > 3 || u.Rank < 1 || u.Rank > 5 || u.Level < 1 || u.Level > 30 || u.Overcome < 0 || u.Overcome > 3 {
+				return fmt.Errorf("invalid opponent at stage %d", stage)
+			}
 		}
 	}
 	for ref, role := range r.Beasts {
@@ -256,7 +279,12 @@ func (s *Server) tuneEncounter(id string, total int, rules cruiseEnemyRules) err
 				return err
 			}
 			key := fmt.Sprintf("%s_%02d", id, next+1)
-			if _, exists := s.monsters[key]; exists {
+			// Use new references for corrected encounters so previously cached monster
+			// rows cannot supply the old portrait or progression fields.
+			if strings.HasPrefix(u.Ref, "lineup_") {
+				key = u.Ref
+			}
+			if _, exists := s.monsters[key]; exists && key != u.Ref {
 				return fmt.Errorf("duplicate monster ID %q", key)
 			}
 			monster["_server"], monster["id"], monster["ref_id"] = key, key, key

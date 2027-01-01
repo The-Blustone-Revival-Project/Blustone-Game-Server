@@ -32,27 +32,37 @@ type indexResponse struct {
 	IDs  []uint32
 }
 type clubIndex struct {
+	metrics    *rankingCounters
 	db         *sql.DB
 	http       *http.Client
 	rebuilding atomic.Bool
 	retry      atomic.Int64
 }
 
-func newClubIndex(socket string, db *sql.DB) *clubIndex {
+func newClubIndex(socket string, db *sql.DB, metrics *rankingCounters) *clubIndex {
 	tr := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 		return (&net.Dialer{}).DialContext(ctx, "unix", socket)
 	}, IdleConnTimeout: 15 * time.Second}
-	return &clubIndex{db: db, http: &http.Client{Transport: tr, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	return &clubIndex{metrics: metrics, db: db, http: &http.Client{Transport: tr, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 
 // An opaque random generation prevents a rejected transaction ever sharing
 // its speculative cache contents with a subsequent commit. On any mismatch
 // serve SQL, then republish committed rows off the battle request path.
 func (i *clubIndex) query(q indexRequest) (result indexResponse, ok bool) {
-	if i == nil || time.Now().Unix() < i.retry.Load() {
+	if i == nil {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 80*time.Millisecond)
+	start := time.Now()
+	cause := "cooldown"
+	// Generation-only probes belong to recovery, not gameplay.
+	if q.ID != 0 || q.Limit != 0 || q.Change != nil {
+		defer func() { i.metrics.observe(q.Change != nil, cause, time.Since(start)) }()
+	}
+	if start.Unix() < i.retry.Load() {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), rankDeadline)
 	defer cancel()
 	raw, _ := json.Marshal(q)
 	req, _ := http.NewRequestWithContext(ctx, "POST", "http://club/rank", bytes.NewReader(raw))
@@ -60,8 +70,21 @@ func (i *clubIndex) query(q indexRequest) (result indexResponse, ok bool) {
 	if err == nil {
 		defer res.Body.Close()
 		if res.StatusCode == 200 && json.NewDecoder(io.LimitReader(res.Body, 4096)).Decode(&result) == nil && len(result.IDs) <= q.Limit && result.Rank >= 0 {
+			cause = ""
 			return result, true
 		}
+	}
+	switch {
+	case ctx.Err() == context.DeadlineExceeded:
+		cause = "timeout"
+	case err != nil:
+		cause = "unavailable"
+	case res.StatusCode == 409:
+		cause = "conflict"
+	case res.StatusCode == 200:
+		cause = "invalid"
+	default:
+		cause = "http"
 	}
 	if err != nil {
 		i.retry.Store(time.Now().Unix() + 5)
@@ -73,6 +96,22 @@ func (i *clubIndex) query(q indexRequest) (result indexResponse, ok bool) {
 }
 func (i *clubIndex) restore(wanted string) {
 	defer i.rebuilding.Store(false)
+	start := time.Now()
+	outcome := "failed"
+	defer func() {
+		m := i.metrics
+		m.Lock()
+		defer m.Unlock()
+		m.window.MaxRestoreMS = max(m.window.MaxRestoreMS, time.Since(start).Milliseconds())
+		switch outcome {
+		case "restored":
+			m.window.Restored++
+		case "superseded":
+			m.window.Superseded++
+		default:
+			m.window.RestoreFailures++
+		}
+	}()
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	var generation string
@@ -85,6 +124,7 @@ func (i *clubIndex) restore(wanted string) {
 		// A writer may also have missed its very first mutation while this
 		// goroutine waited for commit. Probe the new version before giving up.
 		if _, ok := i.query(indexRequest{Version: generation}); ok {
+			outcome = "superseded"
 			return
 		}
 	}
@@ -118,7 +158,11 @@ func (i *clubIndex) restore(wanted string) {
 		}
 	}
 	var current string
-	if i.db.QueryRowContext(ctx, "SELECT version FROM fc_seasons ORDER BY season DESC LIMIT 1").Scan(&current) != nil || generation != current {
+	if i.db.QueryRowContext(ctx, "SELECT version FROM fc_seasons ORDER BY season DESC LIMIT 1").Scan(&current) != nil {
+		return
+	}
+	if generation != current {
+		outcome = "superseded"
 		return
 	}
 	req, _ := http.NewRequestWithContext(ctx, "POST", "http://club/snapshot", &buf)
@@ -131,6 +175,7 @@ func (i *clubIndex) restore(wanted string) {
 	}
 	res.Body.Close()
 	if res.StatusCode == 204 {
+		outcome = "restored"
 		slog.Info("fight_club_index_restored", "entries", count)
 	} else {
 		slog.Warn("fight_club_index_rejected", "status", res.StatusCode)
@@ -149,6 +194,7 @@ func (a *contest) rank(id uint32) int {
 	if r, ok := a.index.query(indexRequest{Version: a.version, ID: id}); ok {
 		return r.Rank
 	}
+	defer a.recordSQL(time.Now())
 	var n int
 	e := a.tx.QueryRow(`SELECT 1+(SELECT count(*) FROM fc_scores WHERE season=x.season AND points>x.points)
  +(SELECT count(*) FROM fc_scores WHERE season=x.season AND points=x.points AND (at,id)<(x.at,x.id))
@@ -162,6 +208,7 @@ func (a *contest) page(offset, size int) ([]uint32, error) {
 	if r, ok := a.index.query(indexRequest{Version: a.version, Offset: offset, Limit: size}); ok {
 		return r.IDs, nil
 	}
+	defer a.recordSQL(time.Now())
 	rows, e := a.tx.Query("SELECT id FROM fc_scores WHERE season=? ORDER BY points DESC,at,id LIMIT ? OFFSET ?", a.season, size, offset)
 	if e != nil {
 		return nil, e

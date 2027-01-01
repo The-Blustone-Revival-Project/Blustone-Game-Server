@@ -2,6 +2,7 @@
 # Overlay for compose.integrated.yaml. One socket volume per world.
 services:
   fight-club:
+    labels: {observability.collect: "true"}
     build:
       context: ${WORLD_CLUB_SOURCE:-../Blustone-Fight-Club}
     network_mode: none

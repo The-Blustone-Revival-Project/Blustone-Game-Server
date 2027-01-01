@@ -3,6 +3,7 @@
 name: blustone-game-server-integrated
 services:
   game-server:
+    labels: {observability.collect: "true"}
     build: .
     restart: unless-stopped
     logging: {driver: local, options: {max-size: 10m, max-file: "4"}}
@@ -21,6 +22,7 @@ services:
       WORLD_SUPPLY_CLAIM_LIFETIME: "${WORLD_SUPPLY_CLAIM_LIFETIME:-168h}"
       WORLD_SUPPLY_CLEANUP_INTERVAL: "${WORLD_SUPPLY_CLEANUP_INTERVAL:-1h}"
       FIGHT_ACCOUNT_ORIGIN: "${FIGHT_ACCOUNT_ORIGIN:-}"
+      FIGHT_EVENT_ICON: "${FIGHT_EVENT_ICON:-}"
       FIGHT_BANNER_IMAGE: "${FIGHT_BANNER_IMAGE:-}"
       FIGHT_EVENT_START: "${FIGHT_EVENT_START:-}"
       FIGHT_EVENT_END: "${FIGHT_EVENT_END:-}"

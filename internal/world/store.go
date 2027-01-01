@@ -320,7 +320,7 @@ func Open(path string, now func() time.Time) (*Store, error) {
 	// The lab runs one writer. Serialize read-modify-write transactions, including
 	// concurrent first requests. Credentials and profile data never enter SQLite.
 	db.SetMaxOpenConns(1)
-	if _, err = db.Exec("CREATE TABLE IF NOT EXISTS players(pvid INTEGER PRIMARY KEY, state BLOB NOT NULL)"); err != nil {
+	if _, err = db.Exec("CREATE TABLE IF NOT EXISTS players(pvid INTEGER PRIMARY KEY, state BLOB NOT NULL); CREATE TABLE IF NOT EXISTS erased_players(pvid INTEGER PRIMARY KEY)"); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -384,6 +384,14 @@ func (s *Store) apply(ctx context.Context, id uint32, run func(*Player, int64) R
 	err = tx.QueryRowContext(ctx, "SELECT state FROM players WHERE pvid=?", id).Scan(&before)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
+		// A request authenticated before account deletion may still be in flight.
+		var erased bool
+		if err = tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM erased_players WHERE pvid=?)", id).Scan(&erased); err != nil {
+			return Reply{}, err
+		}
+		if erased {
+			return reject("account deleted"), nil
+		}
 		p = *fresh(id, now)
 		p.BP = s.invites.withDefaults().Cap
 		p.SupplyBornMS = instant.UnixMilli()

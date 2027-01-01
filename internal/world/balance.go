@@ -67,6 +67,11 @@ type economy struct {
 }
 
 func (s *Server) loadBalance() error {
+	switch os.Getenv("WORLD_SUPPRESS_QUICK_RANK_UP") {
+	case "", "0", "1":
+	default:
+		return fmt.Errorf("WORLD_SUPPRESS_QUICK_RANK_UP must be 0 or 1")
+	}
 	var source fs.FS = balance.Defaults
 	if dir := os.Getenv("WORLD_BALANCE_DIR"); dir != "" {
 		source = os.DirFS(dir)

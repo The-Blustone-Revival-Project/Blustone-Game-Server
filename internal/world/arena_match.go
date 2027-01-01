@@ -129,6 +129,11 @@ func (p *Player) clubComplete(f url.Values, now int64) Reply {
 	if c.Active != uint32(target) {
 		return reject("wrong opponent")
 	}
+	return p.settleClub(metrics, now)
+}
+
+func (p *Player) settleClub(metrics [10]float64, now int64) Reply {
+	c := &p.Club
 	before := c.profile(p.PVID)
 	honor := c.Honor
 	p.advanceDaily("challenge", 1)

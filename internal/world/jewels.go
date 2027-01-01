@@ -41,13 +41,51 @@ type jewelMine struct {
 	Day      int64
 	FreeUsed bool
 	// Mile is stored in tenths to preserve the first fixture receipts.
-	// Awards counts complete cycles, Claimed covers this cycle only.
+	// Awards counts legacy 50-point cycles. Keep it frozen so those saves
+	// retain every paid point. Cycles counts subsequent 25-point redemptions.
+	Cycles                    int
 	Paid, Mile, Awards, Draws int
 	Claimed                   [3]bool
 	Owned                     []jewel
 }
 
-var mineSteps = [3]int{10, 30, 50}
+// The stock gem popup dispatches these literal keys. A different status
+// key silently prevents the client from opening the effect selector.
+var mineSteps = [3]int{5, 12, 25}
+
+const maxGemMileage = 1<<31 - 1
+
+func (m *jewelMine) lifetime() int { return m.Awards*50 + m.Mile/10 }
+func (m *jewelMine) progress() int { return m.lifetime() - (m.Awards+m.Cycles)*mineSteps[2] }
+
+// Accept already installed reference packs as well as fresh exports.
+// Preserve the artwork and pool IDs and check every selectable effect.
+func gemMileageReference(raw []byte) ([]byte, error) {
+	var rows []Object
+	if err := json.Unmarshal(raw, &rows); err != nil {
+		return nil, err
+	}
+	legacy := [3]int{10, 30, 50}
+	seen := map[[2]int]bool{}
+	for _, row := range rows {
+		mile, _ := row["mile"].(float64)
+		effect, _ := row["effect_id"].(float64)
+		i := slices.Index(mineSteps[:], int(mile))
+		if i < 0 {
+			i = slices.Index(legacy[:], int(mile))
+		}
+		key := [2]int{i, int(effect)}
+		if i < 0 || mile != float64(int(mile)) || effect != float64(key[1]) || key[1] < 1 || key[1] >= len(jewelStats) || seen[key] {
+			return nil, fmt.Errorf("invalid gem mileage or effect")
+		}
+		seen[key] = true
+		row["mile"] = mineSteps[i]
+	}
+	if len(seen) != len(mineSteps)*(len(jewelStats)-1) {
+		return nil, fmt.Errorf("incomplete gem mileage table")
+	}
+	return json.Marshal(rows)
+}
 
 type jewel struct {
 	Failed                        uint32 `json:"level_up_failed,omitempty"`
@@ -73,11 +111,11 @@ func (j jewel) view() Object {
 
 func (p *Player) validJewels(ids map[int]bool) bool {
 	m := &p.Mine
-	if m.Day < 0 || m.Paid < 0 || m.Paid > 10 || m.Mile < 0 || m.Mile > 500 || m.Mile%10 != 0 || m.Awards < 0 || m.Draws < len(m.Owned) {
+	if m.Day < 0 || m.Paid < 0 || m.Paid > 10 || m.Mile < 0 || m.Mile%10 != 0 || m.Awards < 0 || m.Awards > maxGemMileage/50 || m.lifetime() > maxGemMileage || m.Cycles < 0 || m.Cycles > m.lifetime()/mineSteps[2] || m.progress() < 0 || m.Draws < len(m.Owned) {
 		return false
 	}
 	for i, taken := range m.Claimed {
-		if taken && m.Mile < 10*mineSteps[i] {
+		if taken && m.progress() < mineSteps[i] {
 			return false
 		}
 	}
@@ -103,15 +141,15 @@ func (p *Player) validJewels(ids map[int]bool) bool {
 func (m *jewelMine) balance() Object {
 	status := []Object{}
 	for i, step := range mineSteps {
-		used, remain := m.Awards, 0
+		used, remain := m.Awards+m.Cycles, 0
 		if m.Claimed[i] {
 			used++
-		} else if m.Mile >= 10*step {
+		} else if m.progress() >= step {
 			remain = 1
 		}
 		status = append(status, Object{"mile": step, "used": used, "remain": remain})
 	}
-	return Object{"mile": m.Awards*50 + m.Mile/10, "status": status}
+	return Object{"mile": m.lifetime(), "status": status}
 }
 
 func (m *jewelMine) spare() int {
@@ -172,7 +210,7 @@ func (p *Player) jewels(path string, f url.Values, now int64, odds gemGacha, rol
 		m.FreeUsed = true
 	case "/gem/PaidGacha":
 		n, valid := number(f, "repat_count")
-		if !valid || n != 1 && n != 10 || f.Get("price_type") != "1" || m.Paid+n > 10 || p.Free < 25*n || m.Mile+10*n > 500 {
+		if !valid || n != 1 && n != 10 || f.Get("price_type") != "1" || m.Paid+n > 10 || p.Free < 25*n || m.lifetime() > maxGemMileage-n {
 			return reject("invalid premium draw")
 		}
 		p.Free -= 25 * n
@@ -185,13 +223,13 @@ func (p *Player) jewels(path string, f url.Values, now int64, odds gemGacha, rol
 	case "/gem/MileageGacha":
 		step, valid := number(f, "mile")
 		i := slices.Index(mineSteps[:], step)
-		if !valid || i < 0 || m.Mile < 10*step || m.Claimed[i] {
+		if !valid || i < 0 || m.progress() < step || m.Claimed[i] {
 			return reject("no mileage reward")
 		}
 		m.Claimed[i] = true
 		if !slices.Contains(m.Claimed[:], false) {
-			m.Awards++
-			m.Mile = 0
+			// Carry any excess from a bundle into the next cycle.
+			m.Cycles++
 			m.Claimed = [3]bool{}
 		}
 	default:

@@ -18,9 +18,15 @@ discovery.relabel "fixture_world" {
   rule {
     source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
     action = "keep"
-    regex = "fixture-world"
+    regex = "fixture-world|game-server|fight-club|fight-club-event|fulfillment"
   }
   rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label = "service_name"
+  }
+  rule {
+    source_labels = ["service_name"]
+    regex = "game-server"
     target_label = "service_name"
     replacement = "fixture-world"
   }
@@ -39,7 +45,24 @@ loki.source.docker "fixture_world" {
   host = "unix:///var/run/docker.sock"
   targets = discovery.relabel.fixture_world.output
   refresh_interval = "5s"
+  forward_to = [loki.process.club_windows.receiver]
+}
+
+// Keep existing game diagnostics. For the three new processes accept only
+// the fixed, numeric summary schema, never arbitrary application logs.
+loki.process "club_windows" {
   forward_to = [loki.write.local.receiver]
+  stage.match {
+    selector = `{service_name=~"fight-club|fight-club-event|fulfillment"} !~ "^\\{\"schema\":\"blustone_(club|event|fulfillment)\\.v1\","`
+    action = "drop"
+    drop_counter_reason = "non_metric_club_log"
+  }
+  stage.match {
+    selector = `{job="blustone-fixture-world"} |~ "^\\{\"schema\":\"blustone_(ranking|club|event|fulfillment)\\.v1\","`
+    stage.static_labels {
+      values = { club_summary = "true" }
+    }
+  }
 }
 loki.write "local" {
   endpoint {

@@ -209,10 +209,14 @@ func TestLiveClubSocket(t *testing.T) {
 	challenge(t, s, 54, 53, 0, 1)
 	victory(t, s, 54, 53, "0", 1)
 	check(54)
+	index.metrics.take()
 	cmd.Process.Kill()
 	cmd.Wait()
 	if call(t, s, "/arena/GetMyRank", 54, 1).(Object)["rank"] != float64(1) {
 		t.Fatal("fallback")
+	}
+	if v := index.metrics.take(); v.Fallbacks == 0 || v.Unavailable+v.Timeout == 0 || v.DirectSQL != 0 {
+		t.Fatal(v)
 	}
 	start()
 	for index.rebuilding.Load() {
@@ -220,6 +224,9 @@ func TestLiveClubSocket(t *testing.T) {
 	}
 	index.retry.Store(0)
 	check(54)
+	if v := index.metrics.take(); v.Hits == 0 {
+		t.Fatal(v)
+	}
 }
 
 func TestLiveClubReaders(t *testing.T) {

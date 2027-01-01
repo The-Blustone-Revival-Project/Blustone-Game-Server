@@ -131,6 +131,12 @@ func (s *Server) Load(catalog, root string) error {
 		if err != nil || !json.Valid(data) || !s.catalog[path] {
 			return fmt.Errorf("invalid reference %s", name)
 		}
+		if name == "GetMileageGemGacha" {
+			data, err = gemMileageReference(data)
+			if err != nil {
+				return fmt.Errorf("%s: %w", name, err)
+			}
+		}
 		if name == "GetCard" || name == "GetItem" {
 			data, err = filterAwakenedAliases(name, data)
 			if err != nil {
@@ -677,12 +683,11 @@ func (s *Server) handle(r *http.Request) Reply {
 		case "/roulette/GetReference", "/roulette/GetInstance", "/roulette/DrawRoulette":
 			return p.roulette(path, f, now)
 		case "/lobby/Enter":
-			// An unreachable battle blocks missions and prevents Search.roll
-			// from ever advancing. Keep all spending and daily limits intact.
-			if run := p.Search.Active; run != nil && !s.searchTargets[run.Play.Ref] {
-				p.Search.Active = nil
+			if recovery := s.recoverBattles(p, now); recovery.Code != 1 {
+				return recovery
 			}
 			out := p.lobby(who)
+			out["web_event"] = s.villageEvents(now)
 			out["gacha_specific"] = s.selectionPool(3)
 			out["gacha_specific_only_4"] = s.selectionPool(4)
 			if p.dispatchActive() {

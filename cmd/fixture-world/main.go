@@ -47,6 +47,7 @@ func main() {
 			log.Error("invalid_fight_club_config")
 			os.Exit(1)
 		}
+		go store.ReportRanking()
 		if err = store.TickFightClub(context.Background()); err != nil {
 			log.Error("fight_club_startup_failed", "error", err)
 			os.Exit(1)
@@ -104,7 +105,7 @@ func main() {
 		os.Exit(1)
 	}
 	game := &world.Server{Store: store, Validate: validate, Log: log}
-	if err = game.ConfigureFightEvent(os.Getenv("FIGHT_ACCOUNT_ORIGIN"), os.Getenv("FIGHT_BANNER_IMAGE"), os.Getenv("FIGHT_EVENT_START"), os.Getenv("FIGHT_EVENT_END")); err != nil || os.Getenv("FIGHT_ACCOUNT_ORIGIN") != "" && (tracking != "1" || supplies != "1") {
+	if err = game.ConfigureFightEvent(os.Getenv("FIGHT_ACCOUNT_ORIGIN"), os.Getenv("FIGHT_BANNER_IMAGE"), os.Getenv("FIGHT_EVENT_ICON"), os.Getenv("FIGHT_EVENT_START"), os.Getenv("FIGHT_EVENT_END")); err != nil || os.Getenv("FIGHT_ACCOUNT_ORIGIN") != "" && (tracking != "1" || supplies != "1") {
 		log.Error("invalid_fight_event_configuration")
 		os.Exit(1)
 	}

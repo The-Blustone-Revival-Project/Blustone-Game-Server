@@ -62,6 +62,14 @@ rounded up. Continue across wave boundaries. The first enemy gets the
 balance, or the entire budget in a solo encounter. For example, the three
 enemies at stage 465 receive 18,149, 35,231 and 103,620 in spawn order.
 
+The optional `encounters` map in `cruise-enemies.json` is keyed by Cruise
+stage number. Each entry specifies fuel and an ordered lineup of one to
+three opponents. Each opponent specifies resource prefix, title, attribute,
+star rank, numeric level and ordinary transcendence (`overcome`). The
+last opponent forms the boss wave. Area 465 uses 10 fuel and three 5★
+T3 opponents at levels 5, 5 and 30. Changing power profiles leaves these
+values intact.
+
 Named enemies use their hunter catalog role. For beasts, `beast_roles`
 can override the template role by resource prefix. The four `profiles`
 weight HP, attack and defense as percentages of the template stats before
@@ -344,7 +352,20 @@ Daily free draws, paid singles, all eleven slots of a 10+1 and each
 mileage redemption use independent rolls from this distribution. There
 is no minimum above one star. At the defaults a bundle has about a 10.5%
 chance of at least one five-star gem. The selected family, rotating
-equipment slots, prices and mileage milestones are unchanged.
+equipment slots and prices are unchanged.
+
+The stock gem buttons require 5, 12 and 25 paid draws. One paid single
+earns one point and a 10+1 earns ten. Each milestone grants one gem from
+the selected family. Claims may arrive in any order. After all three,
+the next cycle uses any mileage above 25. The ten paid draws per day
+limit remains in force. Free and reward draws do not advance mileage.
+
+The server maps older 10/30/50 reference packs to the client keys at
+startup. Existing saves keep all earned points, including 50 for each
+previously completed cycle. Earlier claims count against the corresponding
+reward positions. This can unlock additional rewards on older accounts.
+Verify on a freshly opened client by tapping a lit milestone, selecting
+a family and checking inventory and claim status after relaunch.
 
 ## Gem polishing
 
@@ -492,6 +513,21 @@ policy fields receive full refunds. Victory consumes the reserved resources.
 A duplicate result cannot issue another refund. Dispatch cancellation has
 separate rules.
 
+### Interrupted battles at login
+
+On `/lobby/Enter`, settle unfinished Cruise and Abyss reservations using
+the saved refund switches before returning fuel and its regeneration timer.
+The next `/lobby/GetAbyss` reflects the restored entry for the same player
+day. Entries never carry over into the next day's allowance.
+
+An interrupted Missing Hunters search counts as a zero-wave defeat. The
+next `/lobby/GetItemInven` includes the returned helium. The used partner
+and attempt still count. The free tutorial remains retryable.
+
+Ranked [Fight Club](fight-club.md) battles follow the forfeit and cutoff
+rules. Login preserves dispatches, Mirage HP and pending rewards, and
+Blitz timeouts. Background polls do not trigger this recovery.
+
 ## Abyss Excavation
 
 Edit [abyss.json](../config/balance/abyss.json) and restart the server.
@@ -557,6 +593,18 @@ The server accepts a supported shot level on 10+1 ticket requests from
 clients that play it. Ticket singles, free events and the tutorial do
 not pay shot bonuses. The client reports the level. The server checks
 the level and payment, but cannot verify aim from the request.
+
+### Quick Rank Up offers
+
+Leave `WORLD_SUPPRESS_QUICK_RANK_UP` unset or set it to `1` to backdate hunter
+`regdate` by 3,601 seconds in client responses. This puts new acquisitions
+outside the client's one-hour offer window while preserving acquisition order.
+Saved dates and account exports keep the original times. Verify the village
+icon and the immediate popup separately on a device after rollout.
+
+Set `WORLD_SUPPRESS_QUICK_RANK_UP=0` to send the actual acquisition times
+and allow the normal client countdown. This setting does not configure
+billing. Restart the server after changing it.
 
 ### Scheduling active recruitment banners
 

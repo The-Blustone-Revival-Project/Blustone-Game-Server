@@ -1,0 +1,1259 @@
+{
+  "uid": "blustone-club-health",
+  "title": "Blustone - Fight Club and rewards",
+  "tags": [
+    "blustone",
+    "fight-club"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Index enabled - latest",
+      "description": "1 means configured. Check read outcomes below for actual availability.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Enabled",
+          "expr": "max(last_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Enabled\" | unwrap metric | __error__=\"\" [3m]))",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No samples",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Index hits - 5m",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Hits",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Hits\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No samples",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Fallback reads - 5m",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Fallbacks",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Fallbacks\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No samples",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Fallback share - 5m",
+      "description": "No percentage when idle. Excludes writes, probes and SQL-only operation.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "SQL %",
+          "expr": "100 * sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Fallbacks\" | unwrap metric | __error__=\"\" [5m])) / ((sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Hits\" | unwrap metric | __error__=\"\" [5m])) + sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Fallbacks\" | unwrap metric | __error__=\"\" [5m]))) > 0)",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "No samples",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Ranking reads - rolling 5m",
+      "description": "NearDeadline counts successful reads at 60 ms or more. DirectSQL means the index was disabled.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Hits",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Hits\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "B",
+          "legendFormat": "Fallbacks",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Fallbacks\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "C",
+          "legendFormat": "DirectSQL",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"DirectSQL\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "D",
+          "legendFormat": "NearDeadline",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"NearDeadline\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No samples",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Why reads fell back - rolling 5m",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Timeout",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Timeout\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "B",
+          "legendFormat": "Conflict",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Conflict\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "C",
+          "legendFormat": "Unavailable",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Unavailable\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "D",
+          "legendFormat": "Cooldown",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Cooldown\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "E",
+          "legendFormat": "Invalid",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Invalid\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "F",
+          "legendFormat": "OtherHTTP",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"OtherHTTP\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No samples",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Peak latency - rolling 5m",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "MaxReadMS",
+          "expr": "max(max_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"MaxReadMS\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "B",
+          "legendFormat": "MaxSQLMS",
+          "expr": "max(max_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"MaxSQLMS\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "C",
+          "legendFormat": "MaxUpdateMS",
+          "expr": "max(max_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"MaxUpdateMS\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "D",
+          "legendFormat": "MaxRequestMS",
+          "expr": "max(max_over_time({club_summary=\"true\", service_name=\"fight-club\"} | json metric=\"MaxRequestMS\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "E",
+          "legendFormat": "Read deadline",
+          "expr": "vector(80)",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "No samples",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Score updates and recovery - rolling 5m",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Updates",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Updates\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "B",
+          "legendFormat": "MissedUpdates",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"MissedUpdates\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "C",
+          "legendFormat": "Restored",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Restored\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "D",
+          "legendFormat": "Superseded",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Superseded\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "E",
+          "legendFormat": "RestoreFailures",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"RestoreFailures\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "F",
+          "legendFormat": "Rebuilding",
+          "expr": "max(max_over_time({club_summary=\"true\", service_name=\"fixture-world\"} | json metric=\"Rebuilding\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No samples",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Rank service - rolling 5m",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Reads",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fight-club\"} | json metric=\"Reads\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "B",
+          "legendFormat": "Writes",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fight-club\"} | json metric=\"Writes\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "C",
+          "legendFormat": "Snapshots",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fight-club\"} | json metric=\"Snapshots\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "D",
+          "legendFormat": "Conflicts",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fight-club\"} | json metric=\"Conflicts\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "E",
+          "legendFormat": "Rejected",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fight-club\"} | json metric=\"Rejected\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "F",
+          "legendFormat": "PeakActive",
+          "expr": "max(max_over_time({club_summary=\"true\", service_name=\"fight-club\"} | json metric=\"PeakActive\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No samples",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Board entries - latest minute",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Entries",
+          "expr": "max(last_over_time({club_summary=\"true\", service_name=\"fight-club\"} | json metric=\"Entries\" | unwrap metric | __error__=\"\" [2m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No samples",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Event API - rolling 5m",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Views",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fight-club-event\"} | json metric=\"Views\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "B",
+          "legendFormat": "Queued",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fight-club-event\"} | json metric=\"Queued\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "C",
+          "legendFormat": "Duplicate",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fight-club-event\"} | json metric=\"Duplicate\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "D",
+          "legendFormat": "Rejected",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fight-club-event\"} | json metric=\"Rejected\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "E",
+          "legendFormat": "Closed",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fight-club-event\"} | json metric=\"Closed\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "F",
+          "legendFormat": "Failed",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fight-club-event\"} | json metric=\"Failed\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No samples",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Fulfillment queue work - rolling 5m",
+      "description": "Acknowledged deliveries can include retries. Submitted means a supply was queued.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Battles",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fulfillment\"} | json metric=\"Battles\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "B",
+          "legendFormat": "Claims",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fulfillment\"} | json metric=\"Claims\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "C",
+          "legendFormat": "Submitted",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fulfillment\"} | json metric=\"Submitted\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "D",
+          "legendFormat": "Receipts",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fulfillment\"} | json metric=\"Receipts\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "E",
+          "legendFormat": "Retries",
+          "expr": "sum(sum_over_time({club_summary=\"true\", service_name=\"fulfillment\"} | json metric=\"Retries\" | unwrap metric | __error__=\"\" [5m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No samples",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Outstanding grants - latest",
+      "description": "Paused = 1 requires review. A negative gauge means unavailable.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Unsent",
+          "expr": "max(last_over_time({club_summary=\"true\", service_name=\"fulfillment\"} | json metric=\"Unsent\" | unwrap metric | __error__=\"\" [2m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "B",
+          "legendFormat": "InFlight",
+          "expr": "max(last_over_time({club_summary=\"true\", service_name=\"fulfillment\"} | json metric=\"InFlight\" | unwrap metric | __error__=\"\" [2m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "C",
+          "legendFormat": "Paused",
+          "expr": "max(last_over_time({club_summary=\"true\", service_name=\"fulfillment\"} | json metric=\"Paused\" | unwrap metric | __error__=\"\" [2m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "D",
+          "legendFormat": "GaugeError",
+          "expr": "max(last_over_time({club_summary=\"true\", service_name=\"fulfillment\"} | json metric=\"GaugeError\" | unwrap metric | __error__=\"\" [2m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No samples",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Oldest outstanding grant - latest",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 36,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "OldestSeconds",
+          "expr": "max(last_over_time({club_summary=\"true\", service_name=\"fulfillment\"} | json metric=\"OldestSeconds\" | unwrap metric | __error__=\"\" [2m]))",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "No samples",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Summary coverage - samples in 3m",
+      "description": "Expect about three per enabled process. Zero means no recent telemetry.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "fixture-world",
+          "expr": "sum(count_over_time({club_summary=\"true\", service_name=\"fixture-world\"} [3m])) or vector(0)",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "B",
+          "legendFormat": "fight-club",
+          "expr": "sum(count_over_time({club_summary=\"true\", service_name=\"fight-club\"} [3m])) or vector(0)",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "C",
+          "legendFormat": "fight-club-event",
+          "expr": "sum(count_over_time({club_summary=\"true\", service_name=\"fight-club-event\"} [3m])) or vector(0)",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        },
+        {
+          "refId": "D",
+          "legendFormat": "fulfillment",
+          "expr": "sum(count_over_time({club_summary=\"true\", service_name=\"fulfillment\"} [3m])) or vector(0)",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "${DS_LOKI}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No samples",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    }
+  ],
+  "__inputs": [
+    {
+      "name": "DS_LOKI",
+      "type": "datasource",
+      "label": "Loki",
+      "pluginId": "loki",
+      "pluginName": "Loki"
+    }
+  ]
+}

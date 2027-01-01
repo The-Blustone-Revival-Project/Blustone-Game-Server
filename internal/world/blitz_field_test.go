@@ -166,6 +166,7 @@ func TestBlitzField(t *testing.T) {
 	s = server(t, db)
 	s.Store.track = true
 	set(fight + 1)
+	call(t, s, "/lobby/Enter", uid, 1)
 	finish := func(my, enemy string, code int) Object {
 		t.Helper()
 		return run("CombatEnd", code, "my", my, "enemy", enemy)

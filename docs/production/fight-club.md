@@ -7,8 +7,51 @@ Candidate for the integrated world. See [rules and evidence](../fight-club.md) f
 1. Back up the world and PV. Stop the old publisher, let PV drain its queue, then remove the obsolete statistics grants and configuration. Install Queue's gameplay contracts and subscriptions with the real identity and world number. World 4 in the sample is synthetic. Test is world 1.
 2. Set PLAYER_STATISTICS_WORLDS on updated PV and WORLD_GAMEPLAY_ENABLED=1 on the world. Retain journeys, gameplay_cutover, gameplay_outbox and the FC tables together. On first upgrade existing records produce a progress baseline, never historical battle wins. Each revision carries its private My Page projection. Each real settled attack additionally carries battle ID, season, UTC settlement time, win or loss and revenge flag. No ranking index publishes events. Watch outbox size and oldest due row, and dead letters on each destination.
 3. Configure only the My Page and Fight Club validation subscriptions. The broker strips private progress from the battle copy. If no event is planned, omit the second subscription instead of accumulating unconsumed attacks. Enable it before the first eligible battle. Start a single private fulfillment instance per participating world with an approved budget, operator DM recipient and fresh event ledger. Grant it consume on battles-world-N, claims-world-N and grant-results-N and publish on supply-world-N and notification. The event identity may publish only claims-world-N.
-4. Set WORLD_SUPPLIES_ENABLED=1 with a 168h lifetime. Deploy the Natara pause template, device-bound Transport routes, PV and the private WebView per their instructions. Only after verification enable FIGHT_ACCOUNT_ORIGIN (HTTPS account origin), FIGHT_BANNER_IMAGE (trusted HTTPS 640×280 image), FIGHT_EVENT_START and FIGHT_EVENT_END (RFC3339 inclusive start, exclusive end). Leave all four unset to hide the banner. Confirm native launch token substitution and a repeat visit after ten minutes on a device. Keep query strings out of logs.
+4. Set WORLD_SUPPLIES_ENABLED=1 with a 168h lifetime. Deploy the Natara pause template, device-bound Transport routes, PV and the private WebView per their instructions. After verification set FIGHT_ACCOUNT_ORIGIN (HTTPS account origin served through Transport), FIGHT_EVENT_START and FIGHT_EVENT_END (RFC3339 inclusive start, exclusive end). Match the event and fulfillment windows. Set at least one of FIGHT_EVENT_ICON (trusted HTTPS square PNG for the village) and FIGHT_BANNER_IMAGE (trusted HTTPS 640x280 image for the front banner). Leave all five unset to disable both entry points. Keep query strings out of logs.
 5. Reconcile the claim receipt and grant ID in fulfillment against event_grants in the game database. A supply acknowledgement is not player collection. The game stores campaign ID, installation and collection timestamps independently of campaign cleanup. If a player has been erased no new parcel is created. During rollback hide the banner and stop issuance first. Preserve both ledgers, pending jobs and outbox. Do not restore only one component or replay currency by hand.
+
+## Village web event button
+
+The village uses the top-level `ret_data.web_event` array from
+`/lobby/Enter`. A row contains numeric `order`, `begin_utc` and `end_utc`
+(Unix seconds for the times), plus `icon_url` and `target_url`. Send an
+empty array to clear the marker on the next entry. The native client
+formats the fixed `/web/fight-club?web_token=%s` URL with its web login
+token. No token belongs in the image URL or game response.
+
+The recovered MAIN_ICON layout has five shared right-side buttons,
+110 by 110 units on a 95-unit pitch. Start with a transparent square
+icon and keep visible artwork inside roughly 90 units. The client
+assigns the actual position alongside built-in events.
+
+1. With a synthetic account that has cleared n_01_10, cold start during
+   the event before opening My Page. Verify that the button appears,
+   the icon loads over HTTPS and the other shortcuts remain usable.
+   MakeEventBadge returns early if GetWebLoginToken is empty. If missing,
+   compare with a return to the village after opening My Page and check
+   whether /pv_account/get_token ran. Never record token values.
+2. Tap the icon, check that the native WebView shows the correct player's
+   progress and reopen after ten minutes. Check a claim and its receipt.
+3. Re-enter the lobby after expiry and verify the button disappears.
+   Check the front banner independently if both images are configured.
+
+## Account lifecycle checks before enabling the banner
+
+- Install the Event and Fulfillment queue contracts and independent
+  consumer permissions. Use world 1 for Test in place of example world 4.
+  Mount separate PRIVACY_PV_ORIGIN, PRIVACY_PV_CA, PRIVACY_PV_CERT and
+  PRIVACY_PV_KEY settings on each worker. Add both roles to PV's
+  SERVICE_MESSAGES_CONFIG_FILE with exports and erasures enabled.
+- Use a synthetic account to verify the signed archive has the world's
+  fight_club section, both Service-event and Service-fulfillment folders,
+  and no opposing player IDs in Fight Club records. Check separate deletion
+  receipts for all three. The rank process owns no durable player data.
+- Keep erased_players with the world database. Erasure invalidates the
+  ranking generation and blocks stale first-save requests. A gameplay
+  reset remains independent. Check a delayed battle and grant after
+  erasure and verify they do not restore data or replenish the budget.
+- Reconcile old deletions before permitting replay after restore. Never
+  run a privacy worker against a different ledger on the same queue.
 
 ## Components and persistence
 

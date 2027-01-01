@@ -42,9 +42,9 @@ func TestGemGachaEverySlotRolls(t *testing.T) {
 		{"/gem/DailyFreeGacha", "effect_id=1", 1},
 		{"/gem/PaidGacha", "pool_id=1&price_type=1&repat_count=1", 1},
 		{"/gem/PaidGacha", "pool_id=1&price_type=1&repat_count=10", 11},
-		{"/gem/MileageGacha", "effect_id=1&mile=10", 1},
-		{"/gem/MileageGacha", "effect_id=1&mile=30", 1},
-		{"/gem/MileageGacha", "effect_id=1&mile=50", 1},
+		{"/gem/MileageGacha", "effect_id=1&mile=5", 1},
+		{"/gem/MileageGacha", "effect_id=1&mile=12", 1},
+		{"/gem/MileageGacha", "effect_id=1&mile=25", 1},
 	} {
 		form, err := url.ParseQuery(tc.form)
 		if err != nil {
@@ -166,9 +166,9 @@ func TestJewelMine(t *testing.T) {
 	if len(inv()) != 11 || !reflect.DeepEqual(inv(), bundle["gem"]) || bundle["user"].(Object)["free_iap_qty"] != float64(0) {
 		t.Fatal("bundle")
 	}
-	call(t, s, mileage, id, 1, "mile", "10", "effect_id", "1")
-	call(t, s, mileage, id, 2001, "mile", "10", "effect_id", "1")
-	call(t, s, mileage, id, 2001, "mile", "30", "effect_id", "1")
+	call(t, s, mileage, id, 1, "mile", "5", "effect_id", "1")
+	call(t, s, mileage, id, 2001, "mile", "5", "effect_id", "1")
+	call(t, s, mileage, id, 2001, "mile", "12", "effect_id", "1")
 	a, b := inv()[0].(Object)["inst_id"], inv()[1].(Object)["inst_id"]
 	for _, v := range []string{fmt.Sprintf("[%v,%v]", a, a), fmt.Sprintf("[%v,99999999]", a), "[0]", "[2.5]", "[]"} {
 		call(t, s, sell, id, 2001, "inst_id_list", v)
@@ -183,25 +183,91 @@ func TestJewelMine(t *testing.T) {
 		t.Fatal("targeted free draw")
 	}
 	draw(2001)
-	for day := 1; day <= 4; day++ {
+	for day := 1; day <= 2; day++ {
 		s.Store.now = func() time.Time { return time.Unix(1800000000+int64(day)*daySeconds, 0) }
 		if _, err := s.Store.apply(context.Background(), id, func(p *Player, _ int64) Reply { p.Free = 250; return ok(nil) }); err != nil {
 			t.Fatal(err)
 		}
 		paid(10, 1)
 	}
-	for _, step := range []int{30, 50} {
+	for _, step := range []int{25, 12} {
 		call(t, s, mileage, id, 1, "mile", fmt.Sprint(step), "effect_id", "1")
 		call(t, s, mileage, id, 2001, "mile", fmt.Sprint(step), "effect_id", "1")
 	}
+	s.Store.Close()
+	s = server(t, db)
+	s.Store.now = func() time.Time { return time.Unix(1800000000+2*daySeconds, 0) }
 	balance := call(t, s, info, id, 1).(Object)["mileage"].(Object)
-	if balance["mile"] != float64(50) {
+	if balance["mile"] != float64(30) {
 		t.Fatal("lifetime mileage")
 	}
 	for _, v := range balance["status"].([]any) {
-		if v.(Object)["used"] != float64(1) || v.(Object)["remain"] != float64(0) {
+		want := float64(0)
+		if v.(Object)["mile"] == float64(5) {
+			want = 1
+		}
+		if v.(Object)["used"] != float64(1) || v.(Object)["remain"] != want {
 			t.Fatal("reward reset")
 		}
+	}
+	call(t, s, mileage, id, 1, "mile", "5", "effect_id", "12")
+	call(t, s, mileage, id, 2001, "mile", "5", "effect_id", "12")
+}
+
+func TestGemMileageClientKeys(t *testing.T) {
+	s := server(t, ":memory:")
+	ref := s.refs["/reference/GetMileageGemGacha"]
+	var rows []struct {
+		Mile   int
+		Effect int `json:"effect_id"`
+	}
+	if err := json.Unmarshal(ref, &rows); err != nil || len(rows) != 36 {
+		t.Fatal(err, len(rows))
+	}
+	seen := map[[2]int]bool{}
+	for _, r := range rows {
+		seen[[2]int{r.Mile, r.Effect}] = true
+	}
+	for i, step := range []int{5, 12, 25} {
+		for effect := 1; effect <= 12; effect++ {
+			if !seen[[2]int{step, effect}] {
+				t.Fatal(step, effect)
+			}
+		}
+		p := Player{NextID: 1, Tutorial: []Tutorial{{Kind: 49}}, Free: 25}
+		p.Mine.Mile = (step - 1) * 10
+		claim := func() int {
+			return p.jewels("/gem/MileageGacha", url.Values{"mile": {fmt.Sprint(step)}, "effect_id": {"12"}}, 1800000000, s.balance.gems, func(int) int { return 0 }).Code
+		}
+		if claim() != 2001 {
+			t.Fatal("early", step)
+		}
+		draw := p.jewels("/gem/PaidGacha", url.Values{"price_type": {"1"}, "pool_id": {"1"}, "repat_count": {"1"}}, 1800000000, s.balance.gems, func(int) int { return 0 })
+		if draw.Code != 1 {
+			t.Fatal(draw)
+		}
+		row := p.Mine.balance()["status"].([]Object)[i]
+		if row["mile"] != step || row["remain"] != 1 || row["used"] != 0 {
+			t.Fatal(row)
+		}
+		if claim() != 1 || claim() != 2001 || p.Free != 0 || len(p.Mine.Owned) != 2 || p.Mine.Owned[1].Family != 12 {
+			t.Fatal("claim", step)
+		}
+	}
+}
+
+func TestGemMileageOldSave(t *testing.T) {
+	var p Player
+	if err := json.Unmarshal([]byte(`{"Mine":{"Mile":300,"Awards":1,"Claimed":[true,false,false]}}`), &p); err != nil {
+		t.Fatal(err)
+	}
+	m := &p.Mine
+	if !p.validJewels(map[int]bool{}) || m.lifetime() != 80 || m.progress() != 55 {
+		t.Fatal(m)
+	}
+	rows := m.balance()["status"].([]Object)
+	if rows[0]["used"] != 2 || rows[0]["remain"] != 0 || rows[1]["used"] != 1 || rows[1]["remain"] != 1 {
+		t.Fatal(rows)
 	}
 }
 

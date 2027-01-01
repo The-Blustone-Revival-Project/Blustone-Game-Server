@@ -37,8 +37,9 @@ CREATE INDEX IF NOT EXISTS fc_unfinished ON fc_battles(season) WHERE finished IS
 `
 
 type competition struct {
-	carry int
-	index *clubIndex
+	metrics rankingCounters
+	carry   int
+	index   *clubIndex
 }
 type contest struct {
 	ctx   context.Context
@@ -83,7 +84,7 @@ func (s *Store) EnableFightClub(carry string, socket string) error {
 	}
 	s.competition = &competition{carry: n}
 	if socket != "" {
-		s.competition.index = newClubIndex(socket, s.db)
+		s.competition.index = newClubIndex(socket, s.db, &s.competition.metrics)
 	}
 	return nil
 }
