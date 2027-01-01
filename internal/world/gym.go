@@ -22,7 +22,7 @@ func (p *Player) lesson(path string, f url.Values) Reply {
 		return reject("select the captain and issued trainer")
 	}
 	c := p.card(id)
-	if c == nil || c.Ref != "009" || p.Battle != nil || p.dispatchActive() {
+	if c == nil || c.Ref != "009" || p.Battle != nil || p.dispatchConflict([5]int{id}) {
 		return reject("captain unavailable")
 	}
 	if receipt := p.Lessons[step]; receipt != nil {

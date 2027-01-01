@@ -107,7 +107,7 @@ func (p *Player) validExcavation() bool {
 	}
 	b := x.Active
 	return x.Log >= 0 && (b == nil || (activeKnown && x.Log > 0 && x.Log == b.ID && b.Deck == p.Deck &&
-		p.Battle == nil && p.Search.Active == nil && p.Club.Active == 0 && !p.dispatchActive()))
+		p.Battle == nil && p.Search.Active == nil && p.Club.Active == 0 && !p.dispatchConflict(b.Deck)))
 }
 
 // Roll attempts independently. A reserved battle keeps its original terms
@@ -193,7 +193,7 @@ func (s *Server) excavate(p *Player, path string, f url.Values, now int64, who I
 			}
 		} else {
 			terms := m.stages[index]
-			if !m.days[weekday] || p.AP < terms.Cost || a.Remaining <= 0 || p.Battle != nil || p.dispatchActive() || p.Search.Active != nil || p.Club.Active != 0 || p.Search.spent(helper) {
+			if !m.days[weekday] || p.AP < terms.Cost || a.Remaining <= 0 || p.Battle != nil || p.dispatchConflict(p.Deck) || p.Search.Active != nil || p.Club.Active != 0 || p.Search.spent(helper) {
 				return reject("excavation unavailable")
 			}
 			x.Log++

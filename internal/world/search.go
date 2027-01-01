@@ -333,9 +333,7 @@ func (s *Server) searchPower(p *Player, power int) bool {
 }
 
 func (p *Player) searchPartyBusy() bool {
-	// Timed Cruise dispatch has its own saved party and settlement.
-	// Keep the guided dispatch exclusive until its tutorial finishes.
-	return p.Battle != nil || p.Club.Active != 0 || (p.dispatchActive() && p.Dispatch.Count == 0)
+	return p.Battle != nil || p.Club.Active != 0 || p.dispatchConflict(p.Deck)
 }
 
 // Select Partner can show only recommendations in the Lapis lesson. The

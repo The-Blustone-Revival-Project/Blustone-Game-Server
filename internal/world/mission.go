@@ -78,7 +78,7 @@ func (p *Player) start(stages []Stage, f url.Values, now int64, refundFuel bool)
 			return reject("battle in progress")
 		}
 	} else {
-		if p.AP < st.Cost || (p.Dispatch != nil && p.Dispatch.Receipt == nil) {
+		if p.AP < st.Cost || p.dispatchConflict(deck) {
 			return reject("unavailable")
 		}
 		p.AP -= st.Cost

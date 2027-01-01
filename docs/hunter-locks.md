@@ -33,6 +33,19 @@ so an unassigned duplicate stays available. A timed dispatch reserves
 its actual participants through collection or cancellation. Saved deck
 membership can continue after collection.
 
+## Combat during a timed dispatch
+
+Use `dispatchConflict` on the actual attack party, including reserve slots
+and any Cruise overrides. Players can change exploration and Fight Club
+offense to a free lineup while the dispatch runs. Fight Club defense and
+friendly previews do not reserve attackers. The guided dispatch lesson
+retains its scripted sequence.
+
+Mirage keeps the floor roster and HP intact. Hide dispatched entries
+and filter the selected lineup for the duration of the job. Validate
+registration, revival and battle results against the available hunters.
+Collection or cancellation restores visibility without healing anyone.
+
 The tutorial reserves its issued trainers, first recruit until the dispatch
 lesson releases it, and original captain until promotion. Guided training
 uses its own exact trainer and target checks. A former captain has no

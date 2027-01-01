@@ -35,7 +35,8 @@ func (p *Player) setDeck(f url.Values) Reply {
 		if !p.formation(deck) {
 			return reject("unowned, duplicate or invalid member")
 		}
-		if decks[index] != deck && ((index == 0 && (p.Battle != nil || p.Search.Active != nil)) || index < 2 && p.dispatchActive() || index == 3 && p.Club.Active != 0) {
+		if decks[index] != deck && ((index == 0 && (p.Battle != nil || p.Search.Active != nil || p.Abyss.Active != nil || p.dispatchConflict(deck))) ||
+			index == 1 && p.dispatchActive() || index == 3 && (p.Club.Active != 0 || p.dispatchConflict(deck))) {
 			return reject("party busy")
 		}
 		decks[index] = deck

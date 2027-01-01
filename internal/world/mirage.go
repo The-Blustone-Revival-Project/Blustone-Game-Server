@@ -146,6 +146,12 @@ func (m Mirage) beginLocal(clock Calendar) int64 {
 	return clock.localTime(m.resetTime(clock)) - daySeconds - 1
 }
 
+// Hide absent hunters without removing their saved HP, first aid or progress.
+// End must validate against the same lineup the client received in GetInfo.
+func (p *Player) availableMirageDeck() []int {
+	return slices.DeleteFunc(append([]int{}, p.Mirage.Deck...), p.onDispatch)
+}
+
 func (r mirageRef) info(p *Player, f url.Values, now int64, busy bool, stats hunterStats) Reply {
 	fields := map[string]string{"entry": "entry", "inst_base": "inst_base", "inst_enemy": "inst_enemy", "ref_stair_list": "ref_stair", "ref_hero": "ref_hero"}
 	for _, key := range []string{"entry", "inst_base", "inst_enemy", "ref_stair_list", "ref_hero", "reset", "stay"} {
@@ -186,11 +192,14 @@ func (r mirageRef) info(p *Player, f url.Values, now int64, busy bool, stats hun
 	}
 	entries := []Object{}
 	for _, id := range slices.Sorted(maps.Keys(m.HP)) {
+		if p.onDispatch(id) {
+			continue
+		}
 		entries = append(entries, Object{"id": id, "mirage_remain_hp": m.HP[id]})
 	}
 	base := Object{
 		"bg_res": r.Background, "dlg_begin": "", "dlg_end": "", "new_record": 0,
-		"floor": m.Floor, "stair": m.Stair, "state": m.State, "deck": append([]int{}, m.Deck...),
+		"floor": m.Floor, "stair": m.Stair, "state": m.State, "deck": p.availableMirageDeck(),
 		"tier_percent": 0, "highest": m.Highest, "revive_price": m.firstAid(),
 		"begin_ltime": m.beginLocal(p.Supply),
 	}
@@ -205,7 +214,7 @@ func (r mirageRef) info(p *Player, f url.Values, now int64, busy bool, stats hun
 
 func (r mirageRef) handle(p *Player, path string, f url.Values, now int64, stats hunterStats) Reply {
 	m := &p.Mirage
-	busy := p.Battle != nil || p.Club.Active != 0 || p.Abyss.Active != nil || p.Search.Active != nil || p.dispatchActive()
+	busy := p.Battle != nil || p.Club.Active != 0 || p.Abyss.Active != nil || p.Search.Active != nil || (p.dispatchActive() && p.Dispatch.Count == 0)
 	switch path {
 	case "/mirage/GetInfo":
 		return r.info(p, f, now, busy, stats)
@@ -228,7 +237,7 @@ func (r mirageRef) handle(p *Player, path string, f url.Values, now int64, stats
 			if id == 0 {
 				continue
 			}
-			if seen[id] || m.HP[id] <= 0 {
+			if seen[id] || m.HP[id] <= 0 || p.onDispatch(id) {
 				return reject("ineligible Mirage hunter")
 			}
 			seen[id] = true
@@ -244,7 +253,7 @@ func (r mirageRef) handle(p *Player, path string, f url.Values, now int64, stats
 		id, v := number(f, "target_inst_id")
 		hp, eligible := m.HP[id]
 		price := m.firstAid()
-		if !v || !eligible || m.State != 1 {
+		if !v || !eligible || m.State != 1 || p.onDispatch(id) {
 			return reject("first aid unavailable")
 		}
 		if hp == 0 && price > 0 && p.Free >= price {
@@ -312,7 +321,8 @@ func (p *Player) finishRuins(f url.Values) Reply {
 	}
 	var enemies []*int
 	current := m.remaining()
-	if json.Unmarshal([]byte(f.Get("remain_deck_hp")), &actors) != nil || len(actors) == 0 || len(actors) != len(m.Deck) ||
+	party := p.availableMirageDeck()
+	if json.Unmarshal([]byte(f.Get("remain_deck_hp")), &actors) != nil || len(actors) == 0 || len(actors) != len(party) ||
 		json.Unmarshal([]byte(f.Get("remain_enemy_hp")), &enemies) != nil || len(enemies) != len(current) {
 		return reject("incomplete Mirage result")
 	}
@@ -320,7 +330,7 @@ func (p *Player) finishRuins(f url.Values) Reply {
 	alive := false
 	for _, row := range actors {
 		_, duplicate := hp[row.ID]
-		if duplicate || !slices.Contains(m.Deck, row.ID) || row.HP == nil || *row.HP < 0 || *row.HP > fullMirageHP {
+		if duplicate || !slices.Contains(party, row.ID) || row.HP == nil || *row.HP < 0 || *row.HP > fullMirageHP {
 			return reject("invalid Mirage health")
 		}
 		hp[row.ID] = *row.HP
@@ -348,7 +358,7 @@ func (p *Player) finishRuins(f url.Values) Reply {
 		return reject("nonterminal or stale result")
 	}
 	deck := []Object{}
-	for _, id := range m.Deck {
+	for _, id := range party {
 		if m.HP[id] <= 0 {
 			return reject("unconscious hunter")
 		}

@@ -32,6 +32,8 @@ func TestSearch(t *testing.T) {
 	job := call(t, s, "/mission/Entrust", 9, 1, "stage_id", stageID(4), "cnt", "1", "is_tuto", "0", "deck_type", "2").(Object)
 	ack("1", 2001)
 	ack("0", 1)
+	start("017", lantern, 2001)
+	call(t, s, "/world/SetDeck", 9, 1, "deck_info", `[{"type":1,"list":[2]}]`)
 	start("017", "other", 2001)
 	start("local_search_card_001", "", 2001)
 	if len(start("017", lantern, 1)["consume_result"].([]any)) != 0 {

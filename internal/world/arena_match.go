@@ -55,8 +55,8 @@ func (p *Player) attackTeam(stats hunterStats) *clubTeam {
 	return &team
 }
 func (p *Player) clubStart(f url.Values, stats hunterStats) Reply {
-	if p.Search.Active != nil {
-		return reject("Search active")
+	if p.Search.Active != nil || p.dispatchConflict(p.Club.Attack) {
+		return reject("attack party unavailable")
 	}
 	c := &p.Club
 	id, valid := clubID(f, "target_pvid")

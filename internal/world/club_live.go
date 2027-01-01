@@ -95,7 +95,7 @@ func (a *contest) serve(p *Player, who Identity, path string, f url.Values, stat
 		if !valid || id == 0 || uint32(id) == p.PVID || !slices.Contains(who.Friends, uint32(id)) {
 			return Reply{10177, nil}
 		}
-		if c.Active != 0 || p.Battle != nil || p.Abyss.Active != nil || p.Search.Active != nil || p.dispatchActive() {
+		if c.Active != 0 || p.Battle != nil || p.Abyss.Active != nil || p.Search.Active != nil || path == "/arena/BattleStart" && p.dispatchConflict(c.Attack) {
 			return reject("friendly match unavailable")
 		}
 		row, e := a.participant(uint32(id), 0)
@@ -235,7 +235,7 @@ func (a *contest) start(p *Player, f url.Values, stats hunterStats) Reply {
 	id, valid := clubID(f, "target_pvid")
 	bid, b := clubID(f, "bid")
 	target := uint32(id)
-	if !valid || !b || target == 0 || target == p.PVID || f.Has("deck_info") || p.Search.Active != nil || p.Battle != nil || p.dispatchActive() ||
+	if !valid || !b || target == 0 || target == p.PVID || f.Has("deck_info") || p.Search.Active != nil || p.Battle != nil || p.dispatchConflict(c.Attack) ||
 		(bid == 0 && f.Get("is_revenge") != "0") || (bid > 0 && f.Get("is_revenge") != "1") {
 		return reject("invalid Fight Club battle")
 	}

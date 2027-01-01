@@ -16,7 +16,17 @@ const (
 )
 
 func (p *Player) onDispatch(id int) bool {
-	return p.dispatchActive() && slices.Contains(p.Dispatch.Deck[:], id)
+	return id > 0 && p.dispatchActive() && slices.Contains(p.Dispatch.Deck[:], id)
+}
+
+// Only the departure lineup is away until collection. Check instance IDs,
+// including reserves, not hunter references or the saved dispatch preset.
+// The scripted dispatch lesson remains exclusive until its tutorial ends.
+func (p *Player) dispatchConflict(deck [5]int) bool {
+	if !p.dispatchActive() {
+		return false
+	}
+	return p.Dispatch.Count == 0 || slices.ContainsFunc(deck[:], p.onDispatch)
 }
 
 func (p *Player) tutorialReserved(id int) bool {

@@ -10,6 +10,58 @@ import (
 	"time"
 )
 
+func TestDispatchOnlyReservesDepartedHunters(t *testing.T) {
+	now := time.Unix(abyssSunday, 0)
+	s := liveServer(t, filepath.Join(t.TempDir(), "parallel.db"), &now, "")
+	const uid = 42
+	enroll(t, s, uid)
+	enroll(t, s, 43)
+	for i := 1; i <= 25; i++ {
+		winStage(t, s, uid, i)
+	}
+	ack(t, s, uid, 4, 0, 1)
+	ack(t, s, uid, 25, 0, 1)
+	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, _ int64) Reply {
+		p.AP = 200
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	set := func(rows string, code int) {
+		t.Helper()
+		call(t, s, "/world/SetDeck", uid, code, "deck_info", rows)
+	}
+	set(`[{"type":2,"list":[2]}]`, 1)
+	job := call(t, s, "/mission/Entrust", uid, 1, "stage_id", stageID(4), "deck_type", "2", "cnt", "1", "is_tuto", "0").(Object)
+	call(t, s, "/arena/FindRival", uid, 1)
+	challenge(t, s, uid, 43, 0, 2001)
+	abyss := func(code int) {
+		t.Helper()
+		call(t, s, "/abyss/Start", uid, code, "abyss_id", cavern, "stage_id", "a_01_01", "friend_leader_id", "0", "friend_pvid", "0", "vfid", lantern)
+	}
+	abyss(2001)
+	info := call(t, s, "/mirage/GetInfo", uid, 1, "reset", "1").(Object)
+	if len(info["entry"].([]any)) != 1 || !reflect.DeepEqual(info["inst_base"].(Object)["deck"], []any{1.0}) {
+		t.Fatal("Mirage offered a dispatched hunter")
+	}
+	call(t, s, "/mirage/RegisterDeck", uid, 2001, "inst_list", "[1,2]")
+	call(t, s, "/mirage/RegisterDeck", uid, 1, "inst_list", "[1]")
+	set(`[{"type":1,"list":[1]},{"type":4,"list":[1]}]`, 1)
+	set(`[{"type":4,"list":[1,0,0,0,2]}]`, 2001)
+	call(t, s, startPath, uid, 2001, "stage_id", stageID(4), "deck_inst_id_2", "2")
+	winStage(t, s, uid, 4)
+	abyss(1)
+	call(t, s, "/abyss/Complete", uid, 1, "abyss_id", cavern, "stage_id", "a_01_01", "log_id", "1", "play_info", `{"clear":1,"item_use":[]}`)
+	challenge(t, s, uid, 43, 0, 1)
+	victory(t, s, uid, 43, "0", 1)
+	now = now.Add(5 * time.Minute)
+	set(`[{"type":1,"list":[1,2]}]`, 2001)
+	winStage(t, s, uid, 4)
+	call(t, s, "/mission/EndEntrust", uid, 1, "entrust_id", fmt.Sprint(job["entrust_id"]))
+	set(`[{"type":1,"list":[1,2]}]`, 1)
+	call(t, s, "/mirage/RegisterDeck", uid, 1, "inst_list", "[1,2]")
+}
+
 func TestHunterLoadoutLocks(t *testing.T) {
 	for name, p := range map[string]Player{
 		"guided dispatch": {Dispatch: &Dispatch{}},

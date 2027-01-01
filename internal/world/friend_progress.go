@@ -37,7 +37,7 @@ func (p *Player) friendProgress(path string, who Identity, f url.Values) Reply {
 		if !slices.Contains(who.Friends, uint32(id)) {
 			return Reply{10177, nil}
 		}
-		if p.Club.Season == 0 || p.Club.Active != 0 || p.Battle != nil || p.Abyss.Active != nil || p.Search.Active != nil || p.dispatchActive() {
+		if p.Club.Season == 0 || p.Club.Active != 0 || p.Battle != nil || p.Abyss.Active != nil || p.Search.Active != nil || path == "/arena/BattleStart" && p.dispatchConflict(p.Club.Attack) {
 			return reject("friendly match unavailable")
 		}
 		for i, g := range guilds {
