@@ -5,6 +5,8 @@ from [Fixture World](https://github.com/The-Blustone-Revival-Project/Fixture-Wor
 The goal is to make player actions and persistent world data determine
 outcomes. The inherited economy and reward values are provisional.
 
+**Next Test deployment** — [Run the one-time Manda ticket repair](docs/production/integrated.md#one-time-manda-ticket-repair) while the world is offline.
+
 See [game balance](docs/balance.md) for gem polishing and guild benefits.
 See the [development plan](docs/development.md) for how to replace simulations
 incrementally and tune the game later. The existing executable and Docker

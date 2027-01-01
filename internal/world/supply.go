@@ -6,10 +6,17 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"net/url"
+	"strings"
 )
 
 const daySeconds = 86400
 const dailyVeteranXP = 20
+
+type episodeParcel struct {
+	ID         int
+	Chapter    string
+	Gold, Free int
+}
 
 // Counters advance on an actual supply visit. Missing a day never invents a claim.
 type Calendar struct {
@@ -32,8 +39,9 @@ type Calendar struct {
 	Fuel                                            [len(fuelWindows)]int64
 	WelcomeClaimed, AttendanceClaimed, LoginClaimed bool
 	ParcelID                                        int
-	CruiseParcels                                   []int `json:"cruise_parcels,omitempty"`
-	VincentParcel                                   int   `json:"vincent_parcel,omitempty"`
+	EpisodeParcels                                  []episodeParcel `json:"episode_parcels,omitempty"`
+	CruiseParcels                                   []int           `json:"cruise_parcels,omitempty"`
+	VincentParcel                                   int             `json:"vincent_parcel,omitempty"`
 	Expires                                         int64
 	Collected                                       bool
 }
@@ -251,6 +259,11 @@ func (c Calendar) specials(now int64) []Object {
 		for _, id := range c.CruiseParcels {
 			vincent(id, "Congratulations on reaching Stage 500!", string(items))
 		}
+	}
+	for _, parcel := range c.EpisodeParcels {
+		rows = append(rows, Object{"id": parcel.ID, "expire_date": 0, "npc_id": "N001", "title": "Episode " + strings.TrimPrefix(parcel.Chapter, "E") + " Reward",
+			"gold": parcel.Gold, "ap": 0, "bp": 0, "honor": 0, "free_iap": parcel.Free, "iap": 0, "user_exp": 0, "vip_exp": 0,
+			"is_skin_duplicate": 0, "str_id": "", "str_param": "", "item_list": "[]", "card_list": "[]", "gem_list": []Object{}, "skin_list": "[]"})
 	}
 	if c.BoxID != 0 && !c.BoxOpened && now < c.BoxExpires {
 		rows = append(rows, Object{"id": c.BoxID, "expire_date": c.BoxExpires, "npc_id": "N001", "title": "Summit supplies",

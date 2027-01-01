@@ -222,6 +222,17 @@ post-awakening step on hunters with partner recipes. The server publishes the
 same settings in GetCardAwaken. Material-only hunters and later steps keep
 their existing costs. A substitute ticket must match the natural star rank.
 
+## Transcendence tickets in shops
+
+The Manda shop's monthly 300-Manda offer for a four-star ticket (914)
+arrives in generated stock as a stack. Shop setup publishes transcendence
+tickets (912–914) as ranked resource cards so a purchase returns the
+instance ID required by training. They do not require an empty hunter slot.
+The Secret Shop's 903 and 904 offers are ordinary trainers.
+
+This applies to new purchases only. Previously issued stacks require a
+separate, audited conversion, one matching card per remaining unit.
+
 ## Fight Club invitations
 
 [Fight Club settings](../config/balance/fight-club.json) set the regeneration
@@ -399,13 +410,13 @@ limit follows the stock client. Activity Supply bonuses are separate.
 ## Hunter recruitment
 
 Ordinary Manda and unrestricted ticket draws select a star rank first,
-then choose uniformly among eligible hunters of that rank. Of the 97
-hunters in the catalog outside the Captain, 76 start in the general pool.
+then choose uniformly among eligible hunters of that rank. Of the 98
+hunters in the catalog, 77 start in the general pool, including Captain.
 The counts below apply before discovery unlocks and seasonal additions.
 
 | Stars | Hunters | Ordinary draw | 10+1 bonus slot |
 |---|---:|---:|---:|
-| 1 | 10 | 50% | 0% |
+| 1 | 11 | 50% | 0% |
 | 2 | 9 | 30% | 0% |
 | 3 | 30 | 15% | 75% |
 | 4 | 27 | 5% | 25% |

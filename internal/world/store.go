@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -197,6 +198,18 @@ func (p *Player) valid(id uint32) bool {
 			return false
 		}
 		ids[parcel] = true
+	}
+	for i, parcel := range p.Supply.EpisodeParcels {
+		if parcel.ID < 1 || parcel.ID >= p.NextID || ids[parcel.ID] || parcel.ID == p.Supply.ParcelID || parcel.ID == p.Supply.BoxID ||
+			parcel.Gold < 0 || parcel.Free < 0 || parcel.Gold == 0 && parcel.Free == 0 || !slices.Contains(p.EpisodeRewards, parcel.Chapter) {
+			return false
+		}
+		for _, earlier := range p.Supply.EpisodeParcels[:i] {
+			if earlier.Chapter == parcel.Chapter {
+				return false
+			}
+		}
+		ids[parcel.ID] = true
 	}
 	for _, parcel := range p.Supply.CruiseParcels {
 		if parcel < 1 || parcel >= p.NextID || ids[parcel] || parcel == p.Supply.ParcelID || parcel == p.Supply.BoxID {

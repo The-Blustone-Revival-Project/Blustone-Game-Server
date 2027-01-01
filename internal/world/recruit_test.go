@@ -282,7 +282,7 @@ func TestFullDormRejectsBundle(t *testing.T) {
 func TestRecruitCatalogAndOdds(t *testing.T) {
 	s := server(t, ":memory:")
 	seen := map[string]bool{}
-	for rank, want := range []int{0, 11, 11, 34, 41} {
+	for rank, want := range []int{0, 12, 11, 34, 41} {
 		if rank == 0 {
 			continue
 		}
@@ -291,14 +291,14 @@ func TestRecruitCatalogAndOdds(t *testing.T) {
 			t.Fatalf("rank %d got %d want %d", rank, len(pool), want)
 		}
 		for _, ref := range pool {
-			if seen[ref] || s.birth[ref] != rank || ref == "009" {
+			if seen[ref] || s.birth[ref] != rank {
 				t.Fatalf("bad recruit %s", ref)
 			}
 			seen[ref] = true
 		}
 	}
 	for i := 1; i <= 98; i++ {
-		if i != 9 && !seen[fmt.Sprintf("%03d", i)] {
+		if !seen[fmt.Sprintf("%03d", i)] {
 			t.Fatalf("missing hunter %03d", i)
 		}
 	}

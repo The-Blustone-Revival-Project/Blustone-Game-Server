@@ -27,12 +27,19 @@ func TestRecruitmentPools(t *testing.T) {
 	}
 	p := &Player{Book: map[string]int{}}
 	base := all(p, "")
-	for rank, want := range []int{0, 10, 9, 30, 27} {
+	for _, book := range []map[string]int{nil, {"009": 1}} {
+		for _, banner := range []string{"", "defense"} {
+			if !slices.Contains(rules.drawPool(s, book, 1, banner), "009") {
+				t.Fatal("Captain must be drawable at one star before and after discovery", banner)
+			}
+		}
+	}
+	for rank, want := range []int{0, 11, 9, 30, 27} {
 		if rank > 0 && len(s.generalPool(p, rank)) != want {
 			t.Fatal("general pool size", rank)
 		}
 	}
-	if len(base) != 76 || !slices.Contains(base, "055") || len(all(p, "bogus")) != 0 {
+	if len(base) != 77 || !slices.Contains(base, "055") || len(all(p, "bogus")) != 0 {
 		t.Fatal(base)
 	}
 	extras := map[string][]string{

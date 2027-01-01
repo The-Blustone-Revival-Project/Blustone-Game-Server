@@ -192,7 +192,7 @@ func (p *Player) inboxRows(now int64) []Object {
 }
 
 func (p *Player) claimInbox(ids []int, now int64) Reply {
-	if len(ids) == 0 || len(ids) > len(p.offers)+2+len(p.Supply.CruiseParcels) {
+	if len(ids) == 0 || len(ids) > len(p.offers)+2+len(p.Supply.CruiseParcels)+len(p.Supply.EpisodeParcels) {
 		return reject("invalid parcel list")
 	}
 	byID := map[int]supplyOffer{}
@@ -205,9 +205,19 @@ func (p *Player) claimInbox(ids []int, now int64) Reply {
 	for _, id := range p.Supply.CruiseParcels {
 		cruise[id] = true
 	}
+	episodes := make(map[int]episodeParcel, len(p.Supply.EpisodeParcels))
+	for _, parcel := range p.Supply.EpisodeParcels {
+		episodes[parcel.ID] = parcel
+	}
 	vincentCount := 0
 	legend := false
 	for _, id := range ids {
+		if parcel, ok := episodes[id]; ok {
+			delete(episodes, id)
+			total.gold += parcel.Gold
+			total.free += parcel.Free
+			continue
+		}
 		if cruise[id] {
 			delete(cruise, id)
 			vincentCount++
@@ -226,7 +236,7 @@ func (p *Player) claimInbox(ids []int, now int64) Reply {
 		}
 		if id == p.Supply.ParcelID && len(p.Supply.welcomeParcel(now)) == 1 {
 			p.Supply.Collected = true
-			total.gold = 250
+			total.gold += 250
 			continue
 		}
 		o, ok := byID[id]
@@ -263,6 +273,10 @@ func (p *Player) claimInbox(ids []int, now int64) Reply {
 	if vincentCount > 0 && vincentCount > p.hunterSlotsLeft() {
 		return reject("inventory full")
 	}
+	p.Supply.EpisodeParcels = slices.DeleteFunc(p.Supply.EpisodeParcels, func(parcel episodeParcel) bool {
+		_, pending := episodes[parcel.ID]
+		return !pending
+	})
 	out := p.collect(total, now)
 	if vincentCount > 0 {
 		cards := make([]Object, 0, vincentCount)

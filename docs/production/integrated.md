@@ -12,6 +12,41 @@ the [local tables](../setup.md#generate-reference-data) first.
 Set WORLD_ID to the newly registered ID. Use that same ID for private
 validation, mail and queue workers.
 
+## One-time Manda ticket repair
+
+**Pending next Test deployment.** Run this once when deploying the corrected shop. The old monthly 300-Manda
+offer saved 4★ Transcendence Tickets (914) as item stacks. Convert only
+remaining units backed by the player's Manda shop purchase history. Keep
+existing cards, lock state, Manda balances and purchase limits intact.
+No login or service startup triggers this command.
+
+1. Before downtime, build the standalone binary from the same Game Server
+   revision for the world host architecture. Use Go 1.27.4.
+   `CGO_ENABLED=0 GOOS=linux go build -trimpath -o /tmp/repair-manda-tickets ./cmd/repair-manda-tickets`
+2. During Test maintenance, stop the game server and all database writers.
+   Confirm the mounted Test database path and take a consistent, restorable
+   backup including any WAL. Run the binary as the database owner with
+   access only to the intended world volume. The normal container path is
+   `/data/world.db`. Use the actual mount path on the maintenance host.
+3. Run the read-only preview. Review the aggregate counts. If zero, skip
+   the write. Otherwise set `N` to the exact ticket count from this preview
+   and run the apply command. Do not substitute the player count.
+
+```sh
+/tmp/repair-manda-tickets -db "$WORLD_DB"
+/tmp/repair-manda-tickets -db "$WORLD_DB" -apply-count "$N"
+/tmp/repair-manda-tickets -db "$WORLD_DB"
+```
+
+4. Confirm committed totals match the preview and the final preview reports
+   `players=0 tickets=0`. A validation failure or count mismatch aborts the
+   transaction. Investigate discrepancies before reopening. If reverting
+   the database, restore the offline backup before accepting new writes.
+5. Start the fixed server, verify health and inventory, then reopen Test.
+   Record the deployment revision, backup reference, aggregate counts and
+   final preview in the deployment log. Mark this step complete. Remove the
+   temporary executable from the host. Do not schedule a recurring job.
+
 ## Connect the new world
 
 1. Set the client-facing public URL to the HTTP Transport

@@ -327,3 +327,74 @@ func TestSecretShopCachedOffers(t *testing.T) {
 		}
 	}
 }
+
+func TestMarketTranscendenceTicket(t *testing.T) {
+	s := server(t, ":memory:")
+	const uid = 42
+	opening(t, s, uid)
+	for i := 1; i <= 21; i++ {
+		winStage(t, s, uid, i)
+	}
+	var target int
+	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, now int64) Reply {
+		p.Free = 600
+		target = p.issue("010", 5, 2900, now)
+		// Resource cards do not take hunter slots.
+		for p.hunterSlotsLeft() > 0 {
+			p.issue("017", 1, 0, now)
+		}
+		recipe := s.training.advanced.ordinary[[2]int{4, 1}]
+		p.Gold = recipe.Gold
+		for _, it := range recipe.Items {
+			p.grantStack(it.Ref, it.Qty)
+		}
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	const shop = "local_market_manda"
+	rows := call(t, s, "/shop/Refresh", uid, 1, "shop_id", shop).(Object)["item_list"].([]any)
+	for _, raw := range rows {
+		r := raw.(Object)
+		if r["item_id"] != "914" {
+			continue
+		}
+		buy := func(code int) Object {
+			return call(t, s, "/shop/BuyItem", uid, code, "shop_id", shop, "item_id", "914", "price", fmt.Sprint(r["price"]), "serial", fmt.Sprint(r["serial"]), "cnt", "1").(Object)
+		}
+		out := buy(1)["add_result"].(Object)
+		if r["product_type"] != 1.0 || out["card"] == nil || out["item"] != nil {
+			t.Fatalf("wrong ticket delivery: %v %v", r, out)
+		}
+		card := out["card"].([]any)[0].(Object)
+		if card["rank"] != 4.0 || card["ref_id"] != "914" {
+			t.Fatal(card)
+		}
+		buy(2001)
+		ids := fmt.Sprintf("[%v]", card["inst_id"])
+		inventory := call(t, s, "/world/RefreshInven", uid, 1, "card_inst_list", ids).(Object)["card"].([]any)
+		if len(inventory) != 1 || inventory[0].(Object)["ref_id"] != "914" {
+			t.Fatal(inventory)
+		}
+		use := func(code int) {
+			call(t, s, "/gym/Overcome", uid, code, "target_inst_id", fmt.Sprint(target), "src_inst_id_list", ids)
+		}
+		use(1)
+		use(2001)
+		return
+	}
+	t.Fatal("missing Manda ticket")
+}
+
+func TestMarketTicketPages(t *testing.T) {
+	shop := shelf{Pages: [2][]marketOffer{{{Item: "913"}, {Item: "904", Product: 1, Rank: 4}}, {{Item: "914"}}}}
+	shop.normalizeTickets()
+	for i, r := range []marketOffer{shop.Pages[0][0], shop.Pages[1][0]} {
+		if r.Product != 1 || r.Rank != i+3 {
+			t.Fatal(r)
+		}
+	}
+	if shop.Pages[0][1].Item != "904" || transcendenceTicketRank("904") != 0 {
+		t.Fatal("ordinary trainer treated as ticket")
+	}
+}

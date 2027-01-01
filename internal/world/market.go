@@ -59,6 +59,31 @@ func isTrainer(ref string) bool {
 	return false
 }
 
+func transcendenceTicketRank(ref string) int {
+	switch ref {
+	case "912":
+		return 2
+	case "913":
+		return 3
+	case "914":
+		return 4
+	}
+	return 0
+}
+
+// Generated stock can label a ticket as a stack (Manda offer 914).
+// Both listing and purchase must use a ranked card instance because
+// training selects partners by card instance ID.
+func (shop *shelf) normalizeTickets() {
+	for _, page := range shop.Pages {
+		for i := range page {
+			if rank := transcendenceTicketRank(page[i].Item); rank != 0 {
+				page[i].Product, page[i].Rank = 1, rank
+			}
+		}
+	}
+}
+
 type window struct {
 	day, week, month, slot, issue, deadline int64
 	page, used                              int
@@ -248,7 +273,7 @@ func (shop shelf) purchase(p *Player, w window, r marketOffer, serial int, now i
 		d[field+"_charge_time"] = p.chargeTime(field)
 		user[field] = d
 	case r.Product == 1:
-		if !isTrainer(r.Item) || r.Rank < 1 || r.Rank > 5 || len(p.Cards)+r.Qty > 100 {
+		if !isTrainer(r.Item) || r.Rank < 1 || r.Rank > 5 || (transcendenceTicketRank(r.Item) == 0 && len(p.Cards)+r.Qty > hunterCapacity) {
 			return reject("trainer unavailable")
 		}
 		cards := []Object{}

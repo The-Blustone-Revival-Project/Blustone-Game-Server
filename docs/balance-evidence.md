@@ -836,9 +836,8 @@ level-one observations, the current Teddy Bomber projection and promotion
 checks. Do not tune stats to correct display order.
 
 **Current implementation.** The [catalog test](../internal/world/trace_catalog_test.go)
-checks all 98 entries by role and rarity regardless of order, with 97 eligible
-for the rank catalog and Captain treated separately. The four corrections
-give 11/11/34/41. Halloween Riko borrows Riko’s missing two-star curve.
+checks all 98 entries by role and rarity regardless of order. Including
+Captain in the rank catalog gives 12/11/34/41. Halloween Riko borrows Riko’s missing two-star curve.
 [Balance overrides](../config/balance/hunter-ranks.json) approximate the
 observed level-one strengths for Riko, Rebecca, Sunny, Denali and Lapis.
 For conflicting or tied sequences, nearby ratings were pooled and separated
@@ -885,10 +884,9 @@ headpiece 20/160. Both versions of each of those three hunters cost 160.
 
 **Captain.** The last Defense portrait shows the player's name and 6/20.
 Its likeness, role and element strongly support Captain 009. The server
-lists Captain at one star with 20 traces in the library and excludes that
-entry from ordinary recruitment and trace exchange. The footage does not
-show a successful Captain exchange. Count this slot separately from the
-97 recruitable hunters.
+lists Captain at one star with 20 traces in the library. By operator decision,
+Captain is eligible for ordinary recruitment. Trace exchange remains excluded
+because the footage does not show a successful Captain exchange.
 
 ## Hunter trace sale prices
 
@@ -1004,6 +1002,40 @@ season payout for a given rank.
 The Silver rank 186 preview exceeds the Mandarin rank 1,212 payout in
 both currencies, consistent with this interpretation. These observations
 do not compare equal ranks across tiers or establish the scoring formula.
+
+### Fight Club seasons and real opponents
+
+**Player recollection.** Starting points carried over from the prior
+season. Inactive players appeared to lose points between seasons. The
+carryover formula, inactivity threshold and deduction are unknown. A
+defensive loss probably left the defender's score intact. This says
+nothing about points lost by a defeated attacker. Revenge existed.
+Players suggested nickname order or battle start time for tied scores,
+but neither rule is verified.
+
+**Design decisions for real competition.** Use real opponents only, even
+when the population is small. Matchmaking proximity is a server design
+choice. No battle may complete at or after the UTC season boundary,
+including one started before it. Preserve final standings by season
+separately from the next season's starting points. Keep the immediately
+preceding season available to the client.
+
+**Carryover hypothesis.** A common reduction to every player's score at
+each rollover could explain the apparent inactivity penalty. Active players
+can earn points back. A proportional reduction alone preserves ordering
+apart from rounding ties. Test against before/after scores from active and
+inactive players. No rate, rounding rule or zero-score exclusion is confirmed.
+
+**Cutoff experiment.** Try refunding one spent invitation exactly once for
+an unfinished battle at rollover, subject to client verification. Check
+the displayed balance after /scheduler/RefreshFuel and reconnect, including
+over-cap balances and retries. A rejected late completion rolls back player
+changes, so refund settlement must survive independently of that rejection.
+
+**Still open.** Tie ordering, initial points for new entrants, carryover
+adjustments, reward eligibility for inactive players, revenge limits
+and invitation handling for expired battles need explicit rules before
+launch. The current simulated rankings are not historical evidence.
 
 ## Cruise area 47 chest rewards
 

@@ -56,21 +56,26 @@ func (e episodeCatalog) update(p *Player, path, id string) Reply {
 		}
 		out := p.quests()
 		items := []Object{}
-		gold, free := p.Gold, p.Free
+		// The episode popup treats the absolute free Manda balance as a
+		// reward and ignores gold. Deliver currency via the supply wallet
+		// handler instead. A null user skips the client's wallet sync.
+		parcel := episodeParcel{Chapter: id}
 		for _, item := range chapter.Items {
 			switch item.Ref {
 			case "FMD1":
-				p.Free += item.Qty
+				parcel.Free += item.Qty
 			case "RP1":
-				p.Gold += item.Qty
+				parcel.Gold += item.Qty
 			default:
 				items = append(items, p.grantStack(item.Ref, item.Qty))
 			}
 		}
-		out["item"], out["user"] = items, nil
-		if p.Gold != gold || p.Free != free {
-			out["user"] = Object{"iap": p.manda(free), "iap_qty": 0, "free_iap_qty": p.Free, "gold": pair(gold, p.Gold), "free_iap": pair(free, p.Free)}
+		if parcel.Gold > 0 || parcel.Free > 0 {
+			parcel.ID = p.NextID
+			p.NextID++
+			p.Supply.EpisodeParcels = append(p.Supply.EpisodeParcels, parcel)
 		}
+		out["item"], out["user"] = items, nil
 		p.EpisodeRewards = append(p.EpisodeRewards, id)
 		return ok(out)
 	}

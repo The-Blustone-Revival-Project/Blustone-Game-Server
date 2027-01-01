@@ -103,6 +103,9 @@ func (s *Server) configureMarkets(settings []marketSchedule) error {
 		shops[j]["refresh_interval"] = shop.Interval
 	}
 	if s.stock != nil {
+		for i := range s.stock {
+			s.stock[i].normalizeTickets()
+		}
 		// Only replace the schedule rows. The client needs reset_price before
 		// it can show the paid refresh confirmation.
 		rows, err := json.Marshal(shops)

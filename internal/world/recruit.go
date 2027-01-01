@@ -37,11 +37,11 @@ func (p *Player) canRecruit(count int, coupon bool) bool {
 }
 
 // The search map covers only part of the catalog. Birth ranks come from
-// the card references. Exclude the Captain and alternate awakened portraits.
+// the card references. Exclude alternate awakened portraits.
 func (s *Server) catalogRank(rank int) []string {
 	var refs []string
 	for ref, base := range s.birth {
-		if base == rank && len(ref) == 3 && ref != "009" && s.strength[hunterRank{ref, rank}] != nil {
+		if base == rank && len(ref) == 3 && s.strength[hunterRank{ref, rank}] != nil {
 			refs = append(refs, ref)
 		}
 	}
