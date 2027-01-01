@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-func TestDispatchOnlyReservesDepartedHunters(t *testing.T) {
+func TestDispatchBlocksCruiseButAllowsOtherParties(t *testing.T) {
 	now := time.Unix(abyssSunday, 0)
 	s := liveServer(t, filepath.Join(t.TempDir(), "parallel.db"), &now, "")
 	const uid = 42
@@ -49,15 +49,16 @@ func TestDispatchOnlyReservesDepartedHunters(t *testing.T) {
 	set(`[{"type":1,"list":[1]},{"type":4,"list":[1]}]`, 1)
 	set(`[{"type":4,"list":[1,0,0,0,2]}]`, 2001)
 	call(t, s, startPath, uid, 2001, "stage_id", stageID(4), "deck_inst_id_2", "2")
-	winStage(t, s, uid, 4)
+	call(t, s, startPath, uid, 2001, "stage_id", stageID(4))
 	abyss(1)
 	call(t, s, "/abyss/Complete", uid, 1, "abyss_id", cavern, "stage_id", "a_01_01", "log_id", "1", "play_info", `{"clear":1,"item_use":[]}`)
 	challenge(t, s, uid, 43, 0, 1)
 	victory(t, s, uid, 43, "0", 1)
 	now = now.Add(5 * time.Minute)
 	set(`[{"type":1,"list":[1,2]}]`, 2001)
-	winStage(t, s, uid, 4)
+	call(t, s, startPath, uid, 2001, "stage_id", stageID(4))
 	call(t, s, "/mission/EndEntrust", uid, 1, "entrust_id", fmt.Sprint(job["entrust_id"]))
+	winStage(t, s, uid, 4)
 	set(`[{"type":1,"list":[1,2]}]`, 1)
 	call(t, s, "/mirage/RegisterDeck", uid, 1, "inst_list", "[1,2]")
 }

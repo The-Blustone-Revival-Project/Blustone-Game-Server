@@ -35,8 +35,9 @@ membership can continue after collection.
 
 ## Combat during a timed dispatch
 
-Use `dispatchConflict` on the actual attack party, including reserve slots
-and any Cruise overrides. Players can change exploration and Fight Club
+Dispatch blocks all Cruise battles until collection or cancellation, even
+with a separate lineup. Other modes check the actual party for dispatched
+hunters, including reserve slots. Players can change exploration and Fight Club
 offense to a free lineup while the dispatch runs. Fight Club defense and
 friendly previews do not reserve attackers. The guided dispatch lesson
 retains its scripted sequence.
