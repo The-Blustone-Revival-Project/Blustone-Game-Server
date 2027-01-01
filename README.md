@@ -17,8 +17,8 @@ service still use the name `fixture-world` for compatibility with lab tooling.
 ## What you can test
 
 Follow a new player through the opening tutorial, inspect Village screens
-and exercise progression, inventory, combat and reward flows. Guilds,
-opponents and competitive modes are simulations. There is no live billing.
+and exercise progression, inventory, combat and reward flows. Integrated worlds use [real-player Fight Club](docs/fight-club.md).
+The offline lab keeps simulated rivals for isolated tests. There is no live billing.
 
 World handles 226 game routes and three mixed routes from the 280-operation
 [online services guide](https://github.com/The-Blustone-Revival-Project/Online-Services).

@@ -4,7 +4,8 @@ Test (world 1) upgrades from Fixture World in place. Preserve the storage, DNS,
 Transport routing, credentials and reset capability. Snapshot before switching
 and never run both writers together. Allocate new identities for additional worlds.
 
-Use [compose.integrated.yaml](../../compose.integrated.yaml) on its own.
+Use [compose.integrated.yaml](../../compose.integrated.yaml) as the base.
+See [Fight Club rollout](fight-club.md) for the optional private ranking service and WAL migration.
 It uses a separate database and bypasses the synthetic lab extensions.
 The example publishes no ports and starts with admission off. Generate
 the [local tables](../setup.md#generate-reference-data) first.

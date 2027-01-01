@@ -59,7 +59,7 @@ func (p *Player) clubStart(f url.Values, stats hunterStats) Reply {
 		return reject("Search active")
 	}
 	c := &p.Club
-	id, valid := number(f, "target_pvid")
+	id, valid := clubID(f, "target_pvid")
 	if !valid || uint32(id) != p.guildLeader(guilds[c.Next]) || f.Get("bid") != "0" || f.Get("is_revenge") != "0" || f.Get("is_friendship") != "0" || f.Has("deck_info") || p.Battle != nil {
 		return reject("invalid Fight Club target or mode")
 	}
@@ -77,7 +77,10 @@ func (p *Player) clubStart(f url.Values, stats hunterStats) Reply {
 	return p.combatPreview(c.Next)
 }
 func (p *Player) combatPreview(index int) Reply {
-	return ok(Object{"user": Object{"ap": p.AP, "ap_charge_time": p.chargeTime("ap"), "bp": p.BP, "bp_charge_time": p.chargeTime("bp")}, "arena": Object{"combat_info": p.defender(index, "")}, "refresh_price": clubPrice(), "achievement": []Object{}})
+	return p.preview(p.defender(index, ""))
+}
+func (p *Player) preview(opponent any) Reply {
+	return ok(Object{"user": Object{"ap": p.AP, "ap_charge_time": p.chargeTime("ap"), "bp": p.BP, "bp_charge_time": p.chargeTime("bp")}, "arena": Object{"combat_info": opponent}, "refresh_price": clubPrice(), "achievement": []Object{}})
 }
 func readClubResult(raw string) ([10]float64, bool) {
 	var r [10]float64
@@ -107,9 +110,13 @@ func readClubResult(raw string) ([10]float64, bool) {
 }
 func (p *Player) clubComplete(f url.Values, now int64) Reply {
 	c := &p.Club
-	target, k := number(f, "target_pvid")
+	target, k := clubID(f, "target_pvid")
 	metrics, m := readClubResult(f.Get("play_info"))
-	if !k || !m || f.Get("is_revenge") != "0" {
+	revenge := "0"
+	if c.Live && (c.Active != 0 && c.Revenge > 0 || c.Active == 0 && c.LastRevenge) {
+		revenge = "1"
+	}
+	if !k || !m || f.Get("is_revenge") != revenge {
 		return reject("invalid Fight Club result")
 	}
 	if c.Active == 0 {
@@ -151,7 +158,11 @@ func (p *Player) clubComplete(f url.Values, now int64) Reply {
 		return reject("unavailable receipt")
 	}
 	c.Last = &ClubResult{c.Active, metrics, c.Honor, receipt}
-	if metrics[0] == 1 {
+	if p.contest != nil {
+		if e := p.contest.finish(p, metrics[0] == 1, before["rating_point"].(int)); e != nil {
+			return p.contest.fail(e)
+		}
+	} else if metrics[0] == 1 {
 		p.practiceDefense(now)
 	}
 	if c.ActiveTeam != nil {

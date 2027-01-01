@@ -10,9 +10,14 @@ import (
 	"unicode/utf8"
 )
 
-// A guest and two private NPCs make up the local league. No PV user lookup
-// may grant access to another guest's party, comments or battle history.
+// Live standings belong to the world. Offline fixture fields remain readable for upgrades.
 type Club struct {
+	Live                        bool      `json:"live,omitempty"`
+	Position                    int       `json:"position,omitempty"`
+	Rival                       uint32    `json:"rival,omitempty"`
+	Recent                      []uint32  `json:"recent,omitempty"`
+	Revenge                     int       `json:"revenge,omitempty"`
+	LastRevenge                 bool      `json:"last_revenge,omitempty"`
 	ActiveTeam                  *clubTeam `json:"active_team,omitempty"`
 	Season                      int64
 	Attack, Defense             [5]int
@@ -35,10 +40,13 @@ func (p *Player) validClub() bool {
 	if c.Season == 0 {
 		return c.Active == 0 && c.Attack == [5]int{} && c.Defense == [5]int{}
 	}
-	return c.Season > 0 && p.formation(c.Attack) && p.formation(c.Defense) && c.Honor >= 0 && c.Wins >= 0 && c.Losses >= 0 && c.Rating >= 0 && c.Next >= 0 && c.Next < 2 && (c.Active == 0 || c.Active == p.guildLeader(guilds[c.Next]))
+	return c.Season > 0 && p.formation(c.Attack) && p.formation(c.Defense) && c.Honor >= 0 && c.Wins >= 0 && c.Losses >= 0 && c.Rating >= 0 && c.Next >= 0 && c.Next < 2 && (c.Active == 0 || c.Live && c.Active != p.PVID || !c.Live && c.Active == p.guildLeader(guilds[c.Next]))
 }
 func (c *Club) league() int { return min(6, 1+c.Wins/6) }
 func (c *Club) rank() int {
+	if c.Live {
+		return c.Position
+	}
 	switch {
 	case c.Rating >= 20:
 		return 1

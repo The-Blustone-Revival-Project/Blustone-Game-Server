@@ -458,6 +458,11 @@ func (s *Server) handle(r *http.Request) Reply {
 		return ok(Object{stage: wave, "M001": wave})
 	}
 	started = time.Now()
+	if s.Store.clubReads != nil && (path == "/arena/GetGlobalRankList" || path == "/arena/GetMyRank" || path == "/arena/PrevSeasonRanking" || path == "/arena/GetFriendRankList") {
+		if reply, handled := s.Store.clubRead(r.Context(), who, path, f); handled {
+			return reply
+		}
+	}
 	var draws recruitmentBatch
 	var polishing polishBatch
 	result, err := s.Store.apply(withAction(r.Context(), path, f), who.PVID, func(p *Player, now int64) Reply {
@@ -498,7 +503,19 @@ func (s *Server) handle(r *http.Request) Reply {
 			p.grantStack("local_ap_coupon", 1)
 			p.WelcomeFuelDelivered = true
 		}
-		if p.Club.Season != 0 && !p.rollSeason(now, who.Name) {
+		if a := p.contest; a != nil {
+			if p.Club.Season == 0 && (!p.done(0, 5) || !p.rollSeason(now, who.Name)) {
+				return reject("Fight Club unavailable")
+			}
+			if !p.Club.Live || p.Club.Season != a.season || p.Club.Active != 0 || strings.HasPrefix(path, "/arena/") || path == "/world/GetFriendlyBattleInfo" || path == "/world/SetDeck" || path == "/lobby/Enter" || path == "/lobby/GetNotiInfo" {
+				if e := a.roll(); e != nil {
+					return a.fail(e)
+				}
+				if e := a.prepare(p, who.Name, path, s.strength); e != nil {
+					return a.fail(e)
+				}
+			}
+		} else if p.Club.Season != 0 && !p.rollSeason(now, who.Name) {
 			return reject("invalid season clock")
 		}
 		if p.Abyss.Active != nil {
@@ -506,6 +523,9 @@ func (s *Server) handle(r *http.Request) Reply {
 			case "/arena/BattleStart", "/world/SetDeck", "/mission/Start", "/explore/Begin", "/explore/Entrust", "/gym/LevelUp", "/gym/RankUp", "/gym/SkillUp", "/gym/MultiSkillUp", "/card_handler/LevelUpEquipment", "/card_handler/RankUpEquipment":
 				return reject("Abyss battle active")
 			}
+		}
+		if p.contest != nil && (strings.HasPrefix(path, "/arena/") || path == "/world/GetFriendlyBattleInfo") {
+			return p.contest.serve(p, who, path, f, s.strength)
 		}
 		switch path {
 		case "/arena/BattleStart":

@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Overlay for compose.integrated.yaml. One socket volume per world.
+services:
+  fight-club:
+    build:
+      context: ${WORLD_CLUB_SOURCE:-../Blustone-Fight-Club}
+    network_mode: none
+    read_only: true
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: {driver: local, options: {max-size: 10m, max-file: "4"}}
+    volumes:
+      - club-socket:/run/club
+  game-server:
+    depends_on:
+      fight-club:
+        condition: service_started
+    environment:
+      WORLD_CLUB_SOCKET: /run/club/rank.sock
+    volumes:
+      - type: volume
+        source: club-socket
+        target: /run/club
+        read_only: true
+        volume:
+          nocopy: true
+volumes:
+  club-socket:

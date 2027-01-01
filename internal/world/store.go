@@ -39,6 +39,8 @@ type Tutorial struct {
 	Done int `json:"is_cleared"`
 }
 type Player struct {
+	contest            *contest
+	publish            func() error
 	VincentGranted     bool `json:"vincent_granted,omitempty"`
 	TeamCurve          bool `json:"team_curve,omitempty"`
 	refillAllowance    int
@@ -289,6 +291,9 @@ func (p *Player) valid(id uint32) bool {
 }
 
 type Store struct {
+	clubReads       *sql.DB
+	dbPath          string
+	competition     *competition
 	skillRules      map[string]skillRequirements
 	birth           map[string]int
 	invites         inviteRules
@@ -331,6 +336,10 @@ func Open(path string, now func() time.Time) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
+	if _, err = db.Exec(clubSchema); err != nil {
+		db.Close()
+		return nil, err
+	}
 	if err = installSupplySchema(db); err != nil {
 		db.Close()
 		return nil, err
@@ -339,10 +348,15 @@ func Open(path string, now func() time.Time) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	s := &Store{db: db, now: now}
+	s := &Store{db: db, now: now, dbPath: path}
 	return s, s.ConfigureSupplyTiming("", "")
 }
-func (s *Store) Close() error { return s.db.Close() }
+func (s *Store) Close() error {
+	if s.clubReads != nil {
+		s.clubReads.Close()
+	}
+	return s.db.Close()
+}
 
 type Reply struct {
 	Code int `json:"result_code"`
@@ -395,9 +409,15 @@ func (s *Store) apply(ctx context.Context, id uint32, run func(*Player, int64) R
 	if s.guildChat && (a.path == "/guild/GetFuelRequests" || a.path == "/guild/SupportFuel") {
 		p.fuel = &fuelAction{ctx: ctx, tx: tx, store: s}
 	}
+	if s.competition != nil && (p.Club.Season != 0 || a.path == "/arena/Enter") {
+		p.contest = &contest{ctx: ctx, track: s.track, competition: s.competition, tx: tx, season: clubSeason(now), now: now, stamp: instant.UnixNano()}
+	}
 	p.advanceEnergy(now)
 	beforeAction := observe(ctx, s, &p, len(before) == 0)
 	reply := run(&p, now)
+	if p.contest != nil && p.contest.err != nil {
+		return Reply{}, p.contest.err
+	}
 	if p.fuel != nil && p.fuel.err != nil {
 		return Reply{}, p.fuel.err
 	}
@@ -405,6 +425,11 @@ func (s *Store) apply(ctx context.Context, id uint32, run func(*Player, int64) R
 		return reply, nil
 	}
 	p.advanceEnergy(now)
+	if p.publish != nil {
+		if err = p.publish(); err != nil {
+			return Reply{}, err
+		}
+	}
 	if !p.valid(id) {
 		return Reply{}, errors.New("invalid mutation")
 	}
@@ -433,6 +458,10 @@ func (s *Store) apply(ctx context.Context, id uint32, run func(*Player, int64) R
 		if err != nil {
 			return Reply{}, err
 		}
+	}
+	// Reject a battle if processing itself crossed the UTC boundary.
+	if p.contest != nil && (a.path == "/arena/BattleStart" || a.path == "/arena/BattleComplete") && clubSeason(s.now().Unix()) != p.contest.season {
+		return reject("Fight Club season closed"), nil
 	}
 	return reply, tx.Commit()
 }
