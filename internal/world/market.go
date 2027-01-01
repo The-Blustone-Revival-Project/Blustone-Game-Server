@@ -273,7 +273,9 @@ func (shop shelf) purchase(p *Player, w window, r marketOffer, serial int, now i
 		d[field+"_charge_time"] = p.chargeTime(field)
 		user[field] = d
 	case r.Product == 1:
-		if !isTrainer(r.Item) || r.Rank < 1 || r.Rank > 5 || (transcendenceTicketRank(r.Item) == 0 && len(p.Cards)+r.Qty > hunterCapacity) {
+		// Trainers and transcendence tickets are resource cards. Like hunterCount,
+		// exclude them from the roster limit even when every hunter slot is full.
+		if !isTrainer(r.Item) || r.Rank < 1 || r.Rank > 5 {
 			return reject("trainer unavailable")
 		}
 		cards := []Object{}

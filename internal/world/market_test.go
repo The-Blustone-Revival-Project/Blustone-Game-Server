@@ -13,6 +13,50 @@ import (
 	"time"
 )
 
+func TestRupeeTrainerAtHunterCapacity(t *testing.T) {
+	s := server(t, filepath.Join(t.TempDir(), "trainers.db"))
+	s.stock[0].RandomCount = 0 // Always include the trainer in this rotation.
+	const uid, shop = 42, "local_market_rupee"
+	opening(t, s, uid)
+	for i := 1; i <= 21; i++ {
+		winStage(t, s, uid, i)
+	}
+	if _, err := s.Store.apply(t.Context(), uid, func(p *Player, now int64) Reply {
+		p.Gold = 100000
+		for p.hunterSlotsLeft() > 0 {
+			p.issue("017", 1, 0, now)
+		}
+		return ok(nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	rows := call(t, s, "/shop/Refresh", uid, 1, "shop_id", shop).(Object)["item_list"].([]any)
+	for _, raw := range rows {
+		r := raw.(Object)
+		if r["item_id"] != "901" {
+			continue
+		}
+		out := call(t, s, "/shop/BuyItem", uid, 1, "shop_id", shop, "item_id", "901",
+			"price", fmt.Sprint(r["price"]), "serial", fmt.Sprintf("%.0f", r["serial"]), "cnt", "1").(Object)
+		cards := out["add_result"].(Object)["card"].([]any)
+		if len(cards) != 1 || cards[0].(Object)["ref_id"] != "901" {
+			t.Fatal(cards)
+		}
+		id := int(cards[0].(Object)["inst_id"].(float64))
+		if _, err := s.Store.apply(t.Context(), uid, func(p *Player, now int64) Reply {
+			if p.card(id) == nil || p.Gold != 100000-int(r["price"].(float64)) ||
+				p.hunterCount() != hunterCapacity || p.canRecruit(1, false) {
+				t.Error("trainer purchase must charge once and leave the hunter roster full")
+			}
+			return ok(nil)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	t.Fatal("missing rupee trainer offer")
+}
+
 func TestMarket(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "market.db")
 	s := server(t, db)
