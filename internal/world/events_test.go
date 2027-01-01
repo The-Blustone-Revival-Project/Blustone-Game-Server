@@ -67,3 +67,29 @@ func TestEventCalendar(t *testing.T) {
 		}
 	}
 }
+
+func TestFightEventWindow(t *testing.T) {
+	s := server(t, ":memory:")
+	for _, ref := range []string{"GC2", "GC7", "GC8", "local_metron_crystal", "RP1"} {
+		if s.Store.supplyItems[ref] == "" {
+			t.Fatal("event reward unavailable", ref)
+		}
+	}
+	clock := int64(1800000000)
+	s.Store.now = func() time.Time { return time.Unix(clock, 0) }
+	a := s.Store.now().Format(time.RFC3339)
+	b := s.Store.now().Add(time.Hour).Format(time.RFC3339)
+	if err := s.ConfigureFightEvent("https://accounts.example", "https://assets.example/fc.png", a, b); err != nil {
+		t.Fatal(err)
+	}
+	rows := call(t, s, "/lobby/GetFrontbanner", 51, 1).([]any)
+	if rows[0].(Object)["target_link"] != "https://accounts.example/web/fight-club?web_token=%s" {
+		t.Fatal(rows[0])
+	}
+	clock += 3600
+	for _, r := range call(t, s, "/lobby/GetFrontbanner", 51, 1).([]any) {
+		if r.(Object)["target_link"] != "" {
+			t.Fatal("expired event visible")
+		}
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -18,6 +19,8 @@ import (
 // One campaign per broker job. No recipient expansion, save scans or remote
 // calls inside the transaction. Only a player's own inbox allocates local IDs.
 const supplySchema = `
+CREATE TABLE IF NOT EXISTS event_grants(grant_id TEXT PRIMARY KEY,player INTEGER NOT NULL,campaign INTEGER UNIQUE,received INTEGER NOT NULL,collected INTEGER);
+CREATE INDEX IF NOT EXISTS event_player ON event_grants(player);
 CREATE TABLE IF NOT EXISTS supply_campaigns(
  id INTEGER PRIMARY KEY AUTOINCREMENT, job TEXT UNIQUE NOT NULL,
  created_ms INTEGER NOT NULL, expires INTEGER NOT NULL, target INTEGER NOT NULL,
@@ -255,6 +258,7 @@ func (p *Player) claimInbox(ids []int, now int64) Reply {
 		total.free += o.manda
 		r := p.Inbox[o.campaign]
 		r.Claimed = true
+		p.claimedCampaigns = append(p.claimedCampaigns, o.campaign)
 		p.Inbox[o.campaign] = r
 	}
 	total.gold += stacks["RP1"]
@@ -341,6 +345,14 @@ func (w *ErasureWorker) RunSupplies(ctx context.Context, log *slog.Logger, pv *I
 
 func (i *Integration) installSupply(ctx context.Context, j delivery) error {
 	p := j.Payload
+	grant, hasGrant := p["grant_id"]
+	if hasGrant {
+		if len(grant) != 43 || !jobToken.MatchString(grant) || p["audience"] != "player" {
+			return invalidJob
+		}
+		p = maps.Clone(p)
+		delete(p, "grant_id")
+	}
 	raw, hasItems := p["items"]
 	bundle, valid := decodeBundle(raw, i.store.supplyItems)
 	if !valid || (hasItems && (raw == "" || i.store.supplyItems == nil || len(p) != 12)) || (!hasItems && len(p) != 11) || !validSupplyMessage(p["message"]) || !jobToken.MatchString(j.ID) || p["type"] != "world.supply.v1" || p["server_id"] != fmt.Sprint(i.world) || p["authority"] == "" {
@@ -406,11 +418,32 @@ func (i *Integration) installSupply(ctx context.Context, j delivery) error {
 		expires, loginEnd = end, 0
 	}
 	// An erased person's delayed job must not recreate a personal record.
+	// The broker forgets old submission keys. Keep a separate receipt past
+	// campaign expiry so a delayed retry can never create a second parcel.
+	if hasGrant {
+		var old int64
+		err = tx.QueryRow("SELECT player FROM event_grants WHERE grant_id=?", grant).Scan(&old)
+		if err == nil {
+			if old != target {
+				return invalidJob
+			}
+			return nil
+		}
+		if err != sql.ErrNoRows {
+			return err
+		}
+	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO supply_campaigns(job,created_ms,expires,target,fuel,manda,starts,login_end,lifetime,message,items)
  SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ?=0 OR EXISTS(SELECT 1 FROM players WHERE pvid=?)
  ON CONFLICT(job) DO NOTHING`, j.ID, j.Scheduled, expires, target, fuel, manda, start, loginEnd, lifetime, p["message"], raw, target, target)
 	if err != nil {
 		return err
+	}
+	if hasGrant {
+		_, err = tx.ExecContext(ctx, "INSERT INTO event_grants SELECT ?,target,id,?,NULL FROM supply_campaigns WHERE job=? AND target=?", grant, now/1000, j.ID, target)
+		if err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }

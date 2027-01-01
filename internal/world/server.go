@@ -24,6 +24,7 @@ import (
 // Server shares immutable reference tables across requests. Player state
 // lives exclusively in Store. Load must finish before serving the first call.
 type Server struct {
+	fightEvent    *fightBanner
 	posters       []content.NewsPoster
 	balance       economy
 	abysses       [abyssCount]abyssMap

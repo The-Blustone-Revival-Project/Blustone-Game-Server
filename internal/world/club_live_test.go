@@ -256,6 +256,11 @@ func TestLiveClubReaders(t *testing.T) {
 	}
 	victory(t, s, 101, peer, "0", 1)
 	group.Wait()
+	victory(t, s, 101, peer, "0", 1)
+	var attacks int
+	if err := s.Store.db.QueryRow("SELECT count(*) FROM gameplay_outbox WHERE bid>0 AND pvid=101 AND won=1 AND revenge=0").Scan(&attacks); err != nil || attacks != 1 {
+		t.Fatal("live attack event", err, attacks)
+	}
 	if journeyCounts(t, s.Store, uint32(peer))["club_defense_losses"] != 1 {
 		t.Fatal("defense telemetry")
 	}

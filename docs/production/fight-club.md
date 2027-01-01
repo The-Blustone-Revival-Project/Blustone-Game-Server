@@ -1,6 +1,14 @@
 # Fight Club rollout
 
-Candidate for the integrated world. See [rules and evidence](../fight-club.md) for player-facing decisions. No update to Transport, Platform-V, the queue, Natara or the separate event is needed.
+Candidate for the integrated world. See [rules and evidence](../fight-club.md) for player-facing decisions. Rankings work independently. The reporting cutover and optional cumulative victory event require the coordinated components below.
+
+## Reporting cutover and optional event
+
+1. Back up the world and PV. Stop the old publisher, let PV drain its queue, then remove the obsolete statistics grants and configuration. Install Queue's gameplay contracts and subscriptions with the real identity and world number. World 4 in the sample is synthetic. Test is world 1.
+2. Set PLAYER_STATISTICS_WORLDS on updated PV and WORLD_GAMEPLAY_ENABLED=1 on the world. Retain journeys, gameplay_cutover, gameplay_outbox and the FC tables together. On first upgrade existing records produce a progress baseline, never historical battle wins. Each revision carries its private My Page projection. Each real settled attack additionally carries battle ID, season, UTC settlement time, win or loss and revenge flag. No ranking index publishes events. Watch outbox size and oldest due row, and dead letters on each destination.
+3. Configure only the My Page and Fight Club validation subscriptions. The broker strips private progress from the battle copy. If no event is planned, omit the second subscription instead of accumulating unconsumed attacks. Enable it before the first eligible battle. Start a single private fulfillment instance per participating world with an approved budget, operator DM recipient and fresh event ledger. Grant it consume on battles-world-N, claims-world-N and grant-results-N and publish on supply-world-N and notification. The event identity may publish only claims-world-N.
+4. Set WORLD_SUPPLIES_ENABLED=1 with a 168h lifetime. Deploy the Natara pause template, device-bound Transport routes, PV and the private WebView per their instructions. Only after verification enable FIGHT_ACCOUNT_ORIGIN (HTTPS account origin), FIGHT_BANNER_IMAGE (trusted HTTPS 640×280 image), FIGHT_EVENT_START and FIGHT_EVENT_END (RFC3339 inclusive start, exclusive end). Leave all four unset to hide the banner. Confirm native launch token substitution and a repeat visit after ten minutes on a device. Keep query strings out of logs.
+5. Reconcile the claim receipt and grant ID in fulfillment against event_grants in the game database. A supply acknowledgement is not player collection. The game stores campaign ID, installation and collection timestamps independently of campaign cleanup. If a player has been erased no new parcel is created. During rollback hide the banner and stop issuance first. Preserve both ledgers, pending jobs and outbox. Do not restore only one component or replay currency by hand.
 
 ## Components and persistence
 

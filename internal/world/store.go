@@ -48,6 +48,8 @@ type Player struct {
 	skillRules         map[string]skillRequirements
 	birth              map[string]int
 	invites            inviteRules
+	claimedCampaigns   []int64
+	attackEvent        *attackFact
 	clubResult         *clubRecord             // Only populated on a newly settled ranked attack.
 	pulledRefs         []string                // Successful recruitment grants in this transaction only.
 	statEvents         map[string]int64        // Transient settlement counters for this transaction.
@@ -332,7 +334,7 @@ func Open(path string, now func() time.Time) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate player instance namespaces: %w", err)
 	}
-	if _, err = db.Exec("CREATE TABLE IF NOT EXISTS journeys(pvid INTEGER PRIMARY KEY,revision INTEGER NOT NULL,body BLOB NOT NULL,due INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS journeys_due ON journeys(due)"); err != nil {
+	if _, err = db.Exec("CREATE TABLE IF NOT EXISTS journeys(pvid INTEGER PRIMARY KEY,revision INTEGER NOT NULL,body BLOB NOT NULL,due INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS gameplay_outbox(seq INTEGER PRIMARY KEY AUTOINCREMENT,pvid INTEGER,revision INTEGER,body BLOB,at INTEGER,bid INTEGER,season INTEGER,won INTEGER,revenge INTEGER,due INTEGER DEFAULT 0); CREATE INDEX IF NOT EXISTS gameplay_due ON gameplay_outbox(due,seq); CREATE TABLE IF NOT EXISTS gameplay_cutover(id INTEGER PRIMARY KEY); INSERT INTO gameplay_outbox(pvid,revision,body,at,bid,season,won,revenge) SELECT pvid,revision,body,unixepoch(),0,0,0,0 FROM journeys WHERE NOT EXISTS(SELECT 1 FROM gameplay_cutover); INSERT OR IGNORE INTO gameplay_cutover VALUES(1)"); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -432,6 +434,11 @@ func (s *Store) apply(ctx context.Context, id uint32, run func(*Player, int64) R
 	}
 	if !p.valid(id) {
 		return Reply{}, errors.New("invalid mutation")
+	}
+	for _, campaign := range p.claimedCampaigns {
+		if _, err = tx.ExecContext(ctx, "UPDATE event_grants SET collected=? WHERE player=? AND campaign=?", now, id, campaign); err != nil {
+			return Reply{}, err
+		}
 	}
 	if beforeAction != nil {
 		if err = beforeAction.record(ctx, tx, &p, now); err != nil {

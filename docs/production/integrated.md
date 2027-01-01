@@ -104,8 +104,8 @@ Use the stable PV ID in WORLD_ID and WORLD_QUEUE_ID, the broker HTTPS origin
 in WORLD_QUEUE_ORIGIN and a private mTLS directory in WORLD_QUEUE_CERT_DIR.
 Bind a distinct broker identity for this world. Both options default off.
 
-- WORLD_STATISTICS_ENABLED=1 publishes cumulative snapshots to
-  player-statistics-world-ID. PV consumes them with PLAYER_STATISTICS_WORLDS
+- WORLD_GAMEPLAY_ENABLED=1 publishes committed gameplay events to
+  gameplay-world-ID. PV consumes them with PLAYER_STATISTICS_WORLDS
   set to the participating IDs. Keep the journeys table in backups.
 - WORLD_RESET_ENABLED=1 consumes fixture-reset-world-ID from PV. Give only
   PV publish access. Turn on supports_reset in the PV registry last.

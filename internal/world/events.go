@@ -2,10 +2,13 @@
 package world
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // Set once at startup before accepting requests. The lab keeps its emulator URLs.
@@ -30,11 +33,34 @@ func RegisterEvents(mux *http.ServeMux, log *slog.Logger, root string) {
 		})
 	}
 }
+
+type fightBanner struct {
+	link, image string
+	start, end  int64
+}
+
+func (s *Server) ConfigureFightEvent(origin, image, start, end string) error {
+	if origin == "" && image == "" && start == "" && end == "" {
+		return nil
+	}
+	u, e := url.Parse(origin)
+	img, ie := url.Parse(image)
+	a, ae := time.Parse(time.RFC3339, start)
+	b, be := time.Parse(time.RFC3339, end)
+	if e != nil || u.Hostname() == "" || origin != "https://"+u.Host || ie != nil || img.Scheme != "https" || img.Hostname() == "" || img.User != nil || ae != nil || be != nil || b.Unix() <= a.Unix() {
+		return errors.New("invalid fight event settings")
+	}
+	s.fightEvent = &fightBanner{origin + "/web/fight-club?web_token=%s", image, a.Unix(), b.Unix()}
+	return nil
+}
 func (s *Server) events(p *Player, now int64) Reply {
 	rows := []Object{}
 	add := func(id int, name string, end int64) {
 		rows = append(rows, Object{"id": id, "img_path": eventRoot + name + ".png", "img_width": 640, "img_height": 280,
 			"target_link": "", "detail": 0, "timer": 0, "end_utc": end})
+	}
+	if f := s.fightEvent; f != nil && now >= f.start && now < f.end {
+		rows = append(rows, Object{"id": 4, "img_path": f.image, "img_width": 640, "img_height": 280, "target_link": f.link, "detail": 0, "timer": 0, "end_utc": f.end})
 	}
 	open, end := s.window(now)
 	if p.Guild.Joined > 0 && open <= now && now < end {

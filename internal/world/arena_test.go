@@ -123,6 +123,10 @@ func TestFightClub(t *testing.T) {
 	}
 	settle("4", 2001)
 	win := settle("3", 1)
+	var attacks int
+	if err := s.Store.db.QueryRow("SELECT count(*) FROM gameplay_outbox WHERE bid>0 AND pvid=2 AND won=1 AND revenge=0").Scan(&attacks); err != nil || attacks != 0 {
+		t.Fatal("attack event", err, attacks)
+	}
 	counts := journeyCounts(t, s.Store, 2)
 	if counts["club_attack_wins"] != 1 || counts["club_defense_wins"]+counts["club_defense_losses"] != 0 {
 		t.Fatal(counts)

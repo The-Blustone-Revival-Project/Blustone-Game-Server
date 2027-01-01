@@ -115,6 +115,7 @@ func TestSupplyDistribution(t *testing.T) {
 	job.ID = "personal"
 	job.Payload["audience"] = "player"
 	job.Payload["pvid"] = "14"
+	job.Payload["grant_id"] = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG"
 	job.Payload["free_manda"] = "20"
 	for _, bad := range []string{"", "VIP1:1", "914:1", "GC6:1", "LOCAL_PRACTICE_FISH:1", "local_summit_box:1", "missing:1", "GC2:1,GC2:2", "GC2:0", "GC2:100001"} {
 		job.Payload["items"] = bad
@@ -123,6 +124,8 @@ func TestSupplyDistribution(t *testing.T) {
 		}
 	}
 	job.Payload["items"] = "GC2:3,AIRSHIP_TICKET:8,RP1:50,BP1:2,FC1:5"
+	install()
+	job.ID = "retry-after-broker-retention"
 	install()
 	if state() != before {
 		t.Fatal("distribution modified save")
@@ -151,6 +154,10 @@ func TestSupplyDistribution(t *testing.T) {
 		t.Fatal("partial credit")
 	}
 	claimed := call(t, s, "/supply/SpecialListReward", 14, 1, "id_list", fmt.Sprintf("[%d,%d]", ids[0], ids[1])).(Object)
+	var count int
+	if err := s.Store.db.QueryRow("SELECT count(*) FROM event_grants WHERE collected IS NOT NULL").Scan(&count); err != nil || count != 1 {
+		t.Fatal("grant tracking", count, err)
+	}
 	if len(claimed["item"].([]any)) != 2 {
 		t.Fatal(claimed)
 	}

@@ -100,7 +100,7 @@ func observe(ctx context.Context, s *Store, p *Player, fresh bool) *observation 
 	return b
 }
 func (b *observation) record(ctx context.Context, tx *sql.Tx, p *Player, now int64) error {
-	return updateJourney(ctx, tx, uint64(p.PVID), func(j *journey) {
+	return recordProgress(ctx, tx, uint64(p.PVID), now, p.attackEvent, func(j *journey) {
 		today := time.Unix(p.Supply.rewardDay(now)*daySeconds, 0).UTC()
 		date := today.Format(time.DateOnly)
 		after := balances(p)
@@ -198,6 +198,15 @@ func (b *observation) record(ctx context.Context, tx *sql.Tx, p *Player, now int
 	})
 }
 func updateJourney(ctx context.Context, tx *sql.Tx, id uint64, change func(*journey)) error {
+	return recordProgress(ctx, tx, id, time.Now().Unix(), nil, change)
+}
+
+type attackFact struct {
+	bid, season  int64
+	win, revenge bool
+}
+
+func recordProgress(ctx context.Context, tx *sql.Tx, id uint64, at int64, fact *attackFact, change func(*journey)) error {
 	var old []byte
 	var j journey
 	err := tx.QueryRowContext(ctx, "SELECT body FROM journeys WHERE pvid=?", id).Scan(&old)
@@ -210,10 +219,19 @@ func updateJourney(ctx context.Context, tx *sql.Tx, id uint64, change func(*jour
 	}
 	change(&j)
 	data, err := json.Marshal(j)
-	if err != nil || bytes.Equal(old, data) {
+	if err != nil || fact == nil && bytes.Equal(old, data) {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO journeys VALUES(?,1,?,0) ON CONFLICT(pvid) DO UPDATE SET revision=revision+1,body=excluded.body,due=0`, id, data)
+	_, err = tx.ExecContext(ctx, `INSERT INTO journeys VALUES(?,1,?,0) ON CONFLICT(pvid) DO UPDATE SET revision=revision+1,body=excluded.body`, id, data)
+	if err != nil {
+		return err
+	}
+	if fact == nil {
+		fact = &attackFact{}
+	}
+	// A committed gameplay update and its private My Page projection are inseparable.
+	_, err = tx.ExecContext(ctx, `INSERT INTO gameplay_outbox(pvid,revision,body,at,bid,season,won,revenge)
+ SELECT pvid,revision,body,?,?,?,?,? FROM journeys WHERE pvid=?`, at, fact.bid, fact.season, fact.win, fact.revenge, id)
 	return err
 }
 func resetJourney(ctx context.Context, tx *sql.Tx, id uint64, enabled bool) error {

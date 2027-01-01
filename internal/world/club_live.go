@@ -284,12 +284,10 @@ func (a *contest) start(p *Player, f url.Values, stats hunterStats) Reply {
 
 func (a *contest) finish(p *Player, win bool, before int) error {
 	c := &p.Club
-	result, e := a.tx.Exec(`UPDATE fc_battles SET finished=?,won=?,delta=?,snapshot=NULL WHERE season=? AND attacker=? AND defender=? AND revenge=? AND finished IS NULL`, a.now, win, c.Rating-before, a.season, p.PVID, c.Active, c.Revenge)
+	var bid int64
+	e := a.tx.QueryRow(`UPDATE fc_battles SET finished=?,won=?,delta=?,snapshot=NULL WHERE season=? AND attacker=? AND defender=? AND revenge=? AND finished IS NULL RETURNING bid`, a.now, win, c.Rating-before, a.season, p.PVID, c.Active, c.Revenge).Scan(&bid)
 	if e != nil {
 		return e
-	}
-	if n, e := result.RowsAffected(); n != 1 || e != nil {
-		return errors.New("missing reservation")
 	}
 	if _, e = a.tx.Exec(`UPDATE fc_scores SET wins=?,losses=? WHERE season=? AND id=?`, c.Wins, c.Losses, a.season, p.PVID); e != nil {
 		return e
@@ -303,6 +301,8 @@ func (a *contest) finish(p *Player, win bool, before int) error {
 		}
 	}
 	if a.track {
+		// Capture only the accepted attack, never a replay or a defense outcome.
+		p.attackEvent = &attackFact{bid: bid, season: a.season, win: win, revenge: c.Revenge != 0}
 		key := "club_defense_wins"
 		if win {
 			key = "club_defense_losses"

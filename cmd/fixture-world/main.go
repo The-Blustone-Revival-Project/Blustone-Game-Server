@@ -79,7 +79,7 @@ func main() {
 		log.Error("invalid_guild_chat_configuration")
 		os.Exit(1)
 	}
-	tracking := os.Getenv("WORLD_STATISTICS_ENABLED")
+	tracking := os.Getenv("WORLD_GAMEPLAY_ENABLED")
 	if tracking != "" && tracking != "0" && (tracking != "1" || os.Getenv("WORLD_QUEUE_ORIGIN") == "" || os.Getenv("WORLD_QUEUE_ID") != os.Getenv("WORLD_ID") || pv == nil) {
 		log.Error("invalid_statistics_configuration")
 		os.Exit(1)
@@ -104,6 +104,10 @@ func main() {
 		os.Exit(1)
 	}
 	game := &world.Server{Store: store, Validate: validate, Log: log}
+	if err = game.ConfigureFightEvent(os.Getenv("FIGHT_ACCOUNT_ORIGIN"), os.Getenv("FIGHT_BANNER_IMAGE"), os.Getenv("FIGHT_EVENT_START"), os.Getenv("FIGHT_EVENT_END")); err != nil || os.Getenv("FIGHT_ACCOUNT_ORIGIN") != "" && (tracking != "1" || supplies != "1") {
+		log.Error("invalid_fight_event_configuration")
+		os.Exit(1)
+	}
 	if err = game.SetBlitzMode(os.Getenv("WORLD_BLITZ_MODE")); err != nil {
 		log.Error("invalid_blitz_mode", "reason", err)
 		os.Exit(1)
@@ -121,7 +125,7 @@ func main() {
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
 		if tracking == "1" {
-			worker.StartStatistics(ctx, log, os.Getenv("WORLD_ID"))
+			worker.StartGameplay(ctx, log, os.Getenv("WORLD_ID"))
 		}
 		if chat {
 			if err := worker.StartGuildChat(ctx, log, os.Getenv("WORLD_ID"), os.Getenv("WORLD_GUILD_FUEL_PER_HELP")); err != nil {

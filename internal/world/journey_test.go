@@ -3,6 +3,7 @@ package world
 
 import (
 	"context"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
@@ -43,14 +44,14 @@ func TestJourneySurvivesResetOnly(t *testing.T) {
 	})
 	var j journey
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/player-statistics-world-4/submit" || r.Header.Get("Idempotency-Key") == "" {
+		if r.URL.Path != "/v1/gameplay-world-4/submit" || r.Header.Get("Idempotency-Key") == "" {
 			t.Error("missing binding")
 		}
 		var msg struct{ Payload map[string]string }
 		if json.NewDecoder(r.Body).Decode(&msg) != nil || msg.Payload["server_id"] != "4" || msg.Payload["pvid"] != "5" {
 			t.Error("bad payload")
 		}
-		raw, e := base64.RawURLEncoding.DecodeString(msg.Payload["snapshot"])
+		raw, e := base64.RawURLEncoding.DecodeString(msg.Payload["projection"])
 		j = journey{}
 		if e != nil || json.Unmarshal(raw, &j) != nil {
 			t.Error("invalid snapshot")
@@ -61,8 +62,14 @@ func TestJourneySurvivesResetOnly(t *testing.T) {
 	q := ErasureWorker{s, srv.Client(), srv.URL + "/v1/account-delete-world-4/"}
 	publish := func() {
 		j = journey{}
-		if err := q.publishJourney(ctx, "4"); err != nil {
-			t.Fatal(err)
+		for {
+			err := q.publishJourney(ctx, "4")
+			if err == sql.ErrNoRows {
+				break
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	publish()
